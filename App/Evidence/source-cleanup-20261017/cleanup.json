@@ -1,0 +1,48 @@
+{
+  "removed_archives_and_backups": [
+    [
+      "Core/Src/Backup",
+      83684
+    ],
+    [
+      "Core/Inc/Backup",
+      26369
+    ],
+    [
+      "Examples",
+      18940
+    ],
+    [
+      "App/Validation",
+      823635216
+    ],
+    [
+      "App/VALIDATION.md",
+      9974
+    ],
+    [
+      "STM32F4_UART_Interrupt_Lab (1).launch",
+      11239
+    ],
+    [
+      "Tests/Application/main_before_freertos.c.bak",
+      22856
+    ],
+    [
+      "Tests/Application/it_before_freertos.c.bak",
+      5771
+    ]
+  ],
+  "removed_build_intermediate_count": 329,
+  "removed_build_intermediate_bytes": 128663934,
+  "retained_measurements": 584174,
+  "canonical_database": "App/Data/bench-history.sqlite",
+  "database_integrity": "ok",
+  "api_version": "1.1",
+  "api_contract_unchanged": true,
+  "hardware_flashed": false,
+  "elf_sha256": {
+    "Debug": "832b18c04bcc8871545c5a6dab4ddb8c8b67b435f448f9e43b350f8788451f6d",
+    "Firmware": "f80f5df2a2dd96da9a1f18de07744cd793e8dc61af2e66cd3499c35ad8bd45b4"
+  }
+}

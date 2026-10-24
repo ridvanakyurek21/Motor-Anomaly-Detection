@@ -1,0 +1,1621 @@
+{
+  "kind": "api-v1-hardware-acceptance",
+  "utc": "2026-10-17T18:12:12.925843+00:00",
+  "motor_test": true,
+  "final_3min": true,
+  "finished": true,
+  "checks": [
+    {
+      "test": "API capabilities",
+      "verdict": "PASS",
+      "detail": {
+        "api_major": 1,
+        "api_minor": 1,
+        "schema": 1,
+        "firmware_version": 65536,
+        "firmware_rc": 1,
+        "features": 31,
+        "command_mask": 262142,
+        "sensor_mask": 31,
+        "max_payload": 256,
+        "batch_count": 6,
+        "heartbeat_ms": 500,
+        "pwm_hz": 20000,
+        "config_keys": 12,
+        "persistent_settings": 0,
+        "time_quantum_us": 1000,
+        "sensor_trip_policy": 0
+      }
+    },
+    {
+      "test": "Prepared default RAM settings",
+      "verdict": "PASS",
+      "detail": {
+        "revision": 12
+      }
+    },
+    {
+      "test": "Sensor descriptor ADXL345",
+      "verdict": "PASS",
+      "detail": {
+        "id": 1,
+        "name": "ADXL345",
+        "wire_value_count": 3,
+        "rate_hz": 100,
+        "supported_rates": [
+          25,
+          50,
+          100
+        ],
+        "unit_codes": [
+          1,
+          1,
+          1
+        ],
+        "units": [
+          "raw_count",
+          "raw_count",
+          "raw_count"
+        ],
+        "divisors": [
+          1,
+          1,
+          1
+        ],
+        "time_quantum_us": 1000,
+        "baseline_flags": 1,
+        "enabled": true
+      }
+    },
+    {
+      "test": "Sensor descriptor INA226",
+      "verdict": "PASS",
+      "detail": {
+        "id": 2,
+        "name": "INA226",
+        "wire_value_count": 3,
+        "rate_hz": 10,
+        "supported_rates": [
+          1,
+          2,
+          5,
+          10
+        ],
+        "unit_codes": [
+          2,
+          3,
+          4
+        ],
+        "units": [
+          "A",
+          "V",
+          "W"
+        ],
+        "divisors": [
+          1000000,
+          1000,
+          1000
+        ],
+        "time_quantum_us": 1000,
+        "baseline_flags": 1,
+        "enabled": true
+      }
+    },
+    {
+      "test": "Sensor descriptor NTC",
+      "verdict": "PASS",
+      "detail": {
+        "id": 3,
+        "name": "NTC",
+        "wire_value_count": 3,
+        "rate_hz": 5,
+        "supported_rates": [
+          1,
+          2,
+          5
+        ],
+        "unit_codes": [
+          5,
+          6,
+          7
+        ],
+        "units": [
+          "degC",
+          "ADC_code",
+          "ohm"
+        ],
+        "divisors": [
+          1000,
+          1,
+          1
+        ],
+        "time_quantum_us": 1000,
+        "baseline_flags": 5,
+        "enabled": true
+      }
+    },
+    {
+      "test": "Sensor descriptor BME280",
+      "verdict": "PASS",
+      "detail": {
+        "id": 4,
+        "name": "BME280",
+        "wire_value_count": 3,
+        "rate_hz": 1,
+        "supported_rates": [
+          1
+        ],
+        "unit_codes": [
+          5,
+          8,
+          9
+        ],
+        "units": [
+          "degC",
+          "Pa",
+          "percent_RH"
+        ],
+        "divisors": [
+          1000,
+          1,
+          1000
+        ],
+        "time_quantum_us": 1000,
+        "baseline_flags": 1,
+        "enabled": true
+      }
+    },
+    {
+      "test": "Sensor descriptor ENCODER",
+      "verdict": "PASS",
+      "detail": {
+        "id": 5,
+        "name": "ENCODER",
+        "wire_value_count": 3,
+        "rate_hz": 20,
+        "supported_rates": [
+          5,
+          10,
+          20
+        ],
+        "unit_codes": [
+          10,
+          11,
+          12
+        ],
+        "units": [
+          "RPM",
+          "position_i64_low",
+          "position_i64_high"
+        ],
+        "divisors": [
+          1000,
+          1,
+          1
+        ],
+        "time_quantum_us": 1000,
+        "baseline_flags": 5,
+        "enabled": true
+      }
+    },
+    {
+      "test": "Invalid setting leaves configuration unchanged",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "Configured rate ADXL345",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 316,
+        "valid": 316,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": false,
+        "last_values": [
+          3,
+          4,
+          -221
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified",
+        "expected_hz": 50,
+        "observed_hz": 48.503
+      }
+    },
+    {
+      "test": "Configured rate INA226",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 13,
+        "valid": 13,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": false,
+        "last_values": [
+          219,
+          12682,
+          15
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified",
+        "expected_hz": 2,
+        "observed_hz": 1.995
+      }
+    },
+    {
+      "test": "Configured rate NTC",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 6,
+        "valid": 6,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": true,
+        "last_values": [
+          25649,
+          2018,
+          9715
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified",
+        "expected_hz": 1,
+        "observed_hz": 0.921
+      }
+    },
+    {
+      "test": "Configured rate BME280",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 6,
+        "valid": 6,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": false,
+        "last_values": [
+          24709,
+          88329,
+          44482
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified",
+        "expected_hz": 1,
+        "observed_hz": 0.921
+      }
+    },
+    {
+      "test": "Configured rate ENCODER",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 32,
+        "valid": 32,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": true,
+        "last_values": [
+          0,
+          -4645,
+          -1
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified",
+        "expected_hz": 5,
+        "observed_hz": 4.912
+      }
+    },
+    {
+      "test": "Sensor mask selects BME280 only",
+      "verdict": "PASS",
+      "detail": {
+        "observed": [
+          4
+        ]
+      }
+    },
+    {
+      "test": "Settings denied while ARMED",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "UART status",
+      "verdict": "PASS",
+      "detail": {
+        "op": 1,
+        "result": 0,
+        "state": 0,
+        "duty": 0,
+        "faults": 0,
+        "token": 0,
+        "device_ms": 734524
+      }
+    },
+    {
+      "test": "DUTY without ARM rejected",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "ADXL345 data",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 771,
+        "valid": 771,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": false,
+        "last_values": [
+          2,
+          3,
+          -219
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified"
+      }
+    },
+    {
+      "test": "INA226 data",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 79,
+        "valid": 79,
+        "driver_errors": [],
+        "gap_samples": 1,
+        "calibration_or_range_warning": false,
+        "last_values": [
+          -97,
+          12683,
+          12
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified"
+      }
+    },
+    {
+      "test": "NTC data",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 40,
+        "valid": 40,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": true,
+        "last_values": [
+          25716,
+          2015,
+          9687
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified"
+      }
+    },
+    {
+      "test": "BME280 data",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 8,
+        "valid": 8,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": false,
+        "last_values": [
+          24729,
+          88323,
+          44796
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified"
+      }
+    },
+    {
+      "test": "ENCODER data",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 154,
+        "valid": 154,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": true,
+        "last_values": [
+          0,
+          -4645,
+          -1
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified"
+      }
+    },
+    {
+      "test": "Motor supply present",
+      "verdict": "PASS",
+      "detail": {
+        "median_bus_mV": 12683,
+        "nominal_bus_mV": 12000,
+        "note": "Below 1V means absent/incorrectly measured supply; not a full supply regulation test"
+      }
+    },
+    {
+      "test": "ARM + heartbeat maintained",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "Heartbeat timeout",
+      "verdict": "PASS",
+      "detail": {
+        "reply": {
+          "op": 1,
+          "result": 0,
+          "state": 3,
+          "duty": 0,
+          "faults": 2,
+          "token": 0,
+          "device_ms": 744012
+        },
+        "observed_ms": 522,
+        "expected_ms": 500,
+        "polling_tolerance_ms": 250
+      }
+    },
+    {
+      "test": "Motor commands + STOP",
+      "verdict": "PASS",
+      "detail": {
+        "start": {
+          "op": 3,
+          "result": 0,
+          "state": 2,
+          "duty": 2000,
+          "faults": 0,
+          "token": 662,
+          "device_ms": 744113
+        },
+        "stop": {
+          "op": 4,
+          "result": 0,
+          "state": 0,
+          "duty": 0,
+          "faults": 0,
+          "token": 0,
+          "device_ms": 745342
+        }
+      }
+    },
+    {
+      "test": "Motor / encoder physical motion",
+      "verdict": "PASS",
+      "detail": {
+        "count_delta": 1288,
+        "max_rpm": 17.575,
+        "samples": 24,
+        "duty_percent": 20,
+        "reason": "Motion observed; RPM scale uncalibrated"
+      }
+    },
+    {
+      "test": "INA226 during PWM",
+      "verdict": "OBSERVED",
+      "detail": {
+        "samples": 12,
+        "min_uA": 42214,
+        "max_uA": 67167,
+        "reason": "Current path and shunt accuracy need physical verification"
+      }
+    },
+    {
+      "test": "ESTOP locks ARM",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "CLEAR leaves motor disarmed",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 1,
+        "samples": 10
+      }
+    },
+    {
+      "test": "Ramp to +70%",
+      "verdict": "PASS",
+      "detail": {
+        "steps_percent": [
+          20,
+          25,
+          30,
+          35,
+          40,
+          45,
+          50,
+          55,
+          60,
+          65,
+          70
+        ],
+        "target_device_ms": 749095
+      }
+    },
+    {
+      "test": "STOP while RUNNING",
+      "verdict": "PASS",
+      "detail": {
+        "op": 4,
+        "result": 0,
+        "state": 0,
+        "duty": 0,
+        "faults": 0,
+        "token": 0,
+        "device_ms": 750366
+      }
+    },
+    {
+      "test": "Motion +70% ending=stop",
+      "verdict": "PASS",
+      "detail": {
+        "signed_count_delta": -12854,
+        "max_rpm": 78.03,
+        "samples": 70
+      }
+    },
+    {
+      "test": "Electrical measurements at +70%",
+      "verdict": "OBSERVED",
+      "detail": {
+        "samples": 11,
+        "current_min_mA": 120.663,
+        "current_median_mA": 122.42,
+        "current_max_mA": 131.723,
+        "voltage_min_V": 12.632,
+        "voltage_max_V": 12.636,
+        "note": "Sampled values; brief inrush peaks may be missed"
+      }
+    },
+    {
+      "test": "Target hold at +70%",
+      "verdict": "PASS",
+      "detail": {
+        "requested_seconds": 1.2,
+        "observed_device_seconds": 1.271,
+        "encoder_samples": 23,
+        "median_rpm": 75.757
+      }
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 0,
+        "samples": 9
+      }
+    },
+    {
+      "test": "No motion without a new ARM after stop",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "Ramp to +80%",
+      "verdict": "PASS",
+      "detail": {
+        "steps_percent": [
+          20,
+          25,
+          30,
+          35,
+          40,
+          45,
+          50,
+          55,
+          60,
+          65,
+          70,
+          75,
+          80
+        ],
+        "target_device_ms": 755506
+      }
+    },
+    {
+      "test": "STOP while RUNNING",
+      "verdict": "PASS",
+      "detail": {
+        "op": 4,
+        "result": 0,
+        "state": 0,
+        "duty": 0,
+        "faults": 0,
+        "token": 0,
+        "device_ms": 756747
+      }
+    },
+    {
+      "test": "Motion +80% ending=stop",
+      "verdict": "PASS",
+      "detail": {
+        "signed_count_delta": -16388,
+        "max_rpm": 92.424,
+        "samples": 79
+      }
+    },
+    {
+      "test": "Electrical measurements at +80%",
+      "verdict": "OBSERVED",
+      "detail": {
+        "samples": 12,
+        "current_min_mA": 141.611,
+        "current_median_mA": 143.7355,
+        "current_max_mA": 175.208,
+        "voltage_min_V": 12.615,
+        "voltage_max_V": 12.628,
+        "note": "Sampled values; brief inrush peaks may be missed"
+      }
+    },
+    {
+      "test": "Target hold at +80%",
+      "verdict": "PASS",
+      "detail": {
+        "requested_seconds": 1.2,
+        "observed_device_seconds": 1.241,
+        "encoder_samples": 22,
+        "median_rpm": 89.466
+      }
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 0,
+        "samples": 9
+      }
+    },
+    {
+      "test": "No motion without a new ARM after stop",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "Ramp to +90%",
+      "verdict": "PASS",
+      "detail": {
+        "steps_percent": [
+          20,
+          25,
+          30,
+          35,
+          40,
+          45,
+          50,
+          55,
+          60,
+          65,
+          70,
+          75,
+          80,
+          85,
+          90
+        ],
+        "target_device_ms": 762661
+      }
+    },
+    {
+      "test": "STOP while RUNNING",
+      "verdict": "PASS",
+      "detail": {
+        "op": 4,
+        "result": 0,
+        "state": 0,
+        "duty": 0,
+        "faults": 0,
+        "token": 0,
+        "device_ms": 763936
+      }
+    },
+    {
+      "test": "Motion +90% ending=stop",
+      "verdict": "PASS",
+      "detail": {
+        "signed_count_delta": -20916,
+        "max_rpm": 111.363,
+        "samples": 89
+      }
+    },
+    {
+      "test": "Electrical measurements at +90%",
+      "verdict": "OBSERVED",
+      "detail": {
+        "samples": 11,
+        "current_min_mA": 153.38,
+        "current_median_mA": 157.311,
+        "current_max_mA": 178.04,
+        "voltage_min_V": 12.613,
+        "voltage_max_V": 12.623,
+        "note": "Sampled values; brief inrush peaks may be missed"
+      }
+    },
+    {
+      "test": "Target hold at +90%",
+      "verdict": "PASS",
+      "detail": {
+        "requested_seconds": 1.2,
+        "observed_device_seconds": 1.275,
+        "encoder_samples": 23,
+        "median_rpm": 108.333
+      }
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 0,
+        "samples": 10
+      }
+    },
+    {
+      "test": "No motion without a new ARM after stop",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "Ramp to +100%",
+      "verdict": "PASS",
+      "detail": {
+        "steps_percent": [
+          20,
+          25,
+          30,
+          35,
+          40,
+          45,
+          50,
+          55,
+          60,
+          65,
+          70,
+          75,
+          80,
+          85,
+          90,
+          95,
+          100
+        ],
+        "target_device_ms": 770577
+      }
+    },
+    {
+      "test": "STOP while RUNNING",
+      "verdict": "PASS",
+      "detail": {
+        "op": 4,
+        "result": 0,
+        "state": 0,
+        "duty": 0,
+        "faults": 0,
+        "token": 0,
+        "device_ms": 771863
+      }
+    },
+    {
+      "test": "Motion +100% ending=stop",
+      "verdict": "PASS",
+      "detail": {
+        "signed_count_delta": -24670,
+        "max_rpm": 115.44,
+        "samples": 99
+      }
+    },
+    {
+      "test": "Electrical measurements at +100%",
+      "verdict": "OBSERVED",
+      "detail": {
+        "samples": 11,
+        "current_min_mA": 154.478,
+        "current_median_mA": 156.139,
+        "current_max_mA": 160.094,
+        "voltage_min_V": 12.62,
+        "voltage_max_V": 12.622,
+        "note": "Sampled values; brief inrush peaks may be missed"
+      }
+    },
+    {
+      "test": "Target hold at +100%",
+      "verdict": "PASS",
+      "detail": {
+        "requested_seconds": 1.2,
+        "observed_device_seconds": 1.286,
+        "encoder_samples": 23,
+        "median_rpm": 111.111
+      }
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 0,
+        "samples": 9
+      }
+    },
+    {
+      "test": "No motion without a new ARM after stop",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 0,
+        "samples": 10
+      }
+    },
+    {
+      "test": "STOP while RUNNING",
+      "verdict": "PASS",
+      "detail": {
+        "op": 4,
+        "result": 0,
+        "state": 0,
+        "duty": 0,
+        "faults": 0,
+        "token": 0,
+        "device_ms": 776174
+      }
+    },
+    {
+      "test": "Motion +20% ending=stop",
+      "verdict": "PASS",
+      "detail": {
+        "signed_count_delta": -1361,
+        "max_rpm": 18.181,
+        "samples": 25
+      }
+    },
+    {
+      "test": "Electrical measurements at +20%",
+      "verdict": "OBSERVED",
+      "detail": {
+        "samples": 11,
+        "current_min_mA": 41.482,
+        "current_median_mA": 41.995,
+        "current_max_mA": 45.901,
+        "voltage_min_V": 12.665,
+        "voltage_max_V": 12.667,
+        "note": "Sampled values; brief inrush peaks may be missed"
+      }
+    },
+    {
+      "test": "Target hold at +20%",
+      "verdict": "PASS",
+      "detail": {
+        "requested_seconds": 1.2,
+        "observed_device_seconds": 1.272,
+        "encoder_samples": 23,
+        "median_rpm": 17.316
+      }
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 0,
+        "samples": 10
+      }
+    },
+    {
+      "test": "No motion without a new ARM after stop",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "STOP while RUNNING",
+      "verdict": "PASS",
+      "detail": {
+        "op": 4,
+        "result": 0,
+        "state": 0,
+        "duty": 0,
+        "faults": 0,
+        "token": 0,
+        "device_ms": 779069
+      }
+    },
+    {
+      "test": "Motion -20% ending=stop",
+      "verdict": "PASS",
+      "detail": {
+        "signed_count_delta": 1292,
+        "max_rpm": 17.316,
+        "samples": 25
+      }
+    },
+    {
+      "test": "Electrical measurements at -20%",
+      "verdict": "OBSERVED",
+      "detail": {
+        "samples": 11,
+        "current_min_mA": 40.579,
+        "current_median_mA": 41.213,
+        "current_max_mA": 43.924,
+        "voltage_min_V": 12.665,
+        "voltage_max_V": 12.667,
+        "note": "Sampled values; brief inrush peaks may be missed"
+      }
+    },
+    {
+      "test": "Target hold at -20%",
+      "verdict": "PASS",
+      "detail": {
+        "requested_seconds": 1.2,
+        "observed_device_seconds": 1.274,
+        "encoder_samples": 23,
+        "median_rpm": 16.594
+      }
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 0,
+        "samples": 9
+      }
+    },
+    {
+      "test": "No motion without a new ARM after stop",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "Encoder direction reverses with DUTY sign",
+      "verdict": "PASS",
+      "detail": {
+        "positive_delta": -1361,
+        "negative_delta": 1292
+      }
+    },
+    {
+      "test": "ESTOP while RUNNING",
+      "verdict": "PASS",
+      "detail": {
+        "op": 6,
+        "result": 0,
+        "state": 3,
+        "duty": 0,
+        "faults": 1,
+        "token": 0,
+        "device_ms": 781977
+      }
+    },
+    {
+      "test": "Motion +20% ending=estop",
+      "verdict": "PASS",
+      "detail": {
+        "signed_count_delta": -1349,
+        "max_rpm": 18.037,
+        "samples": 25
+      }
+    },
+    {
+      "test": "Electrical measurements at +20%",
+      "verdict": "OBSERVED",
+      "detail": {
+        "samples": 11,
+        "current_min_mA": 42.092,
+        "current_median_mA": 42.337,
+        "current_max_mA": 46.316,
+        "voltage_min_V": 12.665,
+        "voltage_max_V": 12.667,
+        "note": "Sampled values; brief inrush peaks may be missed"
+      }
+    },
+    {
+      "test": "Target hold at +20%",
+      "verdict": "PASS",
+      "detail": {
+        "requested_seconds": 1.2,
+        "observed_device_seconds": 1.256,
+        "encoder_samples": 23,
+        "median_rpm": 17.316
+      }
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 0,
+        "samples": 10
+      }
+    },
+    {
+      "test": "No motion without a new ARM after estop",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "Heartbeat loss while RUNNING",
+      "verdict": "PASS",
+      "detail": {
+        "observed_ms": 512,
+        "reply": {
+          "op": 1,
+          "result": 0,
+          "state": 3,
+          "duty": 0,
+          "faults": 2,
+          "token": 0,
+          "device_ms": 784821
+        }
+      }
+    },
+    {
+      "test": "Motion +20% ending=heartbeat",
+      "verdict": "PASS",
+      "detail": {
+        "signed_count_delta": -1185,
+        "max_rpm": 17.424,
+        "samples": 22
+      }
+    },
+    {
+      "test": "Electrical measurements at +20%",
+      "verdict": "OBSERVED",
+      "detail": {
+        "samples": 10,
+        "current_min_mA": 37.746,
+        "current_median_mA": 42.409499999999994,
+        "current_max_mA": 44.729,
+        "voltage_min_V": 12.666,
+        "voltage_max_V": 12.67,
+        "note": "Sampled values; brief inrush peaks may be missed"
+      }
+    },
+    {
+      "test": "Target hold at +20%",
+      "verdict": "PASS",
+      "detail": {
+        "requested_seconds": 0.6,
+        "observed_device_seconds": 1.109,
+        "encoder_samples": 20,
+        "median_rpm": 17.369999999999997
+      }
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 0,
+        "samples": 10
+      }
+    },
+    {
+      "test": "No motion without a new ARM after heartbeat",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "ADXL345 endurance",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 2924,
+        "valid": 2924,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": false,
+        "last_values": [
+          1,
+          4,
+          -220
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified",
+        "observed_hz": 96.837,
+        "nominal_hz": 100,
+        "sequence_skips": 0
+      }
+    },
+    {
+      "test": "INA226 endurance",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 301,
+        "valid": 301,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": false,
+        "last_values": [
+          366,
+          12682,
+          17
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified",
+        "observed_hz": 9.969,
+        "nominal_hz": 10,
+        "sequence_skips": 0
+      }
+    },
+    {
+      "test": "NTC endurance",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 150,
+        "valid": 150,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": true,
+        "last_values": [
+          25716,
+          2015,
+          9687
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified",
+        "observed_hz": 4.968,
+        "nominal_hz": 5,
+        "sequence_skips": 0
+      }
+    },
+    {
+      "test": "BME280 endurance",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 30,
+        "valid": 30,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": false,
+        "last_values": [
+          24790,
+          88332,
+          47238
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified",
+        "observed_hz": 0.994,
+        "nominal_hz": 1,
+        "sequence_skips": 0
+      }
+    },
+    {
+      "test": "ENCODER endurance",
+      "verdict": "PASS",
+      "detail": {
+        "samples": 585,
+        "valid": 585,
+        "driver_errors": [],
+        "gap_samples": 0,
+        "calibration_or_range_warning": true,
+        "last_values": [
+          0,
+          -100109,
+          -1
+        ],
+        "reason": "Fresh valid data; physical accuracy not verified",
+        "observed_hz": 19.374,
+        "nominal_hz": 20,
+        "sequence_skips": 0
+      }
+    },
+    {
+      "test": "UART stream integrity",
+      "verdict": "PASS",
+      "detail": {
+        "invalid_payloads": 0,
+        "invalid_frames": 0,
+        "retransmits": 0,
+        "duplicates": 0
+      }
+    },
+    {
+      "test": "SQLite integrity",
+      "verdict": "PASS",
+      "detail": "ok"
+    },
+    {
+      "test": "STOP_ACQ stops new samples",
+      "verdict": "PASS",
+      "detail": {
+        "new_samples_after_grace": 0
+      }
+    },
+    {
+      "test": "UART diagnostics",
+      "verdict": "OBSERVED",
+      "detail": {
+        "invalid_payloads": 1,
+        "invalid_frames": 0,
+        "retransmits": 0,
+        "duplicates": 60,
+        "last_health": [
+          818257,
+          0,
+          19270,
+          133871,
+          130304,
+          0,
+          19946,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "test": "Sensor calibration / PWM waveform / loaded current accuracy",
+      "verdict": "UNVERIFIED",
+      "detail": "Requires physical reference measurements; command ACK alone does not prove electrical output"
+    },
+    {
+      "test": "Ramp to +100%",
+      "verdict": "PASS",
+      "detail": {
+        "steps_percent": [
+          20,
+          25,
+          30,
+          35,
+          40,
+          45,
+          50,
+          55,
+          60,
+          65,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100
+        ],
+        "target_device_ms": 829209
+      }
+    },
+    {
+      "test": "STOP while RUNNING",
+      "verdict": "PASS",
+      "detail": {
+        "op": 4,
+        "result": 0,
+        "state": 0,
+        "duty": 0,
+        "faults": 0,
+        "token": 0,
+        "device_ms": 839251
+      }
+    },
+    {
+      "test": "Motion +100% ending=stop",
+      "verdict": "PASS",
+      "detail": {
+        "signed_count_delta": -126242,
+        "max_rpm": 116.666,
+        "samples": 379
+      }
+    },
+    {
+      "test": "Electrical measurements at +100%",
+      "verdict": "OBSERVED",
+      "detail": {
+        "samples": 99,
+        "current_min_mA": 144.932,
+        "current_median_mA": 149.522,
+        "current_max_mA": 154.747,
+        "voltage_min_V": 12.622,
+        "voltage_max_V": 12.626,
+        "note": "Sampled values; brief inrush peaks may be missed"
+      }
+    },
+    {
+      "test": "Target hold at +100%",
+      "verdict": "PASS",
+      "detail": {
+        "requested_seconds": 10,
+        "observed_device_seconds": 10.042,
+        "encoder_samples": 193,
+        "median_rpm": 111.363
+      }
+    },
+    {
+      "test": "Encoder stationary after stop",
+      "verdict": "PASS",
+      "detail": {
+        "count_spread": 0,
+        "samples": 9
+      }
+    },
+    {
+      "test": "No motion without a new ARM after stop",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "test": "Final motor-OFF stream",
+      "verdict": "PASS",
+      "detail": {
+        "seconds": 34.073,
+        "sensors": {
+          "ADXL345": {
+            "samples": 3301,
+            "valid": 3301,
+            "driver_errors": [],
+            "gap_samples": 0,
+            "calibration_or_range_warning": false,
+            "last_values": [
+              2,
+              6,
+              -220
+            ],
+            "reason": "Fresh valid data; physical accuracy not verified",
+            "hz": 96.88,
+            "nominal_hz": 100,
+            "sequence_skips": 0,
+            "nonincreasing_sequences": 0,
+            "nonincreasing_timestamps": 0,
+            "verdict": "PASS"
+          },
+          "INA226": {
+            "samples": 340,
+            "valid": 340,
+            "driver_errors": [],
+            "gap_samples": 0,
+            "calibration_or_range_warning": false,
+            "last_values": [
+              219,
+              12682,
+              15
+            ],
+            "reason": "Fresh valid data; physical accuracy not verified",
+            "hz": 9.979,
+            "nominal_hz": 10,
+            "sequence_skips": 0,
+            "nonincreasing_sequences": 0,
+            "nonincreasing_timestamps": 0,
+            "verdict": "PASS"
+          },
+          "NTC": {
+            "samples": 170,
+            "valid": 170,
+            "driver_errors": [],
+            "gap_samples": 0,
+            "calibration_or_range_warning": true,
+            "last_values": [
+              26070,
+              1999,
+              9537
+            ],
+            "reason": "Fresh valid data; physical accuracy not verified",
+            "hz": 4.989,
+            "nominal_hz": 5,
+            "sequence_skips": 0,
+            "nonincreasing_sequences": 0,
+            "nonincreasing_timestamps": 0,
+            "verdict": "PASS"
+          },
+          "BME280": {
+            "samples": 34,
+            "valid": 34,
+            "driver_errors": [],
+            "gap_samples": 0,
+            "calibration_or_range_warning": false,
+            "last_values": [
+              24750,
+              88335,
+              44048
+            ],
+            "reason": "Fresh valid data; physical accuracy not verified",
+            "hz": 0.998,
+            "nominal_hz": 1,
+            "sequence_skips": 0,
+            "nonincreasing_sequences": 0,
+            "nonincreasing_timestamps": 0,
+            "verdict": "PASS"
+          },
+          "ENCODER": {
+            "samples": 660,
+            "valid": 660,
+            "driver_errors": [],
+            "gap_samples": 0,
+            "calibration_or_range_warning": true,
+            "last_values": [
+              0,
+              -231456,
+              -1
+            ],
+            "reason": "Fresh valid data; physical accuracy not verified",
+            "hz": 19.37,
+            "nominal_hz": 20,
+            "sequence_skips": 0,
+            "nonincreasing_sequences": 0,
+            "nonincreasing_timestamps": 0,
+            "verdict": "PASS"
+          }
+        }
+      }
+    },
+    {
+      "test": "Final STOP_ACQ",
+      "verdict": "PASS",
+      "detail": {
+        "new_samples_after_grace": 0
+      }
+    },
+    {
+      "test": "Final SQLite integrity",
+      "verdict": "PASS",
+      "detail": "ok"
+    },
+    {
+      "test": "Extended status",
+      "verdict": "PASS",
+      "detail": {
+        "device_ms": 878612,
+        "state": 0,
+        "duty": 0,
+        "faults": 0,
+        "acquiring": 0,
+        "token": 0,
+        "config_revision": 18,
+        "sensor_mask": 31,
+        "motor_ready": 1,
+        "heartbeat_age_ms": 4294967295
+      }
+    },
+    {
+      "test": "Diagnostics 0",
+      "verdict": "PASS",
+      "detail": {
+        "reset_flags": 0,
+        "fast_pauses": 133871,
+        "slow_pauses": 130304,
+        "rejected": 0,
+        "retransmits": 19947,
+        "invalid_frames": 0,
+        "rx_overflows": 0,
+        "io_errors": 0,
+        "spool_count": 0,
+        "committed_record": 27132,
+        "protocol_tx_pending": 0,
+        "outstanding_commands": 1,
+        "rx_backpressure": 0,
+        "minimum_stack_words": 1012,
+        "sensor_idle_mask": 3,
+        "queued_samples": 0
+      }
+    },
+    {
+      "test": "Diagnostics 1",
+      "verdict": "PASS",
+      "detail": {
+        "sensor": 1,
+        "samples": 20017,
+        "errors": 0,
+        "last_status": 0,
+        "last_sample_ms": 877633,
+        "init_status": 0,
+        "enabled": 1,
+        "has_sample": 1
+      }
+    },
+    {
+      "test": "Diagnostics 2",
+      "verdict": "PASS",
+      "detail": {
+        "sensor": 2,
+        "samples": 2000,
+        "errors": 0,
+        "last_status": 0,
+        "last_sample_ms": 877546,
+        "init_status": 0,
+        "enabled": 1,
+        "has_sample": 1
+      }
+    },
+    {
+      "test": "Diagnostics 3",
+      "verdict": "PASS",
+      "detail": {
+        "sensor": 3,
+        "samples": 1000,
+        "errors": 0,
+        "last_status": 0,
+        "last_sample_ms": 877455,
+        "init_status": 0,
+        "enabled": 1,
+        "has_sample": 1
+      }
+    },
+    {
+      "test": "Diagnostics 4",
+      "verdict": "PASS",
+      "detail": {
+        "sensor": 4,
+        "samples": 221,
+        "errors": 0,
+        "last_status": 0,
+        "last_sample_ms": 876646,
+        "init_status": 0,
+        "enabled": 1,
+        "has_sample": 1
+      }
+    },
+    {
+      "test": "Diagnostics 5",
+      "verdict": "PASS",
+      "detail": {
+        "sensor": 5,
+        "samples": 3894,
+        "errors": 0,
+        "last_status": 0,
+        "last_sample_ms": 877596,
+        "init_status": 0,
+        "enabled": 1,
+        "has_sample": 1
+      }
+    },
+    {
+      "test": "UART integrity after capability negotiation",
+      "verdict": "PASS",
+      "detail": {
+        "invalid_payloads": 0,
+        "invalid_frames": 0
+      }
+    },
+    {
+      "test": "Final STOP + STOP_ACQ",
+      "verdict": "PASS",
+      "detail": {
+        "op": 4,
+        "result": 0,
+        "state": 0,
+        "duty": 0,
+        "faults": 0,
+        "token": 0,
+        "device_ms": 879318
+      }
+    }
+  ],
+  "device": "004100173235510c36363436",
+  "boot": 3909402999,
+  "capabilities": {
+    "api_major": 1,
+    "api_minor": 1,
+    "schema": 1,
+    "firmware_version": 65536,
+    "firmware_rc": 1,
+    "features": 31,
+    "command_mask": 262142,
+    "sensor_mask": 31,
+    "max_payload": 256,
+    "batch_count": 6,
+    "heartbeat_ms": 500,
+    "pwm_hz": 20000,
+    "config_keys": 12,
+    "persistent_settings": 0,
+    "time_quantum_us": 1000,
+    "sensor_trip_policy": 0
+  },
+  "uart_at_negotiation": {
+    "invalid_payloads": 1,
+    "invalid_frames": 0
+  },
+  "verdict": "PASS",
+  "scope": "API behavior only; physical calibration and electrical waveform evidence remain separate.",
+  "elapsed_seconds": 178.2,
+  "debug_elf_sha256": "cde9ddc926e1c58e6e89f5109540576ab6334515a6fc1a114c229a7fc8bdf1f1",
+  "firmware_elf_sha256": "b4c43106699fe2e0ca34ba025537826b358608deea53c2d1539f3b7059950746"
+}

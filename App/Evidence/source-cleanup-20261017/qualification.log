@@ -1,0 +1,18 @@
+History restored: 64 records from previous console/tests
+.
+VERDICT: OBSERVED_FAILURE 
+REPORT: /tmp/tmpwlffqnct/summary.md
+OPEN ITEMS: adxl-six-faces, ina-voltage, ina-current-reference, ntc-response, ntc-reference-room, ntc-reference-warm, bme-reference, encoder-turns, pwm-reference, power-cycle, missing-sensor, firmware-identity, matching-software-tests
+....
+VERDICT: AUTOMATIC_PASS_PHYSICAL_PENDING 
+REPORT: /tmp/tmp560oous2/summary.md
+OPEN ITEMS: adxl-six-faces, ina-voltage, ina-current-reference, ntc-response, ntc-reference-room, ntc-reference-warm, bme-reference, encoder-turns, pwm-reference, power-cycle, missing-sensor, firmware-identity, matching-software-tests
+
+VERDICT: OBSERVED_FAILURE 
+REPORT: /tmp/tmp560oous2/summary.md
+OPEN ITEMS: adxl-six-faces, ina-voltage, ina-current-reference, ntc-response, ntc-reference-room, ntc-reference-warm, bme-reference, encoder-turns, pwm-reference, power-cycle, missing-sensor, firmware-identity, matching-software-tests
+.....
+----------------------------------------------------------------------
+Ran 10 tests in 0.312s
+
+OK

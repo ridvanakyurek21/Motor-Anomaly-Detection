@@ -1,0 +1,19 @@
+# Build products are reproducible from the source tree.
+/Debug/
+/Release/
+/Firmware/
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local measurements and generated test runs are not application source.
+/App/Data/*.sqlite*
+/App/Validation/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Editor scratch files; CubeIDE project configuration stays in the repository.
+*.bak
+*~
+.DS_Store

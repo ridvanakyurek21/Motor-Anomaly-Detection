@@ -1,0 +1,47 @@
+{
+  "Debug": {
+    ".text": {
+      "identical": true,
+      "before": "9c3216b053bac121c444c7d227705a075b238f63c085f170553da92ec5dd2711",
+      "after": "9c3216b053bac121c444c7d227705a075b238f63c085f170553da92ec5dd2711"
+    },
+    ".data": {
+      "identical": true,
+      "before": "c763b157ca959458bf464545d3f0dfac9d85a21ee85dc2133c70db011c9a8e64",
+      "after": "c763b157ca959458bf464545d3f0dfac9d85a21ee85dc2133c70db011c9a8e64"
+    },
+    ".isr_vector": {
+      "identical": true,
+      "before": "20e5be9774b84bef7316f6d1cb21fa73b8c7399b7cccca0bb158e241f3d63b43",
+      "after": "20e5be9774b84bef7316f6d1cb21fa73b8c7399b7cccca0bb158e241f3d63b43"
+    },
+    ".rodata": {
+      "identical": true,
+      "before": "7c75f46cf2d33c19e9bbfd9fc0b13801e09198498114342cb2ed3627ce909f1b",
+      "after": "7c75f46cf2d33c19e9bbfd9fc0b13801e09198498114342cb2ed3627ce909f1b"
+    }
+  },
+  "Firmware": {
+    ".text": {
+      "identical": true,
+      "before": "3d1723f5983492d7a04e2860d2769fa01a6ed04c1daaa3fd9382b77a22141e1b",
+      "after": "3d1723f5983492d7a04e2860d2769fa01a6ed04c1daaa3fd9382b77a22141e1b"
+    },
+    ".data": {
+      "identical": true,
+      "before": "2b01cf155dc86aee976ead36069588ddb4d7a7c2730ffb3cca4b7ecec81ff59d",
+      "after": "2b01cf155dc86aee976ead36069588ddb4d7a7c2730ffb3cca4b7ecec81ff59d"
+    },
+    ".isr_vector": {
+      "identical": true,
+      "before": "c33b71faad5116a8f5dd79f9641c5c1216e09406ae4751a1ad5065bd2d9a4f2b",
+      "after": "c33b71faad5116a8f5dd79f9641c5c1216e09406ae4751a1ad5065bd2d9a4f2b"
+    },
+    ".rodata": {
+      "identical": true,
+      "before": "efd95fb5e7925fa5761eac61cd899ff11db974b2617795ecf5180beb138d0be1",
+      "after": "efd95fb5e7925fa5761eac61cd899ff11db974b2617795ecf5180beb138d0be1"
+    }
+  },
+  "frozen_api_unchanged": true
+}

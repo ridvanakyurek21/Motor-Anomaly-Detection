@@ -1,0 +1,435 @@
+{
+  "status": "accepted-wire-contract-with-known-limits",
+  "api": {
+    "major": 1,
+    "minor": 1,
+    "schema": 1
+  },
+  "firmware": {
+    "version": "1.0.0-rc1"
+  },
+  "wire": {
+    "version": 1,
+    "baud": 115200,
+    "format": "8N1",
+    "byte_order": "little",
+    "framing": "00 COBS(raw) 00",
+    "crc": "CRC-32/ISO-HDLC",
+    "max_payload": 256,
+    "window": 8,
+    "header_bytes": 12,
+    "crc_bytes": 4
+  },
+  "kinds": {
+    "command": 1,
+    "stored": 2,
+    "info": 128,
+    "result": 129,
+    "sample": 130,
+    "health": 131,
+    "batch": 132,
+    "api_result": 133
+  },
+  "sizes": {
+    "command": 24,
+    "stored": 12,
+    "info": 76,
+    "result": 32,
+    "sample": 40,
+    "health": 52,
+    "batch_header": 8,
+    "api_result_header": 40,
+    "api_max_words": 48,
+    "batch_max_samples": 6
+  },
+  "commands": [
+    {
+      "op": 1,
+      "name": "status",
+      "reply_kind": 129
+    },
+    {
+      "op": 2,
+      "name": "arm",
+      "reply_kind": 129
+    },
+    {
+      "op": 3,
+      "name": "duty",
+      "reply_kind": 129
+    },
+    {
+      "op": 4,
+      "name": "stop",
+      "reply_kind": 129
+    },
+    {
+      "op": 5,
+      "name": "disarm",
+      "reply_kind": 129
+    },
+    {
+      "op": 6,
+      "name": "estop",
+      "reply_kind": 129
+    },
+    {
+      "op": 7,
+      "name": "clear",
+      "reply_kind": 129
+    },
+    {
+      "op": 8,
+      "name": "heartbeat",
+      "reply_kind": 129
+    },
+    {
+      "op": 9,
+      "name": "start",
+      "reply_kind": 129
+    },
+    {
+      "op": 10,
+      "name": "stopacq",
+      "reply_kind": 129
+    },
+    {
+      "op": 11,
+      "name": "caps",
+      "reply_kind": 133
+    },
+    {
+      "op": 12,
+      "name": "config",
+      "reply_kind": 133
+    },
+    {
+      "op": 13,
+      "name": "set",
+      "reply_kind": 133
+    },
+    {
+      "op": 14,
+      "name": "diag",
+      "reply_kind": 133
+    },
+    {
+      "op": 15,
+      "name": "sensor",
+      "reply_kind": 133
+    },
+    {
+      "op": 16,
+      "name": "defaults",
+      "reply_kind": 133
+    },
+    {
+      "op": 17,
+      "name": "statusx",
+      "reply_kind": 133
+    }
+  ],
+  "result_codes": {
+    "0": "OK",
+    "1": "BAD_COMMAND",
+    "2": "STALE",
+    "3": "DENIED",
+    "4": "NOT_ARMED",
+    "5": "DRIVER_ERROR",
+    "6": "WAIT",
+    "7": "REPLAY",
+    "8": "BUSY"
+  },
+  "states": {
+    "0": "DISARMED",
+    "1": "ARMED",
+    "2": "RUNNING",
+    "3": "FAULTED"
+  },
+  "sensors": {
+    "1": "ADXL345",
+    "2": "INA226",
+    "3": "NTC",
+    "4": "BME280",
+    "5": "ENCODER"
+  },
+  "units": {
+    "1": "raw_count",
+    "2": "A",
+    "3": "V",
+    "4": "W",
+    "5": "degC",
+    "6": "ADC_code",
+    "7": "ohm",
+    "8": "Pa",
+    "9": "percent_RH",
+    "10": "RPM",
+    "11": "position_i64_low",
+    "12": "position_i64_high"
+  },
+  "settings": [
+    {
+      "key": 1,
+      "name": "sensor_mask",
+      "default": 31,
+      "range": [
+        1,
+        31
+      ]
+    },
+    {
+      "key": 2,
+      "name": "adxl_hz",
+      "default": 100,
+      "choices": [
+        25,
+        50,
+        100
+      ]
+    },
+    {
+      "key": 3,
+      "name": "ina_hz",
+      "default": 10,
+      "choices": [
+        1,
+        2,
+        5,
+        10
+      ]
+    },
+    {
+      "key": 4,
+      "name": "ntc_hz",
+      "default": 5,
+      "choices": [
+        1,
+        2,
+        5
+      ]
+    },
+    {
+      "key": 5,
+      "name": "bme_hz",
+      "default": 1,
+      "choices": [
+        1
+      ]
+    },
+    {
+      "key": 6,
+      "name": "encoder_hz",
+      "default": 20,
+      "choices": [
+        5,
+        10,
+        20
+      ]
+    },
+    {
+      "key": 7,
+      "name": "encoder_cpr",
+      "default": 3960,
+      "range": [
+        1,
+        1000000
+      ]
+    },
+    {
+      "key": 8,
+      "name": "ntc_beta_k",
+      "default": 3950,
+      "range": [
+        2000,
+        6000
+      ]
+    },
+    {
+      "key": 9,
+      "name": "ntc_r0_ohm",
+      "default": 10000,
+      "range": [
+        100,
+        1000000
+      ]
+    },
+    {
+      "key": 10,
+      "name": "ntc_series_ohm",
+      "default": 10000,
+      "range": [
+        100,
+        1000000
+      ]
+    },
+    {
+      "key": 11,
+      "name": "ina_shunt_uohm",
+      "default": 100000,
+      "range": [
+        1000,
+        1000000
+      ]
+    },
+    {
+      "key": 12,
+      "name": "ina_max_ma",
+      "default": 800,
+      "range": [
+        1,
+        10000
+      ]
+    }
+  ],
+  "config": {
+    "persistent": false,
+    "revision_initial": 1,
+    "write_states": [
+      "DISARMED"
+    ],
+    "requires_acquisition_off": true,
+    "requires_storage_drained": true,
+    "shunt_uohm_times_max_ma_limit": 80000000
+  },
+  "safety": {
+    "heartbeat_ms": 500,
+    "pc_heartbeat_ms": 100,
+    "pwm_hz": 20000,
+    "autonomous_sensor_trip_policy": false,
+    "authentication": false,
+    "encryption": false
+  },
+  "compatibility": {
+    "existing_opcodes_1_to_10": "frozen",
+    "existing_message_layouts": "frozen",
+    "minor_changes": "append-only",
+    "unknown_command": "BAD_COMMAND",
+    "unknown_message": "record-and-ignore"
+  },
+  "source_of_truth": "API_V1.md defines complete field order and behavior",
+  "sensor_status_codes": {
+    "1": {
+      "0": "ADXL345_OK",
+      "-1": "ADXL345_ERROR_NULL_POINTER",
+      "-2": "ADXL345_ERROR_INVALID_PARAM",
+      "-3": "ADXL345_ERROR_NOT_INITIALIZED",
+      "-4": "ADXL345_ERROR_DEVICE_NOT_FOUND",
+      "-5": "ADXL345_ERROR_I2C",
+      "-6": "ADXL345_ERROR_TIMEOUT",
+      "-7": "ADXL345_ERROR_BUSY",
+      "-8": "ADXL345_ERROR_VERIFY",
+      "-9": "ADXL345_ERROR_NOT_READY",
+      "-10": "ADXL345_ERROR_STANDBY",
+      "-11": "ADXL345_ERROR_DATA"
+    },
+    "2": {
+      "0": "INA226_OK",
+      "-1": "INA226_ERROR_NULL",
+      "-2": "INA226_ERROR_PARAM",
+      "-3": "INA226_ERROR_NOT_INITIALIZED",
+      "-4": "INA226_ERROR_ID",
+      "-5": "INA226_ERROR_I2C",
+      "-6": "INA226_ERROR_TIMEOUT",
+      "-7": "INA226_ERROR_BUSY",
+      "-8": "INA226_ERROR_VERIFY",
+      "-9": "INA226_ERROR_NOT_READY",
+      "-10": "INA226_ERROR_OVERFLOW"
+    },
+    "3": {
+      "0": "NTC_OK",
+      "-1": "NTC_ERROR_NULL_POINTER",
+      "-2": "NTC_ERROR_INVALID_PARAM",
+      "-3": "NTC_ERROR_NOT_INITIALIZED",
+      "-4": "NTC_ERROR_OPEN_CIRCUIT",
+      "-5": "NTC_ERROR_SHORT_CIRCUIT",
+      "-6": "NTC_ERROR_OUT_OF_RANGE",
+      "-7": "NTC_ERROR_MATH",
+      "-8": "NTC_ERROR_ADC",
+      "-9": "NTC_ERROR_TIMEOUT",
+      "-10": "NTC_ERROR_BUSY"
+    },
+    "4": {
+      "0": "BME280_OK",
+      "-1": "BME280_ERROR_NULL_POINTER",
+      "-2": "BME280_ERROR_INVALID_PARAM",
+      "-3": "BME280_ERROR_NOT_INITIALIZED",
+      "-4": "BME280_ERROR_DEVICE_NOT_FOUND",
+      "-5": "BME280_ERROR_I2C",
+      "-6": "BME280_ERROR_TIMEOUT",
+      "-7": "BME280_ERROR_CALIBRATION",
+      "-8": "BME280_ERROR_NOT_READY"
+    },
+    "5": {
+      "0": "ME_OK",
+      "-1": "ME_INVALID",
+      "-2": "ME_NOT_READY",
+      "-3": "ME_NO_TIME",
+      "-4": "ME_TRACKING_LOST",
+      "-5": "ME_OVERFLOW",
+      "-6": "ME_HARDWARE"
+    }
+  },
+  "sample_fields": [
+    {
+      "offset": 0,
+      "name": "version",
+      "type": "u8"
+    },
+    {
+      "offset": 1,
+      "name": "kind",
+      "type": "u8"
+    },
+    {
+      "offset": 2,
+      "name": "sensor",
+      "type": "u8"
+    },
+    {
+      "offset": 3,
+      "name": "flags",
+      "type": "u8"
+    },
+    {
+      "offset": 4,
+      "name": "boot",
+      "type": "u32"
+    },
+    {
+      "offset": 8,
+      "name": "record",
+      "type": "u32"
+    },
+    {
+      "offset": 12,
+      "name": "timestamp_us",
+      "type": "u64"
+    },
+    {
+      "offset": 20,
+      "name": "sensor_sequence",
+      "type": "u32"
+    },
+    {
+      "offset": 24,
+      "name": "status",
+      "type": "i32"
+    },
+    {
+      "offset": 28,
+      "name": "v0",
+      "type": "i32"
+    },
+    {
+      "offset": 32,
+      "name": "v1",
+      "type": "i32"
+    },
+    {
+      "offset": 36,
+      "name": "v2",
+      "type": "i32"
+    }
+  ],
+  "acceptance_report": "App/Evidence/api-v1-acceptance.json"
+}

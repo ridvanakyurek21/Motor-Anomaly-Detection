@@ -1,0 +1,166 @@
+.History restored: 4 records from previous console/tests
+.....
+----------------------------------------------------------------------
+Ran 6 tests in 0.009s
+
+OK
+Motor phases first: stay with the secured motor. The long soak runs with MOTOR OFF.
+History restored: 0 records from previous console/tests
+Device UID=000000010000000200000003
+PASS       UART status: {"op": 1, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 520}
+PASS       DUTY without ARM rejected: {}
+PASS       ADXL345 data: {"samples": 800, "valid": 800, "driver_errors": [], "gap_samples": 0, "calibration_or_range_warning": false, "last_values": [0, 0, 256], "reason": "Fresh valid data; physical accuracy not verified"}
+PASS       INA226 data: {"samples": 80, "valid": 80, "driver_errors": [], "gap_samples": 0, "calibration_or_range_warning": false, "last_values": [10000, 12000, 120], "reason": "Fresh valid data; physical accuracy not verified"}
+PASS       NTC data: {"samples": 40, "valid": 40, "driver_errors": [], "gap_samples": 0, "calibration_or_range_warning": true, "last_values": [25000, 2048, 10000], "reason": "Fresh valid data; physical accuracy not verified"}
+PASS       BME280 data: {"samples": 8, "valid": 8, "driver_errors": [], "gap_samples": 0, "calibration_or_range_warning": false, "last_values": [24000, 88000, 48000], "reason": "Fresh valid data; physical accuracy not verified"}
+PASS       ENCODER data: {"samples": 160, "valid": 160, "driver_errors": [], "gap_samples": 0, "calibration_or_range_warning": true, "last_values": [0, 0, 0], "reason": "Fresh valid data; physical accuracy not verified"}
+PASS       Motor supply present: {"median_bus_mV": 12000.0, "nominal_bus_mV": 12000, "note": "Below 1V means absent/incorrectly measured supply; not a full supply regulation test"}
+PASS       ARM + heartbeat maintained: {}
+PASS       Heartbeat timeout: {"reply": {"op": 1, "result": 0, "state": 3, "duty": 0, "faults": 2, "token": 0, "device_ms": 9875}, "observed_ms": 517, "expected_ms": 500, "polling_tolerance_ms": 250}
+PASS       Motor commands + STOP: {"start": {"op": 3, "result": 0, "state": 2, "duty": 2000, "faults": 0, "token": 65, "device_ms": 9890}, "stop": {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 11095}}
+PASS       Motor / encoder physical motion: {"count_delta": 460, "max_rpm": 100.0, "samples": 24, "duty_percent": 20, "reason": "Motion observed; RPM scale uncalibrated"}
+OBSERVED   INA226 during PWM: {"samples": 12, "min_uA": 10000, "max_uA": 10000, "reason": "Current path and shunt accuracy need physical verification"}
+PASS       ESTOP locks ARM: {}
+PASS       CLEAR leaves motor disarmed: {}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+DUTY SWEEP: 70%, ramp=True, target hold 1.2s, then STOP
+PASS       Ramp to +70%: {"steps_percent": [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70], "target_device_ms": 14085}
+PASS       STOP while RUNNING: {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 15295}
+PASS       Motion +70% ending=stop: {"signed_count_delta": 1280, "max_rpm": 100.0, "samples": 65}
+OBSERVED   Electrical measurements at +70%: {"samples": 11, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at +70%: {"requested_seconds": 1.2, "observed_device_seconds": 1.21, "encoder_samples": 22, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after stop: {}
+DUTY SWEEP: 80%, ramp=True, target hold 1.2s, then STOP
+PASS       Ramp to +80%: {"steps_percent": [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80], "target_device_ms": 18695}
+PASS       STOP while RUNNING: {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 19905}
+PASS       Motion +80% ending=stop: {"signed_count_delta": 1460, "max_rpm": 100.0, "samples": 74}
+OBSERVED   Electrical measurements at +80%: {"samples": 11, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at +80%: {"requested_seconds": 1.2, "observed_device_seconds": 1.21, "encoder_samples": 23, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after stop: {}
+DUTY SWEEP: 90%, ramp=True, target hold 1.2s, then STOP
+PASS       Ramp to +90%: {"steps_percent": [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90], "target_device_ms": 23715}
+PASS       STOP while RUNNING: {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 24925}
+PASS       Motion +90% ending=stop: {"signed_count_delta": 1620, "max_rpm": 100.0, "samples": 82}
+OBSERVED   Electrical measurements at +90%: {"samples": 11, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at +90%: {"requested_seconds": 1.2, "observed_device_seconds": 1.21, "encoder_samples": 22, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after stop: {}
+DUTY SWEEP: 100%, ramp=True, target hold 1.2s, then STOP
+PASS       Ramp to +100%: {"steps_percent": [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100], "target_device_ms": 29145}
+PASS       STOP while RUNNING: {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 30355}
+PASS       Motion +100% ending=stop: {"signed_count_delta": 1780, "max_rpm": 100.0, "samples": 90}
+OBSERVED   Electrical measurements at +100%: {"samples": 12, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at +100%: {"requested_seconds": 1.2, "observed_device_seconds": 1.21, "encoder_samples": 23, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after stop: {}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       STOP while RUNNING: {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 32710}
+PASS       Motion +20% ending=stop: {"signed_count_delta": 460, "max_rpm": 100.0, "samples": 24}
+OBSERVED   Electrical measurements at +20%: {"samples": 11, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at +20%: {"requested_seconds": 1.2, "observed_device_seconds": 1.21, "encoder_samples": 22, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after stop: {}
+PASS       STOP while RUNNING: {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 34860}
+PASS       Motion -20% ending=stop: {"signed_count_delta": -460, "max_rpm": 100.0, "samples": 24}
+OBSERVED   Electrical measurements at -20%: {"samples": 11, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at -20%: {"requested_seconds": 1.2, "observed_device_seconds": 1.21, "encoder_samples": 22, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after stop: {}
+PASS       Encoder direction reverses with DUTY sign: {"positive_delta": 460, "negative_delta": -460}
+PASS       ESTOP while RUNNING: {"op": 6, "result": 0, "state": 3, "duty": 0, "faults": 1, "token": 0, "device_ms": 37010}
+PASS       Motion +20% ending=estop: {"signed_count_delta": 460, "max_rpm": 100.0, "samples": 24}
+OBSERVED   Electrical measurements at +20%: {"samples": 11, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at +20%: {"requested_seconds": 1.2, "observed_device_seconds": 1.21, "encoder_samples": 22, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after estop: {}
+PASS       Heartbeat loss while RUNNING: {"observed_ms": 519, "reply": {"op": 1, "result": 0, "state": 3, "duty": 0, "faults": 2, "token": 0, "device_ms": 39070}}
+PASS       Motion +20% ending=heartbeat: {"signed_count_delta": 420, "max_rpm": 100.0, "samples": 22}
+OBSERVED   Electrical measurements at +20%: {"samples": 10, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at +20%: {"requested_seconds": 0.6, "observed_device_seconds": 1.115, "encoder_samples": 20, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after heartbeat: {}
+STREAM TEST: 30s, motor disarmed
+STREAM TEST: 5/30s
+STREAM TEST: 10/30s
+STREAM TEST: 15/30s
+STREAM TEST: 20/30s
+STREAM TEST: 25/30s
+STREAM TEST: 30/30s
+PASS       ADXL345 endurance: {"samples": 3003, "valid": 3003, "driver_errors": [], "gap_samples": 0, "calibration_or_range_warning": false, "last_values": [0, 0, 256], "reason": "Fresh valid data; physical accuracy not verified", "observed_hz": 99.983, "nominal_hz": 100, "sequence_skips": 0}
+PASS       INA226 endurance: {"samples": 300, "valid": 300, "driver_errors": [], "gap_samples": 0, "calibration_or_range_warning": false, "last_values": [10000, 12000, 120], "reason": "Fresh valid data; physical accuracy not verified", "observed_hz": 9.988, "nominal_hz": 10, "sequence_skips": 0}
+PASS       NTC endurance: {"samples": 150, "valid": 150, "driver_errors": [], "gap_samples": 0, "calibration_or_range_warning": true, "last_values": [25000, 2048, 10000], "reason": "Fresh valid data; physical accuracy not verified", "observed_hz": 4.994, "nominal_hz": 5, "sequence_skips": 0}
+PASS       BME280 endurance: {"samples": 30, "valid": 30, "driver_errors": [], "gap_samples": 0, "calibration_or_range_warning": false, "last_values": [24000, 88000, 48000], "reason": "Fresh valid data; physical accuracy not verified", "observed_hz": 0.999, "nominal_hz": 1, "sequence_skips": 0}
+PASS       ENCODER endurance: {"samples": 600, "valid": 600, "driver_errors": [], "gap_samples": 0, "calibration_or_range_warning": true, "last_values": [0, 7620, 0], "reason": "Fresh valid data; physical accuracy not verified", "observed_hz": 19.977, "nominal_hz": 20, "sequence_skips": 0}
+PASS       UART stream integrity: {"invalid_payloads": 0, "invalid_frames": 0, "retransmits": 0, "duplicates": 0}
+PASS       SQLite integrity: "ok"
+PASS       STOP_ACQ stops new samples: {"new_samples_after_grace": 0}
+OBSERVED   UART diagnostics: {"invalid_payloads": 0, "invalid_frames": 0, "retransmits": 0, "duplicates": 0, "last_health": [71000, 0, 9497, 0, 0, 0, 0, 0, 0, 0, 0]}
+UNVERIFIED Sensor calibration / PWM waveform / loaded current accuracy: "Requires physical reference measurements; command ACK alone does not prove electrical output"
+PWM: 70%
+PWM: 71%
+PWM: 72%
+PWM: 73%
+PWM: 74%
+PWM: 75%
+PWM: 76%
+PWM: 77%
+PWM: 78%
+PWM: 79%
+PWM: 80%
+PWM: 81%
+PWM: 82%
+PWM: 83%
+PWM: 84%
+PWM: 85%
+PWM: 86%
+PWM: 87%
+PWM: 88%
+PWM: 89%
+PWM: 90%
+PWM: 91%
+PWM: 92%
+PWM: 93%
+PWM: 94%
+PWM: 95%
+PWM: 96%
+PWM: 97%
+PWM: 98%
+PWM: 99%
+PWM: 100%
+PASS       Ramp to +100%: {"steps_percent": [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100], "target_device_ms": 80770}
+HOLD 100%: 5.0/30s
+HOLD 100%: 10.0/30s
+HOLD 100%: 15.0/30s
+HOLD 100%: 20.0/30s
+HOLD 100%: 25.0/30s
+HOLD 100%: 30.0/30s
+PASS       STOP while RUNNING: {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 110780}
+PASS       Motion +100% ending=stop: {"signed_count_delta": 15260, "max_rpm": 100.0, "samples": 764}
+OBSERVED   Electrical measurements at +100%: {"samples": 299, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at +100%: {"requested_seconds": 30, "observed_device_seconds": 30.01, "encoder_samples": 598, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after stop: {}
+PASS       STOP while RUNNING: {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 112930}
+PASS       Motion +20% ending=stop: {"signed_count_delta": 460, "max_rpm": 100.0, "samples": 24}
+OBSERVED   Electrical measurements at +20%: {"samples": 11, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at +20%: {"requested_seconds": 1.2, "observed_device_seconds": 1.21, "encoder_samples": 22, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after stop: {}
+PASS       STOP while RUNNING: {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 115080}
+PASS       Motion -20% ending=stop: {"signed_count_delta": -460, "max_rpm": 100.0, "samples": 24}
+OBSERVED   Electrical measurements at -20%: {"samples": 11, "current_min_mA": 10.0, "current_median_mA": 10.0, "current_max_mA": 10.0, "voltage_min_V": 12.0, "voltage_max_V": 12.0, "note": "Sampled values; brief inrush peaks may be missed"}
+PASS       Target hold at -20%: {"requested_seconds": 1.2, "observed_device_seconds": 1.21, "encoder_samples": 22, "median_rpm": 100.0}
+PASS       Encoder stationary after stop: {"count_spread": 0, "samples": 10}
+PASS       No motion without a new ARM after stop: {}
+PASS       Logical serial reconnect: {"boot_unchanged": 123, "physical_unplug_tested": false}
+MOTOR PHASES FINISHED. Motor stopped; long streaming test begins.
+SOAK PASS: 0.5/0.5 min; ADXL345=100.0Hz/PASS INA226=9.997Hz/PASS NTC=4.998Hz/PASS BME280=1.0Hz/PASS ENCODER=19.993Hz/PASS
+PASS       Soak SQLite integrity: "ok"
+PASS       Final STOP + STOP_ACQ: {"op": 4, "result": 0, "state": 0, "duty": 0, "faults": 0, "token": 0, "device_ms": 150665}
+
+VERDICT: AUTOMATIC_PASS_PHYSICAL_PENDING 
+REPORT: /tmp/tmpmgdaeu13/hardware-qualification-20261017-212747-093433/summary.md
+OPEN ITEMS: adxl-six-faces, ina-voltage, ina-current-reference, ntc-response, ntc-reference-room, ntc-reference-warm, bme-reference, encoder-turns, pwm-reference, power-cycle, missing-sensor, firmware-identity, matching-software-tests
+SIMULATED QUALIFICATION PASS: complete auto profile, 30s bounded soak, reconnect, honest pending physical verdict

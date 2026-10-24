@@ -1,0 +1,30 @@
+CONSOLE PASS: PTY serial discovery, C command results, ARM/DUTY/STOP/ESTOP/CLEAR, live NTC decode, auto heartbeat and disconnect timeout
+Commands: status | start | stopacq | arm | duty PERCENT (-100..100) | stop | disarm | estop | clear | hb on/off | quit
+API v1.1: caps | config | set KEY INTEGER | diag [0..5] | sensor 1..5 | defaults | statusx
+Waiting for device discovery. Motor remains stopped until arm + duty.
+Device UID=000000010000000200000003
+BOOT session=123; previous ARM token invalidated
+TX id=34 command=status arg=0
+ACK id=33 op=1 result=0 state=0 duty=0.00% faults=0x0
+ACK id=34 op=1 result=0 state=0 duty=0.00% faults=0x0
+TX id=35 command=start arg=0
+RX NTC seq=1 flags=0x04 T=25.000C ADC=2048 R=10000ohm
+ACK id=35 op=9 result=0 state=0 duty=0.00% faults=0x0
+TX id=36 command=arm arg=0
+ACK id=36 op=2 result=0 state=1 duty=0.00% faults=0x0
+TX id=40 command=duty arg=1000
+ACK id=40 op=3 result=0 state=2 duty=10.00% faults=0x0
+TX id=50 command=status arg=0
+ACK id=50 op=1 result=0 state=2 duty=10.00% faults=0x0
+TX id=54 command=stop arg=0
+ACK id=54 op=4 result=0 state=0 duty=0.00% faults=0x0
+TX id=55 command=estop arg=0
+ACK id=55 op=6 result=0 state=3 duty=0.00% faults=0x1
+TX id=56 command=clear arg=0
+ACK id=56 op=7 result=0 state=0 duty=0.00% faults=0x0
+TX id=57 command=arm arg=0
+ACK id=57 op=2 result=0 state=1 duty=0.00% faults=0x0
+Automatic heartbeat False
+TX id=61 command=status arg=0
+ACK id=61 op=1 result=0 state=3 duty=0.00% faults=0x2
+

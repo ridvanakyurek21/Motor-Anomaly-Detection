@@ -1,0 +1,63 @@
+{
+  "kind": "software",
+  "utc": "2026-10-17T18:29:48.059537+00:00",
+  "fingerprint": {
+    "source_sha256": "757939042613b0e7bab4829a2014d8a2608c712b61faa8c30466b465cd9f3880",
+    "source_files": 75,
+    "elf_sha256": "832b18c04bcc8871545c5a6dab4ddb8c8b67b435f448f9e43b350f8788451f6d",
+    "harness_sha256": "8c74d01d33b91e3e587ca3d0d958fd1d5dc753582effffab9019b936cd8f9501"
+  },
+  "checks": {
+    "ADXL345": {
+      "verdict": "PASS",
+      "returncode": 0,
+      "seconds": 0.36
+    },
+    "BME280": {
+      "verdict": "PASS",
+      "returncode": 0,
+      "seconds": 0.33
+    },
+    "NTC": {
+      "verdict": "PASS",
+      "returncode": 0,
+      "seconds": 0.25
+    },
+    "INA226": {
+      "verdict": "PASS",
+      "returncode": 0,
+      "seconds": 0.47
+    },
+    "Motor_Encoder": {
+      "verdict": "PASS",
+      "returncode": 0,
+      "seconds": 0.33
+    },
+    "BTS7960": {
+      "verdict": "PASS",
+      "returncode": 0,
+      "seconds": 0.43
+    },
+    "UART_Link": {
+      "verdict": "PASS",
+      "returncode": 0,
+      "seconds": 6.01
+    },
+    "Application": {
+      "verdict": "PASS",
+      "returncode": 0,
+      "seconds": 22.35
+    },
+    "BME280-equivalence": {
+      "verdict": "PASS",
+      "returncode": 0,
+      "seconds": 0.81
+    },
+    "ARM-strict": {
+      "verdict": "PASS",
+      "returncode": 0,
+      "seconds": 1.61
+    }
+  },
+  "overall": "PASS"
+}
