@@ -7,6 +7,7 @@ __pycache__/
 .venv/
 
 # Local measurements and generated test runs are not application source.
+/App/Data/*/
 /App/Data/*.sqlite*
 /App/Validation/
 *.sqlite
@@ -44,6 +45,12 @@ __pycache__/
 # Üretilen ölçüm çıktıları
 /App/Data/motor-live/
 /App/Validation/
+
+# Büyük deney çıktıları (tekrar üretilebilir; kod değil)
+*.jsonl.gz
+*.jsonl
+/App/AI/work/**/*.csv
+/App/AI/work/**/*.gz
 
 # Arşivler (sıkıştırılmış model paketleri, plan yedekleri)
 /App/AI/releases/*.zip
