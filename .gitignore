@@ -12,8 +12,43 @@ __pycache__/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+*.sqlite3
 
 # Editor scratch files; CubeIDE project configuration stays in the repository.
 *.bak
 *~
 .DS_Store
+
+# ==================================================================
+# 2026-11-12 — Depo boyutu düzeltmesi
+# Aşağıdakiler olmadan `git add -A` 40+ GB veri setini hash'lemeye
+# çalışıp saatlerce takılıyordu.
+# ==================================================================
+
+# Dış veri setleri (40+ GB). Katalog/docs/tools gibi küçük dosyalar kalır.
+/datasheet/datasets/
+
+# Backend yerel çalışma alanı: Flutter SDK, pub cache, SQLite DB'ler, yedekler.
+/Backend/.local/
+/Backend/development.sqlite
+
+# Ajan / araç durum klasörleri
+.codex/
+.agents/
+
+# Kimlik bilgileri — asla sürümleme
+.aws/
+.env
+.env.*
+
+# Üretilen ölçüm çıktıları
+/App/Data/motor-live/
+/App/Validation/
+
+# Arşivler (sıkıştırılmış model paketleri, plan yedekleri)
+/App/AI/releases/*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
