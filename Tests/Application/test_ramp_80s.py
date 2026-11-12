@@ -15,6 +15,7 @@ class VirtualBench(hw.Bench):
     def __init__(self, voltage=12000, moving=True, stale=False, delay=False, faults=0, clear_fails=False):
         self.faults = faults
         self.clear_fails = clear_fails
+        self.allow_zero_bus_voltage = False
         self.clock = 1000
         self.g = SimpleNamespace(store=SimpleNamespace(samples=[]))
         self.results = []
@@ -131,6 +132,33 @@ class RampTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Unexpected"):
             self.run_profile(bench, short=True)
         self.assertFalse(any(op in (2, 9) for _, op, _ in bench.calls))
+
+    def test_explicit_zero_voltage_override_completes_ramp(self):
+        bench = VirtualBench(voltage=0)
+        bench.allow_zero_bus_voltage = True
+        self.run_profile(bench, short=True)
+        self.assertTrue(bench.stationary_checked)
+        self.assertEqual(bench.duty, 0)
+        self.assertTrue(any(op == 3 and arg == 10000 for _, op, arg in bench.calls))
+
+    def test_override_preserves_nonzero_undervoltage_and_other_faults(self):
+        base = dict(sensor=2, status=0, flags=1, values=[1000, 0, 0])
+        self.assertTrue(hw.motion_sample_unsafe(base))
+        self.assertFalse(hw.motion_sample_unsafe(base, True))
+        for changes in (dict(status=-1), dict(flags=5),
+                        dict(values=[750000, 0, 0]), dict(values=[-750000, 0, 0]),
+                        dict(values=[1000, 500, 0]), dict(values=[1000, -1, 0]),
+                        dict(sensor=1, status=-1)):
+            with self.subTest(changes=changes):
+                self.assertTrue(hw.motion_sample_unsafe(dict(base, **changes), True))
+
+    def test_override_preserves_encoder_and_freshness_guards(self):
+        for kwargs, message in ((dict(stale=True), "Stale"),
+                                (dict(moving=False), "No encoder motion")):
+            bench = VirtualBench(voltage=0, **kwargs)
+            bench.allow_zero_bus_voltage = True
+            with self.assertRaisesRegex(RuntimeError, message):
+                self.run_profile(bench, short=True)
 
     def test_zero_voltage_prevents_arm(self):
         bench = VirtualBench(voltage=0)

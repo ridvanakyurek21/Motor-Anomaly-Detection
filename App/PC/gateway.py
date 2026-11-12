@@ -70,7 +70,7 @@ class Store:
             "SELECT raw,installation FROM samples WHERE device=? AND boot=? AND record=?",
             (self.device_id, boot, record),
         ).fetchone()
-        if old is not None and (old[0] != payload or old[1] != self.installation):
+        if old is not None and (old[0] != payload or (old[1] != self.installation and not getattr(self,"ack_existing_history",False))):
             raise ValueError("record identity collision / installation mismatch")
         with self.db:
             self.db.execute(

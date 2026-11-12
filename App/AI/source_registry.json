@@ -1,0 +1,381 @@
+{
+  "checked_date": "2026-10-18",
+  "unknown_policy": "null means not verified, never inferred from file or condition count",
+  "sources": [
+    {
+      "source_id": "openbldc",
+      "url": "https://github.com/Atikas/OpenBLDCData",
+      "version": "1ce35456f83be8f36aec183ab19d6e6e46603023",
+      "license": "CC-BY-4.0",
+      "independent_physical_motors": null,
+      "sensors": [
+        "ADXL355 front/rear bearing",
+        "INA226 before driver",
+        "PG pulse"
+      ],
+      "sample_rates_hz": {
+        "sensor_odr": 2000,
+        "subset_csv_median": 1000
+      },
+      "labels": [
+        "healthy",
+        "front_ball",
+        "rear_ball",
+        "misalignment",
+        "ENV",
+        "SF"
+      ],
+      "role": "first offline research pilot",
+      "unresolved": [
+        "README states three units but numerical identity example contradicts prefix rule",
+        "shared fault specimens",
+        "source firmware not present in tree",
+        "not ADXL345-equivalent"
+      ],
+      "verification": "catalogue_and_six_raw_CSV_checksums_schema_timing",
+      "local_raw_files": 6,
+      "reported_motor_units": 3,
+      "listed_csv_files": 318
+    },
+    {
+      "source_id": "phone",
+      "url": "https://data.mendeley.com/datasets/rs4vz8n3t5/1",
+      "version": "1",
+      "license": "CC-BY-4.0",
+      "independent_physical_motors": null,
+      "sensors": [
+        "iPhone 15 Pro Max tri-axis raw and gravity-compensated acceleration"
+      ],
+      "sample_rates_hz": {
+        "acceleration": 100
+      },
+      "labels": [
+        "H",
+        "B1",
+        "B2",
+        "B3",
+        "V",
+        "R"
+      ],
+      "role": "second low-band research domain",
+      "unresolved": [
+        "motor IDs",
+        "units in raw header",
+        "CSV/MAT duplicate pairs",
+        "30/40/50 Hz speed semantics"
+      ],
+      "verification": "catalogue_only",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "cartif",
+      "url": "https://zenodo.org/records/4314249",
+      "version": "1.0",
+      "license": null,
+      "independent_physical_motors": null,
+      "sensors": [
+        "vibration",
+        "current",
+        "voltage",
+        "surface and ambient temperature",
+        "speed"
+      ],
+      "sample_rates_hz": {
+        "raw": 51200
+      },
+      "labels": [
+        "accelerated commutator/winding/brush wear"
+      ],
+      "role": "brushed DC and thermal candidate",
+      "unresolved": [
+        "license metadata inaccessible API403",
+        "four raw folders are not verified motor IDs",
+        "onset labels and session mapping"
+      ],
+      "verification": "catalogue_only",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "kaist_pmsm",
+      "url": "https://data.mendeley.com/datasets/rgn5brrgrn/2",
+      "version": "2",
+      "license": "CC-BY-4.0",
+      "independent_physical_motors": null,
+      "sensors": [
+        "ICP z acceleration",
+        "three CT phase currents"
+      ],
+      "sample_rates_hz": {
+        "vibration": 25600,
+        "current": 100000
+      },
+      "labels": [
+        "healthy",
+        "interturn",
+        "coil_coil"
+      ],
+      "role": "separate PMSM module",
+      "unresolved": [
+        "physical units per 1/1.5/3 kW capacity",
+        "independent faults",
+        "raw synchronization"
+      ],
+      "verification": "catalogue_only",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "kaist_load",
+      "url": "https://data.mendeley.com/datasets/ztmf3m7h5x/6",
+      "version": "6",
+      "license": "CC-BY-4.0",
+      "independent_physical_motors": null,
+      "sensors": [
+        "housing acceleration g",
+        "acoustic Pa",
+        "housing temperatures degC",
+        "three phase currents A"
+      ],
+      "sample_rates_hz": null,
+      "labels": [
+        "normal",
+        "bearing_inner",
+        "bearing_outer",
+        "misalignment",
+        "unbalance"
+      ],
+      "role": "load-conditioned multimodal research",
+      "unresolved": [
+        "physical motors",
+        "sampling rates from raw",
+        "common acquisition start"
+      ],
+      "verification": "catalogue_only",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "uottawa",
+      "url": "https://data.mendeley.com/datasets/msxs4vj48g/1",
+      "version": "1",
+      "license": "CC-BY-4.0",
+      "independent_physical_motors": 8,
+      "sensors": [
+        "three accelerometers",
+        "microphone",
+        "temperature"
+      ],
+      "sample_rates_hz": {
+        "file": 42000
+      },
+      "labels": [
+        "HH",
+        "RU",
+        "SW",
+        "VU",
+        "BR",
+        "KA",
+        "FB"
+      ],
+      "role": "held-out domain and identity-confounding study",
+      "unresolved": [
+        "healthy motor count needs original paper access",
+        "motor-fault confounding",
+        "units/calibration in raw"
+      ],
+      "verification": "catalogue_only",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "mafaulda",
+      "url": "https://www02.smt.ufrj.br/~offshore/mfs/page_01.html",
+      "version": null,
+      "license": null,
+      "independent_physical_motors": null,
+      "sensors": [
+        "accelerometers",
+        "tachometer",
+        "microphone"
+      ],
+      "sample_rates_hz": {
+        "record": 50000
+      },
+      "labels": [
+        "normal",
+        "imbalance",
+        "misalignment",
+        "bearing"
+      ],
+      "role": "quarantined mechanical benchmark",
+      "unresolved": [
+        "commercial license",
+        "independent motor count",
+        "1951 sequences are not motors"
+      ],
+      "verification": "official_HTML_only",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "paderborn",
+      "url": "https://mb.uni-paderborn.de/en/kat/research/bearing-datacenter",
+      "version": null,
+      "license": "CC-BY-NC-4.0",
+      "independent_physical_motors": null,
+      "sensors": [
+        "vibration",
+        "motor_current"
+      ],
+      "sample_rates_hz": null,
+      "labels": [
+        "bearing_damage"
+      ],
+      "role": "academic-only quarantine",
+      "unresolved": [
+        "motor inventory",
+        "rates and labels in raw",
+        "commercial permission"
+      ],
+      "verification": "catalogue_only",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "emt",
+      "url": "https://www.kaggle.com/datasets/wkirgsn/electric-motor-temperature",
+      "version": "3",
+      "license": "CC-BY-SA-4.0",
+      "independent_physical_motors": null,
+      "sensors": [
+        "PMSM thermal bench; full channels pending"
+      ],
+      "sample_rates_hz": null,
+      "labels": [],
+      "role": "thermal method candidate",
+      "unresolved": [
+        "raw 2Hz claim not rechecked",
+        "physical units",
+        "measurement locations",
+        "no anomaly labels established"
+      ],
+      "verification": "catalogue_API_title_185hours_version_license",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "skab",
+      "url": "https://github.com/waico/SKAB",
+      "version": "v0.9",
+      "license": null,
+      "independent_physical_motors": null,
+      "sensors": [
+        "acceleration_RMS",
+        "pump pressure",
+        "current",
+        "voltage",
+        "body/fluid temperature",
+        "flow"
+      ],
+      "sample_rates_hz": null,
+      "labels": [
+        "anomaly",
+        "changepoint"
+      ],
+      "role": "alarm metrics candidate",
+      "unresolved": [
+        "data-specific license distinct from GPL-3 code",
+        "sample interval",
+        "motor inventory"
+      ],
+      "verification": "catalogue_only",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "sofia_servo",
+      "url": "https://data.mendeley.com/datasets/g28trvywnx/12",
+      "version": "12",
+      "license": "CC-BY-4.0",
+      "independent_physical_motors": null,
+      "sensors": [
+        "armature signal in V",
+        "vibrometer WAV",
+        "spot XLS",
+        "audio M4A"
+      ],
+      "sample_rates_hz": {
+        "current_voltage": 1000000,
+        "vibration_wav": 44100
+      },
+      "labels": [
+        "normal",
+        "loose_foundation",
+        "speed_regulator",
+        "current_regulator"
+      ],
+      "role": "single-modality shape research",
+      "unresolved": [
+        "not synchronized",
+        "A conversion missing",
+        "one described motor not a multi-motor sample",
+        "one incomplete and seven missing files"
+      ],
+      "verification": "catalogue_only",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "kaist_ac",
+      "url": "https://data.mendeley.com/datasets/gr8c9ckhxh/3",
+      "version": "3",
+      "license": "CC-BY-4.0",
+      "independent_physical_motors": null,
+      "sensors": [
+        "phase_currents",
+        "z_acceleration",
+        "torque"
+      ],
+      "sample_rates_hz": {
+        "current": 100000,
+        "vibration_torque": 25600
+      },
+      "labels": [
+        "misalignment",
+        "bearing",
+        "winding",
+        "journal_clearance"
+      ],
+      "role": "later AC module",
+      "unresolved": [
+        "motor count",
+        "all seven archive parts",
+        "raw identities"
+      ],
+      "verification": "catalogue_only",
+      "local_raw_files": 0
+    },
+    {
+      "source_id": "cwru",
+      "url": "https://engineering.case.edu/bearingdatacenter/download-data-file",
+      "version": null,
+      "license": null,
+      "independent_physical_motors": null,
+      "sensors": [
+        "DE/FE acceleration",
+        "RPM"
+      ],
+      "sample_rates_hz": {
+        "DE": [
+          12000,
+          48000
+        ],
+        "FE": 12000
+      },
+      "labels": [
+        "normal",
+        "single_point_bearing_fault"
+      ],
+      "role": "literature regression quarantine",
+      "unresolved": [
+        "commercial training license",
+        "physical motor inventory",
+        "fault specimen identities"
+      ],
+      "verification": "catalogue_only",
+      "local_raw_files": 0
+    }
+  ]
+}

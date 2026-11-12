@@ -1,0 +1,9 @@
+{
+  "software_tests": 21,
+  "live_extended_run": false,
+  "extended_scheduled_seconds": 2763,
+  "sha256": {
+    "App/PC/motor_reference.py": "1783b00223c48e5b0819f73a4be629fe917bae1bc000f847b5d7948b77e4aa01",
+    "Tests/Application/test_motor_reference.py": "b64e8a2afbef6811001ebbbdcbd77743a3c657898e6ee8e7deba2b7d81f49100"
+  }
+}

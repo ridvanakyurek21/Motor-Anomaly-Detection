@@ -1,0 +1,200 @@
+{
+  "phases": [
+    {
+      "name": "extended_off_initial",
+      "pwm": 0,
+      "seconds": 120,
+      "role": "reference"
+    },
+    {
+      "name": "extended_up_40",
+      "pwm": 40,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "extended_up_50",
+      "pwm": 50,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "extended_up_60",
+      "pwm": 60,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "extended_up_70",
+      "pwm": 70,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "extended_up_80",
+      "pwm": 80,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "extended_up_90",
+      "pwm": 90,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "extended_up_100",
+      "pwm": 100,
+      "seconds": 30,
+      "role": "reference"
+    },
+    {
+      "name": "extended_down_90",
+      "pwm": 90,
+      "seconds": 45,
+      "role": "reference"
+    },
+    {
+      "name": "extended_down_80",
+      "pwm": 80,
+      "seconds": 45,
+      "role": "reference"
+    },
+    {
+      "name": "extended_down_70",
+      "pwm": 70,
+      "seconds": 45,
+      "role": "reference"
+    },
+    {
+      "name": "extended_down_60",
+      "pwm": 60,
+      "seconds": 45,
+      "role": "reference"
+    },
+    {
+      "name": "extended_down_50",
+      "pwm": 50,
+      "seconds": 45,
+      "role": "reference"
+    },
+    {
+      "name": "extended_down_40",
+      "pwm": 40,
+      "seconds": 45,
+      "role": "reference"
+    },
+    {
+      "name": "fine_0_60",
+      "pwm": 60,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "fine_1_65",
+      "pwm": 65,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "fine_2_70",
+      "pwm": 70,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "fine_3_65",
+      "pwm": 65,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "fine_4_60",
+      "pwm": 60,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "fine_5_55",
+      "pwm": 55,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "extended_restart_0_off",
+      "pwm": 0,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "extended_restart_0_on",
+      "pwm": 40,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "extended_restart_1_off",
+      "pwm": 0,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "extended_restart_1_on",
+      "pwm": 70,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "extended_restart_2_off",
+      "pwm": 0,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "extended_restart_2_on",
+      "pwm": 90,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "extended_warm_hold",
+      "pwm": 60,
+      "seconds": 300,
+      "role": "thermal"
+    },
+    {
+      "name": "warm_repeat_0_40",
+      "pwm": 40,
+      "seconds": 45,
+      "role": "validation"
+    },
+    {
+      "name": "warm_repeat_1_70",
+      "pwm": 70,
+      "seconds": 45,
+      "role": "validation"
+    },
+    {
+      "name": "warm_repeat_2_90",
+      "pwm": 90,
+      "seconds": 45,
+      "role": "validation"
+    },
+    {
+      "name": "extended_cooling",
+      "pwm": 0,
+      "seconds": 300,
+      "role": "thermal"
+    }
+  ],
+  "hold_minutes": 31.25,
+  "timing": {
+    "hold_seconds": 1875,
+    "ramp_seconds": 888,
+    "scheduled_seconds": 2763,
+    "ramp_step_percent": 1,
+    "ramp_step_seconds": 2
+  },
+  "extra": "Ramp, sensor preflight and stop checks add time",
+  "mode": "PLAN ONLY"
+}

@@ -80,3 +80,25 @@ python3 -m black --workers 1 App Tests
 C için clang-format'ı `App/Inc`, `App/Src`, `Components`, `Tests` altındaki `.c/.h`
 dosyalarına uygulayın. API değişikliklerinde tel sözleşmesi ve geriye uyumluluk
 testleri birlikte değerlendirilmelidir; mevcut v1.1 alanlarının anlamı değiştirilmez.
+
+## İki backend planı
+
+[Merkezi servis ve Linux edge backend mimarisi, veritabanı şemaları ve uygulama sırası](docs/backend-plan/README.md).
+Durum:26 Ekim 2026 — [backend uygulaması ve çalıştırma bilgileri](Backend/README.md).
+[Tamamlananlar ve kalan işler](Backend/IMPLEMENTATION_STATUS.md); mobil/web arayüz içermez.
+
+
+## Flutter web, yönetici ve teknisyen portalı
+
+Yerel hesaplı sistemi başlatmak için proje kökünde `./start_app.sh` çalıştırın.
+İlk yönetici parolasını terminalde siz belirlersiniz. Web: http://localhost:8082.
+Müşteri kaydı, servis yetkileri, teknisyen ataması ve kurulum onayları için
+[portal kullanım kılavuzuna](Frontend/motor_console/QUICK_START_TR.md), doğrulanmış
+kapsam için [test raporuna](Frontend/motor_console/VALIDATION.md) bakın.
+Bu komut motoru çalıştırmaz; localhost geliştirme ortamını başlatır.
+
+## Hocaya sunum ve yazılım kabulü
+
+[Sunum rehberi](docs/presentation/README_TR.md), [teknik savunma](docs/presentation/DEFENSE_QA_TR.md), [kanıt tablosu](docs/presentation/ACCEPTANCE_TR.md).
+
+`python3 tools/verify_presentation.py --identity --stack` yazılım kabulünü; `python3 tools/presentation_ai.py` UART açmadan kayıtlı veri ve sentetik sapma gösterimini çalıştırır. Stack testi öncesinde aynı portlardaki yerel uygulamayı kapatın. Model skoru gerçek arıza olasılığı değildir; fiziksel/genel model kabul sınırları sunum dosyasında belirtilmiştir.

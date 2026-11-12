@@ -6,6 +6,14 @@ Bayt düzenleri, tüm sonuç alanları ve uyumluluk kuralları [API_V1.md](../AP
 sayısal sözlük [API_V1.json](../API_V1.json) içindedir. Yeni uygulamada
 `DeviceClient` kullanılması önerilir; protokolü yeniden uygulamak zorunlu değildir.
 
+## Motora özel referans toplama
+
+[Motor referans testi ve kayıt rehberi](MOTOR_REFERENCE_TR.md).
+`python3 -m App.PC.motor_reference` yalnız planı gösterir;
+`--run` eklenince yaklaşık20 dakikalık fiziksel motor testi başlar.
+Başka UART bağlantısını kapatın. Veriler `App/Data/motor-reference/` altında
+saklanır; sağlıklı onayı ve model güncellemesi otomatik yapılmaz.
+
 ## Kurulum ve bağlantı
 
 Python 3.11+ ve `requirements.txt` içindeki pyserial gerekir. Komutları proje kökünde
@@ -242,6 +250,7 @@ ve bekleyen komut sonucunu geçerli saymayın.
 | `probe.py` | Kimlik keşfi |
 | `gateway.py` | UART→SQLite servisi |
 | `hardware_test.py` | Sensör/heartbeat/motor profilleri |
+| `motor_reference.py` | Etiketli, çok aşamalı motor referans/veri toplama oturumu |
 | `api_acceptance.py` | API sözleşmesi ve kart kabulü |
 | `qualification.py` | Yazılım, uzun akış ve rehberli fiziksel doğrulama |
 
@@ -250,3 +259,52 @@ ve bekleyen komut sonucunu geçerli saymayın.
 motor testi istemedikçe hareket başlatmaz. `--final-3min` motoru hareket ettirir ve
 RAM ayarlarını varsayılana hazırlayabilir. Başarı yalnız raporlanan koşullar için
 geçerlidir; fiziksel kalibrasyon ve açık I2C konusu [Evidence](../Evidence/README.md).
+
+## Motor koşul/veri toplama oturumu
+
+`motor_reference.py` firmware'i değiştirmez ve varsayılan olarak **yalnızca plan**
+gösterir. PWM seviyelerinde yükselen/azalan sıralı ölçüm, tekrarlı doğrulama,
+yeniden başlatma, ısınma ve soğuma aşamaları içerir. Bekletme süreleri ayarlanabilir;
+her birinin 15–3600 saniye olması gerekir. Varsayılan PWM üst sınırı %70'tir.
+
+Önce hareket etmeden planı inceleyin:
+
+```sh
+python3 App/PC/motor_reference.py \
+  --max-pwm 70 --hold-seconds 60 --warm-seconds 180 --cooling-seconds 120 \
+  --load-label "sabit-yuksuz-duzenek" \
+  --mounting-label "tezgah-A" --environment-label "oda-22C"
+```
+
+Gerçek kartta çalıştırma yalnız motorun etiket değerleri, besleme, sürücü,
+mekanik sabitleme, kablo ve fiziksel acil durdurma kontrol edildikten sonra
+operatör gözetiminde yapılmalıdır. Akım/sıcaklık/PWM kesme değerlerini motorun ve
+donanımın izin verilen sınırlarının altına ayarlayın; yazılım sınırları sertifikalı
+koruma veya fiziksel acil durdurma değildir. Motoru kilitleyerek, kablo/sensör
+hatası oluşturarak veya tehlikeli yük bindirerek arıza verisi üretmeyin.
+
+```sh
+python3 App/PC/motor_reference.py --run --port /dev/ttyUSB0 \
+  --max-pwm 70 --max-current-a 0.5 --max-temp-c 40 \
+  --load-label "sabit-yuksuz-duzenek" \
+  --mounting-label "tezgah-A" --environment-label "oda-22C"
+```
+
+Yük/montaj koşulunu değiştirecekseniz her koşulu ayrı oturumda toplayıp etiketi
+değiştirin; bu araç mekanik yükü otomatik değiştirmez. BME280/NTC çevresel ve motor
+sıcaklıklarını ölçer. Aynı UART'ı kullanan konsolu kapatın ve test sırasında motorun
+başında kalın. Reset, sensör/veri tazeliği, akım veya sıcaklık sınırı görülürse
+oturum durur; otomatik fault temizleme veya tekrar başlatma yapılmaz.
+
+Her oturum `App/Validation/motor-reference-*` altında saklanır: `session.sqlite`
+ham kayıtları, `samples.csv` ölçüm değerleriyle beraber sensör/kalite bayrakları,
+PWM, faz, yük, montaj ve ortam etiketlerini; `events.jsonl` komut/geçiş zamanlarını;
+`session.json`, `plan.json`, `summary.json`, `REPORT_TR.md`, `review.json` ve
+`SHA256.json` ise oturum bilgisi, özet, insan incelemesi ve dosya hash'lerini içerir.
+`review.json` varsayılan olarak onaysızdır. Ölçümlerin kaydedilmesi motorun sağlıklı
+olduğunu kanıtlamaz; anomali/arıza etiketi veya model eğitimi için operatör incelemesi
+gerekir. Var olan oturumu tekrar özetlemek için:
+
+```sh
+python3 App/PC/motor_reference.py --summarize App/Validation/motor-reference-...Z
+```

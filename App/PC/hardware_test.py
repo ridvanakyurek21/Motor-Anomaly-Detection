@@ -15,8 +15,12 @@ import statistics
 import struct
 import time
 
-import gateway
-from console import discover
+if __package__:
+    from . import gateway
+    from .console import discover
+else:
+    import gateway
+    from console import discover
 
 NAMES = {1: "ADXL345", 2: "INA226", 3: "NTC", 4: "BME280", 5: "ENCODER"}
 
@@ -30,13 +34,14 @@ def position(sample):
     return value - (1 << 64) if value & (1 << 63) else value
 
 
-def motion_sample_unsafe(sample):
+def motion_sample_unsafe(sample, allow_zero_bus_voltage=False):
     return sample["status"] != 0 or (
         sample["sensor"] == 2
         and (
             bool(sample["flags"] & 4)
             or abs(sample["values"][0]) >= 750000
-            or sample["values"][1] < 1000
+            or (sample["values"][1] < 1000
+                and not (allow_zero_bus_voltage and sample["values"][1] == 0))
         )
     )
 
@@ -128,13 +133,14 @@ class ObservedStore(gateway.Store):
             self.info = payload.hex()
 
 
-def restore_history(store, candidates):
+def restore_history(store, candidates, *, preserve_installations=False, boot=None):
     """Merge durable records from earlier runs; never invent ACK coverage."""
     # Streaming merge: history size must not determine Python RAM usage.
+    ownership_check="" if preserve_installations else " OR s.installation != NEW.installation"
     store.db.executescript("""CREATE TEMP TRIGGER qualification_identity_guard
       BEFORE INSERT ON samples WHEN EXISTS(
         SELECT 1 FROM samples s WHERE s.device=NEW.device AND s.boot=NEW.boot
-          AND s.record=NEW.record AND (s.raw != NEW.raw OR s.installation != NEW.installation))
+          AND s.record=NEW.record AND (s.raw != NEW.raw"""+ownership_check+"""))
       BEGIN SELECT RAISE(ABORT,'History record identity collision'); END;""")
     with store.db:
         for path in candidates:
@@ -143,12 +149,12 @@ def restore_history(store, candidates):
             with closing(
                 sqlite3.connect("file:" + str(path.resolve()) + "?mode=ro", uri=True)
             ) as source:
-                cursor = source.execute("SELECT * FROM samples WHERE device=?", (store.device_id,))
+                cursor = source.execute("SELECT * FROM samples WHERE device=?" + (" AND boot=?" if boot is not None else ""), (store.device_id,boot) if boot is not None else (store.device_id,))
                 while True:
                     batch = cursor.fetchmany(512)
                     if not batch:
                         break
-                    if any(row[3] != store.installation for row in batch):
+                    if not preserve_installations and any(row[3] != store.installation for row in batch):
                         raise ValueError("History installation mismatch")
                     store.db.executemany(
                         "INSERT OR IGNORE INTO samples VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", batch
@@ -168,6 +174,7 @@ def restore_history(store, candidates):
                 "INSERT OR REPLACE INTO streams VALUES(?,?,?)", (store.device_id, boot, contiguous)
             )
     store.db.execute("DROP TRIGGER qualification_identity_guard")
+    if preserve_installations:store.ack_existing_history=True
     count = store.db.execute(
         "SELECT count(*) FROM samples WHERE device=?", (store.device_id,)
     ).fetchone()[0]
@@ -215,6 +222,7 @@ class Bench:
         self.encoded = bytearray()
         self.motor_deadline = None
         self.checked_samples = 0
+        self.allow_zero_bus_voltage = False
 
     def record(self, name, verdict, detail):
         self.results.append(dict(test=name, verdict=verdict, detail=detail))
@@ -252,7 +260,7 @@ class Bench:
                 new_samples = self.g.store.samples[self.checked_samples :]
                 self.checked_samples = len(self.g.store.samples)
                 if self.motor_deadline is not None:
-                    unsafe = next((s for s in new_samples if motion_sample_unsafe(s)), None)
+                    unsafe = next((s for s in new_samples if motion_sample_unsafe(s, self.allow_zero_bus_voltage)), None)
                     if unsafe is not None:
                         self.hb = False
                         self.motor_deadline = None
@@ -524,7 +532,7 @@ class Bench:
             self.record(name + " ramp prerequisite", verdict, detail)
             if verdict != "PASS":
                 raise RuntimeError("Fresh valid data required from all five sensors")
-        if any(motion_sample_unsafe(s) for s in fresh):
+        if any(motion_sample_unsafe(s, self.allow_zero_bus_voltage) for s in fresh):
             raise RuntimeError("Unsafe sensor/current/supply sample; motion skipped (check INA226/VBS)")
 
         def check_live():
@@ -536,7 +544,7 @@ class Bench:
                 age = (now_device - latest["timestamp_us"] // 1000) & 0xFFFFFFFF if latest else None
                 if age is None or age > (3000 if sensor == 4 else 1500):
                     raise RuntimeError(f"Stale/missing {NAMES[sensor]} data; aborting motion")
-                if motion_sample_unsafe(latest):
+                if motion_sample_unsafe(latest, self.allow_zero_bus_voltage):
                     raise RuntimeError(f"Unsafe {NAMES[sensor]} sample")
 
         check_live()
@@ -923,8 +931,14 @@ def main():
         type=Path,
         help="Existing console DB, copied read-only to preserve contiguous ACK history",
     )
+    parser.add_argument(
+        "--allow-zero-bus-voltage", action="store_true",
+        help="Timed ramps only: allow exactly 0mV from disconnected VBS after external supply verification",
+    )
     args = parser.parse_args()
     timed_profile = args.ramp_40s or args.ramp_80s
+    if args.allow_zero_bus_voltage and not timed_profile:
+        parser.error("--allow-zero-bus-voltage requires --ramp-40s or --ramp-80s")
     if timed_profile and (args.motor_test or args.full or args.duty_sweep or args.ramp_sweep or args.high_speed_30s):
         parser.error("Timed ramp is standalone; omit other motion options")
     if args.high_speed_30s:
@@ -969,6 +983,7 @@ def main():
         high_speed_30s=args.high_speed_30s,
         ramp_80s=args.ramp_80s,
         ramp_40s=args.ramp_40s,
+        allow_zero_bus_voltage=args.allow_zero_bus_voltage,
         results=[],
     )
     try:
@@ -989,6 +1004,10 @@ def main():
                 flush=True,
             )
         bench = Bench(args.port, out, seed)
+        bench.allow_zero_bus_voltage = args.allow_zero_bus_voltage
+        if args.allow_zero_bus_voltage:
+            bench.record("INA226 zero bus voltage override", "UNVERIFIED",
+                         "External supply verified by operator; VBS=0 accepted. Voltage/power unverified; current, range, data freshness and stop checks remain active.")
         if args.duty_sweep:
             print(
                 "Extra PWM stages: " + ", ".join(str(d) + "%" for d in args.duty_sweep), flush=True

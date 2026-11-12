@@ -1,0 +1,133 @@
+{
+  "phases": [
+    {
+      "name": "off_initial",
+      "pwm": 0,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "up_rest",
+      "pwm": 0,
+      "seconds": 20,
+      "role": "reference"
+    },
+    {
+      "name": "up_40",
+      "pwm": 40,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "up_55",
+      "pwm": 55,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "up_70",
+      "pwm": 70,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "down_rest",
+      "pwm": 0,
+      "seconds": 20,
+      "role": "reference"
+    },
+    {
+      "name": "down_70",
+      "pwm": 70,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "down_55",
+      "pwm": 55,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "down_40",
+      "pwm": 40,
+      "seconds": 60,
+      "role": "reference"
+    },
+    {
+      "name": "repeat_rest",
+      "pwm": 0,
+      "seconds": 20,
+      "role": "validation"
+    },
+    {
+      "name": "repeat_55",
+      "pwm": 55,
+      "seconds": 60,
+      "role": "validation"
+    },
+    {
+      "name": "repeat_70",
+      "pwm": 70,
+      "seconds": 60,
+      "role": "validation"
+    },
+    {
+      "name": "repeat_40",
+      "pwm": 40,
+      "seconds": 60,
+      "role": "validation"
+    },
+    {
+      "name": "restart_0_off",
+      "pwm": 0,
+      "seconds": 20,
+      "role": "validation"
+    },
+    {
+      "name": "restart_0_on",
+      "pwm": 55,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "restart_1_off",
+      "pwm": 0,
+      "seconds": 20,
+      "role": "validation"
+    },
+    {
+      "name": "restart_1_on",
+      "pwm": 55,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "restart_2_off",
+      "pwm": 0,
+      "seconds": 20,
+      "role": "validation"
+    },
+    {
+      "name": "restart_2_on",
+      "pwm": 55,
+      "seconds": 30,
+      "role": "validation"
+    },
+    {
+      "name": "warm_hold",
+      "pwm": 55,
+      "seconds": 180,
+      "role": "thermal"
+    },
+    {
+      "name": "cooling",
+      "pwm": 0,
+      "seconds": 120,
+      "role": "thermal"
+    }
+  ],
+  "hold_minutes": 18.5,
+  "extra": "Ramp, sensor preflight and stop checks add time",
+  "mode": "PLAN ONLY"
+}

@@ -1,0 +1,170 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Motor profile anomaly API",
+    "version": "1.0.0-candidate"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8765"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Local service metadata"
+          }
+        }
+      }
+    },
+    "/v1/profiles": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Local service metadata"
+          }
+        }
+      }
+    },
+    "/v1/profiles/motor-1-v1": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Local service metadata"
+          }
+        }
+      }
+    },
+    "/v1/evaluate": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "motor_id",
+                  "device_uid",
+                  "mounting_label",
+                  "load_label",
+                  "configuration",
+                  "start_us",
+                  "end_us",
+                  "pwm_percent",
+                  "operating_state",
+                  "samples"
+                ],
+                "properties": {
+                  "profile_id": {
+                    "type": "string"
+                  },
+                  "motor_id": {
+                    "type": "string"
+                  },
+                  "device_uid": {
+                    "type": "string"
+                  },
+                  "mounting_label": {
+                    "type": "string"
+                  },
+                  "load_label": {
+                    "type": "string"
+                  },
+                  "configuration": {
+                    "type": "object"
+                  },
+                  "start_us": {
+                    "type": "integer"
+                  },
+                  "end_us": {
+                    "type": "integer"
+                  },
+                  "pwm_percent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "operating_state": {
+                    "enum": [
+                      "steady",
+                      "stopped",
+                      "transition"
+                    ]
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 50
+                  },
+                  "samples": {
+                    "type": "array",
+                    "maxItems": 2048,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "sensor",
+                        "boot",
+                        "sequence",
+                        "timestamp_us",
+                        "status",
+                        "flags",
+                        "values"
+                      ],
+                      "properties": {
+                        "sensor": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        },
+                        "boot": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "sequence": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "timestamp_us": {
+                          "type": "integer"
+                        },
+                        "status": {
+                          "const": 0
+                        },
+                        "flags": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 7
+                        },
+                        "values": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Evaluation; inspect status and nullable anomaly_score"
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "422": {
+            "description": "Invalid sensor window or profile"
+          }
+        }
+      }
+    }
+  }
+}

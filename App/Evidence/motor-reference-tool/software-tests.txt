@@ -1,0 +1,27 @@
+test_close_failure_still_writes_report (Tests.Application.test_motor_reference.AcquisitionTests.test_close_failure_still_writes_report) ... ok
+test_command_failure_preserves_partial_data_and_stops (Tests.Application.test_motor_reference.AcquisitionTests.test_command_failure_preserves_partial_data_and_stops) ... ok
+test_complete_run_exports_and_summarizes (Tests.Application.test_motor_reference.AcquisitionTests.test_complete_run_exports_and_summarizes) ... ok
+test_ctrl_c_preserves_partial_data_and_stops (Tests.Application.test_motor_reference.AcquisitionTests.test_ctrl_c_preserves_partial_data_and_stops) ... ok
+test_declared_ntc_encoder_calibration_is_not_runtime_fault (Tests.Application.test_motor_reference.GuardTests.test_declared_ntc_encoder_calibration_is_not_runtime_fault) ... ok
+test_extended_profile_and_all_ramps_are_bounded (Tests.Application.test_motor_reference.GuardTests.test_extended_profile_and_all_ramps_are_bounded) ... ok
+test_fault_range_current_voltage_and_temperature (Tests.Application.test_motor_reference.GuardTests.test_fault_range_current_voltage_and_temperature) ... ok
+test_frozen_counter_rejected (Tests.Application.test_motor_reference.GuardTests.test_frozen_counter_rejected) ... ok
+test_labels_keep_settling_out_of_steady (Tests.Application.test_motor_reference.GuardTests.test_labels_keep_settling_out_of_steady) ... ok
+test_plan_has_stops_repeats_held_out_and_no_reverse (Tests.Application.test_motor_reference.GuardTests.test_plan_has_stops_repeats_held_out_and_no_reverse) ... ok
+test_reset_and_deadline_disable_heartbeat (Tests.Application.test_motor_reference.GuardTests.test_reset_and_deadline_disable_heartbeat) ... ok
+test_stale_history_cannot_refresh (Tests.Application.test_motor_reference.GuardTests.test_stale_history_cannot_refresh) ... ok
+test_stall_and_sensor_dropout (Tests.Application.test_motor_reference.GuardTests.test_stall_and_sensor_dropout) ... ok
+test_transient_gap_retained_without_becoming_healthy_label (Tests.Application.test_motor_reference.GuardTests.test_transient_gap_retained_without_becoming_healthy_label) ... ok
+test_undeclared_encoder_warning_remains_blocking (Tests.Application.test_motor_reference.GuardTests.test_undeclared_encoder_warning_remains_blocking) ... ok
+test_canonical_history_is_discovered_without_old_report_folders (Tests.Application.test_hardware_test.VerdictTests.test_canonical_history_is_discovered_without_old_report_folders) ... ok
+test_history_merges_split_runs_without_acknowledging_missing_records (Tests.Application.test_hardware_test.VerdictTests.test_history_merges_split_runs_without_acknowledging_missing_records) ... History restored: 4 records from previous console/tests
+ok
+test_live_overflow_queues_estop_and_disables_heartbeat (Tests.Application.test_hardware_test.VerdictTests.test_live_overflow_queues_estop_and_disables_heartbeat) ... ok
+test_missing_error_stale_and_rail_are_not_passed (Tests.Application.test_hardware_test.VerdictTests.test_missing_error_stale_and_rail_are_not_passed) ... ok
+test_motion_current_and_sensor_guards (Tests.Application.test_hardware_test.VerdictTests.test_motion_current_and_sensor_guards) ... ok
+test_ramp_steps_cover_requested_duty_without_overshoot (Tests.Application.test_hardware_test.VerdictTests.test_ramp_steps_cover_requested_duty_without_overshoot) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 1.224s
+
+OK

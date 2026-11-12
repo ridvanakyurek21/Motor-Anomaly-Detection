@@ -26,6 +26,7 @@ class VerdictTests(unittest.TestCase):
         bench.motor_deadline = hw.ms() + 1000
         bench.checked_samples = 0
         bench.hb = True
+        bench.allow_zero_bus_voltage = False
         bench.port = SimpleNamespace(read=lambda size: b"")
         sample = dict(sensor=2, status=-10, flags=1, values=[0, 0, 0])
         bench.g = SimpleNamespace(
