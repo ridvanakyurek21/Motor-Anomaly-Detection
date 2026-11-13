@@ -1,7 +1,8 @@
 import unittest
 
-from App.AI.tools.build_faz_d_anomaly import (evaluate, fit_healthy, percentile,
-                                              score_row)
+from App.AI.tools.build_faz_d_anomaly import (evaluate, fit_healthy,
+                                              leave_one_session_out, percentile,
+                                              score_row, threshold_sensitivity)
 
 
 def make_row(session_class, current, rms, *, pwm=40, session='h', split='train'):
@@ -49,6 +50,28 @@ class ThresholdTests(unittest.TestCase):
         metrics = evaluate(rows, model, 5.0)
         self.assertEqual(metrics['sessions']['ht']['alarms'], 0)
         self.assertEqual(metrics['sessions']['ft']['alarms'], 1)
+
+
+class RobustnessTests(unittest.TestCase):
+    def setUp(self):
+        self.features = ['current_mean', 'vib_rms_x']
+        self.healthy = [make_row('healthy', 0.030, 1.0, session='h1'),
+                        make_row('healthy', 0.031, 1.0, session='h2'),
+                        make_row('healthy', 0.032, 1.0, session='h3')]
+        self.faults = [make_row('imbalance', 0.060, 1.0, session='f'),
+                       make_row('encoder', 0.030, 0.0, session='e')]
+
+    def test_leave_one_session_out_rotates_three_folds(self):
+        results = leave_one_session_out(self.healthy, self.faults, self.features)
+        self.assertEqual(sorted(results), ['h1', 'h2', 'h3'])
+        for item in results.values():
+            self.assertEqual(set(item['faults']), {'f', 'e'})
+
+    def test_threshold_sensitivity_has_three_quantiles(self):
+        model = fit_healthy(self.healthy, self.features)
+        scores = [score_row(row, model) for row in self.healthy]
+        sensitivity = threshold_sensitivity(scores, self.healthy, self.faults, model)
+        self.assertEqual(sorted(sensitivity), ['0.9', '0.95', '0.99'])
 
 
 if __name__ == '__main__':
