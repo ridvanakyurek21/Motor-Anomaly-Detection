@@ -341,3 +341,27 @@ def session_quality(session, rows, policy=None):
                 rpm_mean=rpm_mean, rpm_std=rpm_std, rpm_cv=rpm_cv,
                 standstill_windows=standstill, channel_presence=presence,
                 verdict='usable' if not reasons else 'review', reasons=reasons)
+
+
+def assign_phases(rows, phases_by_session):
+    """Return the PWM percentage for every window, or None for transition windows.
+
+    ``phases_by_session`` maps a session id to (duty_percent, start_us, end_us)
+    tuples. A window gets a duty only when it is fully inside one phase, so a
+    window crossing a ramp between PWM steps is not attributed to either step.
+    """
+    out = []
+    for row in rows:
+        session_id = row.get('session_id')
+        phases = phases_by_session.get(session_id) if session_id else None
+        duty = None
+        if phases:
+            start, end = row.get('start_us'), row.get('end_us')
+            if type(start) is not int or type(end) is not int:
+                raise ValueError('Window start_us/end_us must be integers')
+            for phase_duty, phase_start, phase_end in phases:
+                if phase_start <= start and end <= phase_end:
+                    duty = phase_duty
+                    break
+        out.append(duty)
+    return out
