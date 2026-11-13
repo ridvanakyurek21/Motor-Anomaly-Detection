@@ -123,6 +123,38 @@ class TimeDomainTests(unittest.TestCase):
             self.assertIsNone(row['features'][name])
 
 
+def position_channel(rpm, *, n=40, step_s=0.05, cpr=3960):
+    rows = []
+    position = 0.0
+    for index in range(n):
+        rows.append(dict(timestamp_us=int(round(index * step_s * 1e6)),
+                         values=dict(rpm=0.0, position_counts=position)))
+        position += rpm / 60.0 * cpr * step_s
+    return rows
+
+
+class EncoderSpeedTests(unittest.TestCase):
+    def test_speed_from_position_ignores_noisy_rpm_field(self):
+        rows = position_channel(40.0)
+        for row in rows:
+            row['values']['rpm'] = 0.0
+        features = extract_features(make_window(sine(1.83), channels={5: rows}))['features']
+        self.assertAlmostEqual(features['speed_rpm_mean'], 40.0, delta=0.1)
+        self.assertLess(features['speed_rpm_std'], 0.5)
+        self.assertLess(abs(features['speed_ripple']), 0.05)
+
+    def test_speed_preserves_direction(self):
+        rows = position_channel(-25.0)
+        features = extract_features(make_window(sine(1.83), channels={5: rows}))['features']
+        self.assertAlmostEqual(features['speed_rpm_mean'], -25.0, delta=0.1)
+        self.assertIsNotNone(features['speed_ripple'])
+
+    def test_missing_position_falls_back_to_rpm_field(self):
+        rows = [dict(timestamp_us=i * 100_000, values=dict(rpm=100.0)) for i in range(20)]
+        features = extract_features(make_window(sine(1.83), channels={5: rows}))['features']
+        self.assertAlmostEqual(features['speed_rpm_mean'], 100.0)
+
+
 class ChannelTests(unittest.TestCase):
     def test_missing_channels_are_null_with_reasons(self):
         row = extract_features(make_window(sine(1.83)))

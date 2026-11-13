@@ -43,6 +43,8 @@ HARMONIC_HZ = (1.83, 3.66, 5.49)
 HARMONIC_NAMES = ('vib_amp_1x', 'vib_amp_2x', 'vib_amp_3x')
 RATIO_NAMES = ('vib_ratio_2x_1x', 'vib_ratio_3x_1x')
 
+ENCODER_CPR = 3960.0     # x4 counts per output revolution (nameplate default)
+SPEED_BLOCK_S = 0.5      # block length for position-derived speed spread
 RPM_GATE_MIN = 30.0       # 0.5 Hz, the lower analysis edge
 RPM_GATE_MAX = 1499.0     # 2x = rpm/30 must stay below the 50 Hz Nyquist edge
 RATIO_FLOOR_COUNT = 0.01  # division guard only; not a noise threshold
@@ -162,12 +164,15 @@ FEATURE_SPECS = {
                            'Least-squares NTC slope over the window',
                            'fewer than 3 samples or under 5 s span'),
     # Speed from the encoder channel.
-    'speed_rpm_mean': _spec('speed', 'RPM', (5,), 'Mean signed encoder speed',
+    'speed_rpm_mean': _spec('speed', 'RPM', (5,),
+                            'Signed mean speed from encoder position counts',
                             'missing channel 5'),
-    'speed_rpm_std': _spec('speed', 'RPM', (5,), 'Population standard deviation of speed',
+    'speed_rpm_std': _spec('speed', 'RPM', (5,),
+                           'Population standard deviation of 0.5 s block speeds '
+                           '(rpm field fallback when positions are absent)',
                            'missing channel 5'),
     'speed_ripple': _spec('speed', 'fraction', (5,),
-                          '(max - min) / |mean| over the window',
+                          '(max - min) / |mean| of 0.5 s block speeds',
                           'missing channel 5 or |mean| below 5 rpm'),
 }
 FEATURE_ORDER = tuple(FEATURE_SPECS)
@@ -422,6 +427,54 @@ def _slope_per_minute(rows):
     return numerator / denominator
 
 
+def _encoder_speed(rows):
+    """Signed speed from cumulative encoder position; rpm field is a fallback.
+
+    The firmware rpm field is a per-sample estimate over a 20 Hz interval and
+    spikes at low speed. Position deltas over the whole window are stable, so
+    the mean comes from first/last position; the spread uses 0.5 s block speeds
+    to reduce count quantisation. When positions are absent the old rpm field
+    is used unchanged.
+    """
+    points = []
+    for row in rows:
+        values = row.get('values') or {}
+        position = values.get('position_counts')
+        stamp = row.get('timestamp_us')
+        if position is None or type(stamp) is not int:
+            continue
+        if type(position) not in (int, float) or not math.isfinite(position):
+            raise ValueError('Non-finite encoder position')
+        points.append((stamp, float(position)))
+    if len(points) >= 2:
+        points.sort()
+        span = (points[-1][0] - points[0][0]) / 1e6
+        if span > 0:
+            mean = (points[-1][1] - points[0][1]) / span * 60.0 / ENCODER_CPR
+            blocks = []
+            block_start = points[0]
+            for stamp, position in points[1:]:
+                dt = (stamp - block_start[0]) / 1e6
+                if dt >= SPEED_BLOCK_S:
+                    blocks.append((position - block_start[1]) / dt * 60.0 / ENCODER_CPR)
+                    block_start = (stamp, position)
+            if len(blocks) >= 2:
+                block_mean = math.fsum(blocks) / len(blocks)
+                std = math.sqrt(math.fsum((value - block_mean) ** 2 for value in blocks)
+                                / len(blocks))
+                ripple = ((max(blocks) - min(blocks)) / abs(mean)) if mean else None
+            else:
+                std = 0.0
+                ripple = 0.0 if mean else None
+            return dict(mean=mean, std=std, ripple=ripple, source='position')
+    speeds = _values(rows, 'rpm')
+    if not speeds:
+        return None
+    mean, std = _mean_std(speeds)
+    ripple = ((max(speeds) - min(speeds)) / abs(mean)) if mean else None
+    return dict(mean=mean, std=std, ripple=ripple, source='rpm_field')
+
+
 # ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
@@ -496,14 +549,14 @@ def extract_features(window):
 
     # --- speed first: gates depend on it -----------------------------------
     speed_rows = _channel_rows(window, SENSOR_ENCODER)
-    speeds = _values(speed_rows, 'rpm')
+    speed = _encoder_speed(speed_rows)
     rpm_mean = None
-    if speeds:
-        rpm_mean, rpm_std = _mean_std(speeds)
+    if speed is not None:
+        rpm_mean = speed['mean']
         put('speed_rpm_mean', rpm_mean)
-        put('speed_rpm_std', rpm_std)
+        put('speed_rpm_std', speed['std'])
         if abs(rpm_mean) >= STANDSTILL_RPM:
-            put('speed_ripple', (max(speeds) - min(speeds)) / abs(rpm_mean))
+            put('speed_ripple', speed['ripple'])
         else:
             put('speed_ripple', None, 'speed_below_ripple_gate')
     else:
