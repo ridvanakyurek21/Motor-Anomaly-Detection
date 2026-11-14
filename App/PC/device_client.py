@@ -73,7 +73,7 @@ class DeviceClient:
         return time.monotonic_ns() // 1000000
 
     def _write(self, frame):
-        if len(self.frames) >= 8:
+        if len(self.frames) >= 32:
             return False
         self.frames.append(frame)
         return True
@@ -108,7 +108,16 @@ class DeviceClient:
                 while g.api_results:
                     self._reply(g.api_results.popleft())
                 if self.owns_arm and self.state in (1, 2) and now - self.last_heartbeat >= 100:
-                    if g.command(8, now) is not None:
+                    # Link keep-alive has priority: if the outbound queue is
+                    # backed up (sample ACKs), drop stale frames and put the
+                    # heartbeat at the front.  Losing an ACK is recoverable
+                    # (cumulative), losing the link faults the device.
+                    if len(self.frames) >= 32:
+                        self.frames.clear()
+                    request_id = g.command(8, now)
+                    if request_id is not None:
+                        if g.pending_commands:
+                            g.pending_commands.appendleft(g.pending_commands.pop())
                         self.last_heartbeat = now
                 g.service(now, self._write)
             if self.frames:
