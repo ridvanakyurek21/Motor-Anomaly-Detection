@@ -6,6 +6,7 @@ import argparse
 from collections import deque
 import importlib.util
 import json
+import random
 from pathlib import Path
 import sqlite3
 import struct
@@ -134,7 +135,7 @@ class Gateway:
         self.discard = False
         self.pending_ack = None
         self.pending_commands = deque()
-        self.request_id = 0
+        self.request_id = 0xE0000000 + random.randrange(0x00000000, 0x0FFFFFFF)
         self.device_ms = 0
         self.clock_host_ms = None
         self.token = 0
@@ -166,7 +167,7 @@ class Gateway:
                             uid == self.store.device_id
                             and boot == session
                             and boot not in self.retired
-                            and boot != self.boot
+                            and (boot != self.boot or self.endpoint is None)
                         ):
                             next_tx, next_rx, last_request = struct.unpack_from("<III", payload, 64)
                             if (
@@ -184,7 +185,7 @@ class Gateway:
                             self.endpoint.next_rx = next_rx
                             self.pending_ack = None
                             self.pending_commands.clear()
-                            self.request_id = last_request + 32
+                            self.request_id = max(self.request_id, last_request + 32)
                             self.token = 0
                             self.capabilities = None
                             self.results.clear()

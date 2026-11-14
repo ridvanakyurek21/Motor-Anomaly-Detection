@@ -114,6 +114,7 @@ class DeviceClient:
                     # (cumulative), losing the link faults the device.
                     if len(self.frames) >= 32:
                         self.frames.clear()
+                        self.offset = 0
                     request_id = g.command(8, now)
                     if request_id is not None:
                         if g.pending_commands:
