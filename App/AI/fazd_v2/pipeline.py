@@ -18,6 +18,8 @@ from .rules import RuleEngine
 from .classifier import FaultClassifier
 from .alarm import AlarmPolicy
 
+RULE_KEYS = ('supply', 'thermal', 'encoder', 'current', 'vibration')
+
 
 def _feature_groups(feature_names):
     vib = sorted(f for f in feature_names if f.startswith(config.VIBRATION_PREFIX))
@@ -104,12 +106,19 @@ class FazDV2:
         if session_baseline is not None:
             rule_engine = RuleEngine(session_baseline, session_baseline=True)
         rules = rule_engine.assess(feature_dict, pwm)
-        rules['vibration'] = rule_engine.vibration(vib_z)
+        # The vibration ceiling uses pooled (cross-session) scales.  With a
+        # session baseline the deployment setup may differ from the training
+        # majority (14 Nov 2026: ADXL moved from the board onto the motor ->
+        # vibration x10-30), and the pooled ceiling then flags a healthy motor.
+        # Until a baseline-relative vibration rule has enough on-motor data,
+        # it only runs without a session baseline.
+        rules['vibration'] = (rule_engine.vibration(vib_z)
+                              if session_baseline is None else False)
 
         label, confidence = self.classifier.predict(feature_dict, pwm)
         known_fault = (label is not None and label != 'healthy' and confidence >= 0.5)
 
-        rule_alarm = any(rules[k] for k in ('thermal', 'encoder', 'current', 'vibration'))
+        rule_alarm = any(rules[k] for k in RULE_KEYS)
         # The classifier is a *diagnosis* head, not an alarm source: absolute
         # current cannot separate a healthy 60 mA motor from imbalance without a
         # session baseline.  It labels an alarm raised by the anomaly/rules.
@@ -118,13 +127,17 @@ class FazDV2:
         reasons = []
         if anomaly_alarm:
             reasons.append('anomaly')
-        for k in ('thermal', 'encoder', 'current', 'vibration'):
+        for k in RULE_KEYS:
             if rules.get(k):
                 reasons.append(k)
         if known_fault:
             reasons.append(f'diagnosis:{label}')
 
         fault_type = label if (known_fault and alarm) else ('unknown' if alarm else None)
+        if rules.get('supply'):
+            fault_type = 'supply_loss'   # physical cause outranks any learned label
+        elif rules.get('current') and fault_type == 'unknown':
+            fault_type = 'overload'
 
         return {
             'pwm': pwm,

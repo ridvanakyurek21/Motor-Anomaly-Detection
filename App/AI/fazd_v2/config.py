@@ -31,9 +31,18 @@ THRESHOLDS = {
     'thermal_rise_excess_c': 10.0,   # degC above session baseline rise
     'vibration_z': 45.0,             # robust-z ceiling on vibration features
     'encoder_min_rpm': 1.0,          # commanded but (near) zero speed => encoder
-    'current_overload_ratio': 1.2,   # current/baseline above this => overload
-    'current_severe_ratio': 2.0,     # severe overload regardless of speed
+    # current overload vs a *session* baseline (14 Nov 2026 bench data):
+    # healthy same-boot session pairs shift the mean current by up to x1.27
+    # (warm-up, healthy-03 vs healthy-02) but keep the current std within
+    # ~x1.9; hand-applied friction raises both (overload-01: mean x1.16-1.32,
+    # std x1.4-4).  Thresholds are chosen from the healthy pairs only.
+    'current_overload_ratio': 1.15,  # mean current / baseline at or above this ...
+    'current_std_ratio': 2.0,        # ... AND current std / baseline at or above this
+    'current_severe_ratio': 2.0,     # severe overload on the mean alone
     'speed_ratio_min': 0.98,         # below this the rise is load, not overload
+    # supply / operating-point gates
+    'supply_min_v': 11.0,            # INA bus voltage below this => 12 V supply loss
+    'running_min_a': 0.015,          # motor counts as driven above this mean current
     # alarm policy
     'persistence_windows': 2,        # consecutive windows before an alarm
     'hysteresis_off_ratio': 0.8,     # clear when score drops below 80% of threshold
