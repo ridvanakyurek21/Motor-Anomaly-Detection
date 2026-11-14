@@ -431,7 +431,16 @@ void HAL_TIM_Encoder_MspInit(TIM_HandleTypeDef* htim_encoder)
     HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
     /* USER CODE BEGIN TIM3_MspInit 1 */
-
+    /* Encoder A/B (PC6/PB5): the motor's Hall encoder outputs can be
+     * open-collector and run next to the PWM motor leads.  Without a pull-up a
+     * channel can float near the logic threshold and TIM3 then sees only one
+     * channel (position jitters +-1 and drifts while the motor turns).  Keep the
+     * AF mapping above and enable the internal pull-ups (~40 kOhm to 3.3 V). */
+    GPIO_InitStruct.Pull = GPIO_PULLUP;
+    GPIO_InitStruct.Pin = GPIO_PIN_6;
+    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+    GPIO_InitStruct.Pin = GPIO_PIN_5;
+    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
     /* USER CODE END TIM3_MspInit 1 */
 
   }

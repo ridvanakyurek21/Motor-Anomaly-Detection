@@ -493,7 +493,14 @@ static void MX_TIM3_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM3_Init 2 */
-
+  /* Digital input filter on both encoder channels: fDTS/32, N=8 -> pulses
+   * shorter than ~3 us (TIM3 clock 84 MHz) are rejected, which removes BTS7960
+   * switching spikes.  At the 110 RPM output limit (3960 counts/turn) each
+   * channel pulse is >= ~275 us, so no real edge is lost.  Set before the
+   * encoder is started (ME_STM32_Start); the driver's register check ignores
+   * the filter bits. */
+  MODIFY_REG(htim3.Instance->CCMR1, TIM_CCMR1_IC1F | TIM_CCMR1_IC2F,
+             (0xFU << TIM_CCMR1_IC1F_Pos) | (0xFU << TIM_CCMR1_IC2F_Pos));
   /* USER CODE END TIM3_Init 2 */
 
 }
