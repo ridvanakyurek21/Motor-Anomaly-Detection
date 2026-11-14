@@ -109,16 +109,16 @@ class DeviceClient:
                     self._reply(g.api_results.popleft())
                 if self.owns_arm and self.state in (1, 2) and now - self.last_heartbeat >= 100:
                     # Link keep-alive has priority: if the outbound queue is
-                    # backed up (sample ACKs), drop stale frames and put the
-                    # heartbeat at the front.  Losing an ACK is recoverable
-                    # (cumulative), losing the link faults the device.
+                    # backed up (sample ACKs), drop stale frames.  Losing an ACK
+                    # is recoverable (cumulative), losing the link faults the
+                    # device.  The heartbeat keeps its place in the command
+                    # queue: firmware requires strictly increasing request IDs,
+                    # so jumping ahead of a queued command makes it REPLAY.
                     if len(self.frames) >= 32:
                         self.frames.clear()
                         self.offset = 0
                     request_id = g.command(8, now)
                     if request_id is not None:
-                        if g.pending_commands:
-                            g.pending_commands.appendleft(g.pending_commands.pop())
                         self.last_heartbeat = now
                 g.service(now, self._write)
             if self.frames:
