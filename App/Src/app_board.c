@@ -21,6 +21,10 @@ static ME_STM32_Handle encoder;
 static ME_Data encoder_latest;
 static int encoder_status = ME_NOT_READY;
 static uint32_t encoder_service_ms;
+static uint32_t encoder_resync_count, encoder_resync_log_ms;
+/* Reported position = driver position + offset; the driver restarts from zero
+ * after a resync, the offset keeps the published position continuous. */
+static int64_t encoder_offset;
 static int init_status[6];
 static uint32_t sequence[6], due[6], retry[6];
 static bool motor_ready;
@@ -280,6 +284,31 @@ void AppBoardEncoderService(void)
         encoder_latest = next;
         encoder_status = ME_OK;
     }
+    else if (rc == ME_TRACKING_LOST || rc == ME_OVERFLOW)
+    {
+        /* The tracker latches "lost" after one implausible step (noise burst,
+         * connector pulled while turning) or a >max_gap read pause, and the
+         * driver never clears it: the encoder then stayed silent until reset.
+         * Resynchronise to the current counter (driver restarts at zero) and
+         * carry the last good position in encoder_offset, so speed resumes
+         * within one service period and the published position does not jump.
+         * Counts during the lost interval are not recoverable.  The sample
+         * taken now reports the event once (status TRACKING_LOST). */
+        if (ME_STM32_Rebase(&encoder) == ME_OK)
+        {
+            encoder_offset += encoder_latest.position_counts;
+            encoder_latest.position_counts = 0;
+            encoder_latest.rpm = 0.0;
+            ++encoder_resync_count;
+            if ((uint32_t)(now - encoder_resync_log_ms) >= 1000U)
+            {
+                encoder_resync_log_ms = now;
+                AppLog("ENC", "tracking lost (rc=%d) -> resync #%lu", rc,
+                       (unsigned long)encoder_resync_count);
+            }
+        }
+        encoder_status = rc;
+    }
     else if (rc != ME_NO_TIME)
     {
         encoder_status = rc;
@@ -337,8 +366,9 @@ int AppBoardFastRead(uint32_t now, uint64_t us, AppSample *s)
             {
                 s->value[0] =
                     scaled(d.rpm * (double)APP_ENCODER_COUNTS / (double)settings.value[6], 1000);
-                s->value[1] = (int32_t)(uint32_t)d.position_counts;
-                s->value[2] = (int32_t)(uint32_t)((uint64_t)d.position_counts >> 32);
+                int64_t position = d.position_counts + encoder_offset;
+                s->value[1] = (int32_t)(uint32_t)position;
+                s->value[2] = (int32_t)(uint32_t)((uint64_t)position >> 32);
             }
         }
         return 1;
