@@ -8,6 +8,9 @@ can use the rest of the session:
   loose encoder VCC/GND contact).  Only speed-derived features are unreliable,
   so affected windows keep their vibration/current/thermal features and have
   the speed-derived ones masked (``RPM_FEATURES``).
+* ``encoder_implausible`` - the encoder reports a speed the motor cannot have
+  for the commanded duty (reverse direction, or far above the no-load speed):
+  PWM noise coupled into dead encoder lines.  Speed features are masked.
 * ``supply_loss`` - the INA226 bus voltage drops below ``min_supply_v``: the
   motor is not at the commanded operating point, the window is excluded.
 * ``sensor_error`` - ADXL345/INA226/BME280 samples with a non-zero status
@@ -25,7 +28,7 @@ SENSOR_ADXL, SENSOR_INA, SENSOR_BME, SENSOR_ENCODER = 1, 2, 4, 5
 # Features whose value depends on the encoder speed (see App/AI/features.py).
 RPM_FEATURES = ('speed_rpm_mean', 'speed_rpm_std', 'speed_ripple',
                 'vib_amp_1x_rpm', 'vib_ratio_2x_1x_rpm', 'current_per_rpm')
-MASK_REASONS = ('encoder_dropout',)
+MASK_REASONS = ('encoder_dropout', 'encoder_implausible')
 EXCLUDE_REASONS = ('supply_loss', 'sensor_error')
 REASONS = MASK_REASONS + EXCLUDE_REASONS
 SCHEMA = 'signal-quality-v1'
@@ -40,6 +43,9 @@ class QualityParams:
     min_running_a: float = 0.015    # motor counts as running above this current
     min_supply_v: float = 11.0      # bus voltage below this -> supply loss
     pad_us: int = 500_000           # widen each flagged sample into an interval
+    no_load_rpm: float = 112.0      # output-shaft no-load speed at 100 % duty (fit, nameplate 110)
+    max_speed_ratio: float = 1.5    # |rpm| above this x duty-scaled no-load speed is implausible
+    reverse_rpm: float = 5.0        # rpm below -this while driven forward is implausible
 
     def dictionary(self):
         return asdict(self)
@@ -81,8 +87,14 @@ def detect_intervals(phases, encoder, ina, sensor_errors=(), params=None):
         if not duty:
             continue
         window = [(t, rpm) for t, rpm in encoder if start + p.spinup_us <= t <= end]
-        reference = _quantile(sorted(abs(rpm) for _, rpm in window), p.reference_quantile) or 0.0
-        for t, rpm in window:
+        ceiling = p.max_speed_ratio * p.no_load_rpm * abs(duty) / 100.0
+        sign = 1 if duty > 0 else -1
+        plausible = [(t, rpm) for t, rpm in window
+                     if sign * rpm >= -p.reverse_rpm and abs(rpm) <= ceiling]
+        flagged['encoder_implausible'].extend(
+            t for t, rpm in window if not (sign * rpm >= -p.reverse_rpm and abs(rpm) <= ceiling))
+        reference = _quantile(sorted(abs(rpm) for _, rpm in plausible), p.reference_quantile) or 0.0
+        for t, rpm in plausible:
             i = bisect_right(ina_times, t) - 1
             if i < 0:
                 continue

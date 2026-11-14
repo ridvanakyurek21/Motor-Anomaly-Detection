@@ -55,6 +55,23 @@ class DetectIntervals(unittest.TestCase):
         rpm = lambda t: 42.8 * min(1.0, t / (2 * S))  # 2 s ramp, inside the spin-up guard
         self.assertEqual(detect_intervals(PHASE, encoder(rpm), ina(), params=QualityParams()), [])
 
+    def test_pwm_noise_reverse_speed_is_implausible(self):
+        out = detect_intervals(PHASE, encoder(lambda t: -180.0), ina())
+        summary = phase_summary(PHASE, out)[0]
+        self.assertGreater(summary['encoder_implausible'], 0.9)
+        self.assertEqual(summary['encoder_dropout'], 0.0)
+
+    def test_overspeed_is_implausible(self):
+        rpm = lambda t: 400.0 if 20 * S <= t < 21 * S else 42.8   # > 1.5 x 112 x 0.4
+        out = detect_intervals(PHASE, encoder(rpm), ina())
+        self.assertEqual([item['reason'] for item in out], ['encoder_implausible'])
+
+    def test_implausible_masks_speed_like_a_dropout(self):
+        r = record(15, 25)
+        apply_to_record(r, [dict(start_us=20 * S, end_us=21 * S, reason='encoder_implausible')])
+        self.assertEqual(r['label_status'], 'labeled')
+        self.assertIsNone(r['features']['speed_rpm_mean'])
+
     def test_zero_duty_phase_only_checks_supply_and_sensors(self):
         out = detect_intervals([(0, 0, 10 * S)], encoder(lambda t: 0.0, end=10 * S), ina(end=10 * S))
         self.assertEqual(out, [])

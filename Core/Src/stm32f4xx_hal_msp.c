@@ -431,16 +431,12 @@ void HAL_TIM_Encoder_MspInit(TIM_HandleTypeDef* htim_encoder)
     HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
     /* USER CODE BEGIN TIM3_MspInit 1 */
-    /* Encoder A/B (PC6/PB5): the motor's Hall encoder outputs can be
-     * open-collector and run next to the PWM motor leads.  Without a pull-up a
-     * channel can float near the logic threshold and TIM3 then sees only one
-     * channel (position jitters +-1 and drifts while the motor turns).  Keep the
-     * AF mapping above and enable the internal pull-ups (~40 kOhm to 3.3 V). */
-    GPIO_InitStruct.Pull = GPIO_PULLUP;
-    GPIO_InitStruct.Pin = GPIO_PIN_6;
-    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-    GPIO_InitStruct.Pin = GPIO_PIN_5;
-    HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+    /* Encoder A/B (PC6/PB5) stay without internal pull-ups (NOPULL above).
+     * Bench measurement 14 Nov 2026: the JGB37-520 encoder board has its own
+     * pull-ups to the encoder VCC (lines read 1 even with the MCU pull-downs
+     * on).  The encoder is meant to run from 5 V; PC6/PB5 are 5 V tolerant
+     * (FT) only while the internal pull-up/down is disabled, so it must stay
+     * off.  Noise is handled by the TIM3 input filter (see MX_TIM3_Init). */
     /* USER CODE END TIM3_MspInit 1 */
 
   }
