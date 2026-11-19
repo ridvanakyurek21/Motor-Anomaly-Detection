@@ -1,3 +1,4 @@
+import cmath
 import json
 import math
 import random
@@ -101,6 +102,59 @@ class Order1x(unittest.TestCase):
         from App.AI.fazd_v3.order1x import window_results
         enc, ina = self.stream(0.3)
         self.assertIsNone(window_results([(60, 0, 60_000_000)], enc, ina, [(0, 10_000_000)])[0])
+
+
+class VibTach(unittest.TestCase):
+    """Vibration tachometer (App/AI/fazd_v3/vibtach.py): shaft angle from the aliased motor-shaft tone."""
+
+    @staticmethod
+    def adxl(rpm, seconds=50.0, fs=96.46, tone=20.0, noise=10.0, seed=2):
+        rng = random.Random(seed)
+        out = []
+        for n in range(int(seconds * fs)):
+            t = n / fs
+            th_m = 2 * math.pi * 90 * rpm / 60 * t
+            x = 245 + tone * math.sin(th_m + 0.3) + rng.gauss(0, noise)
+            out.append((int(t * 1e6), n + 1000, int(round(x)), int(round(rng.gauss(7, noise))),
+                        int(round(rng.gauss(136, noise)))))
+        return out
+
+    def test_recovers_speed_with_a_two_percent_coarse_error(self):
+        from App.AI.fazd_v3.vibtach import track
+        for rpm in (44.3, 67.2, 92.4):          # alias near 30 Hz, 4 Hz (mirror case) and 43 Hz
+            tr = track(self.adxl(rpm), rpm * 0.98)
+            self.assertIsNotNone(tr['points'], rpm)
+            self.assertAlmostEqual(tr['rpm'], rpm, delta=0.15)
+
+    def test_no_lock_without_a_tone(self):
+        from App.AI.fazd_v3.vibtach import track
+        self.assertIsNone(track(self.adxl(67.2, tone=0.0), 66.0)['points'])
+
+
+class Robustness(unittest.TestCase):
+    def test_clean_removes_spikes_and_steps_but_keeps_the_1x_tone(self):
+        from App.AI.fazd_v3.order1x import clean
+        rng = random.Random(4)
+        t = [i * 0.1 for i in range(600)]
+        tone = [0.0003 * math.sin(2 * math.pi * 1.1 * x) for x in t]
+        x = [0.08 + a + rng.gauss(0, 0.0004) + (0.002 if 200 <= i < 400 else 0.0) for i, a in enumerate(tone)]
+        for i in range(0, 600, 97):
+            x[i] += 0.02
+        y = clean(x)
+        self.assertLess(max(abs(v) for v in y), 0.003)
+        amp = 2 / len(y) * abs(sum(v * cmath.exp(-2j * math.pi * 1.1 * s) for v, s in zip(y, t)))
+        self.assertAlmostEqual(amp, 0.0003, delta=0.0001)
+
+    def test_session_labels_report_every_persistent_fault(self):
+        starts = [i * 2_000_000 for i in range(8)]
+        labels = ['encoder', 'encoder', None, 'imbalance', 'imbalance', 'imbalance', None, 'loose_mount']
+        self.assertEqual(core.session_labels(labels, starts), ['encoder', 'imbalance'])
+
+    def test_tone_threshold_covers_the_session_spread(self):
+        healthy = [dict(_tone=math.log(2.2), _sid='a', _pwm=80, current_mean=0.0, current_amp_1x=None,
+                        vib_rms_x=0, vib_rms_y=0, vib_rms_z=0, vib_kurtosis_x=0, vib_kurtosis_z=0)] * 20
+        rules = core.RulesV2.fit(healthy, use_loose=True, use_vib=True)
+        self.assertGreaterEqual(math.exp(rules.tone_log), 2.2 * 1.3 - 1e-9)
 
 
 if __name__ == '__main__':

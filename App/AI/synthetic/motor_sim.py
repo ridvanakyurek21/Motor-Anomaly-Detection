@@ -195,7 +195,10 @@ class Bench:
             if rpm_now > 70:
                 slip_sd *= max(0.35, 1 - (rpm_now - 70) / 35.0)
             drift = 1 + load.get('drift', 0.0) * math.sin(2 * math.pi * self.session_t / 45.0)
-            torque = max(0.0, load['torque_nm'] * drift * (1 + slip_sd * self.slip.step()))
+            # shaft runout modulates a rubbing contact once per turn (real overload-01/02: shaft-locked
+            # 1x of ~20 % of the mean load current, p < 1e-8)
+            runout = 1 + load.get('runout', 0.0) * math.sin(self.theta_out + self.gear_phase + 1.3)
+            torque = max(0.0, load['torque_nm'] * drift * runout * (1 + slip_sd * self.slip.step()))
         released = load.get('release_s') is not None and self.session_t >= load['release_s']
         if released:
             torque = 0.0

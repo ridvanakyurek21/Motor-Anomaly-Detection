@@ -28,8 +28,8 @@ def S(sid, cls, faults=None, phases=STEPS, idle=90.0, notes=''):
     return dict(session_id=sid, cls=cls, faults=faults or {}, phases=phases, idle_before_s=idle, notes=notes)
 
 
-HAND_LIGHT = dict(load=dict(torque_nm=0.0145, stick_slip=0.21, drift=0.08, hand_heat=0.02))
-HAND_STRONG = dict(load=dict(torque_nm=0.022, stick_slip=0.25, drift=0.12, hand_heat=0.05))
+HAND_LIGHT = dict(load=dict(torque_nm=0.0145, stick_slip=0.21, drift=0.08, hand_heat=0.02, runout=0.2))
+HAND_STRONG = dict(load=dict(torque_nm=0.022, stick_slip=0.25, drift=0.12, hand_heat=0.05, runout=0.2))
 BRAKE_LIGHT = dict(load=dict(torque_nm=0.012, stick_slip=0.03))
 BRAKE_HEAVY = dict(load=dict(torque_nm=0.030, stick_slip=0.03))
 

@@ -29,9 +29,13 @@ PERSISTENCE = 2
 
 LABEL_OF_RULE = dict(supply='supply', encoder='encoder', encoder_partial='encoder', thermal='thermal',
                      overload_a='overload', overload_b='overload', imbalance_1x='imbalance',
-                     imbalance_order='imbalance', loose_vib='loose_mount')
-RULE_PRIORITY = ('supply', 'encoder', 'encoder_partial', 'thermal', 'overload_a', 'overload_b', 'imbalance_order',
-                 'imbalance_1x', 'loose_vib')
+                     imbalance_order='imbalance', loose_vib='loose_mount', overload_rub='overload')
+RULE_PRIORITY = ('supply', 'encoder', 'encoder_partial', 'thermal', 'overload_a', 'overload_b', 'overload_rub',
+                 'imbalance_order', 'imbalance_1x', 'loose_vib')
+# A shaft-locked 1x with a raised mean current is rubbing (runout), not imbalance: a mass on the
+# shaft adds a gravity torque that averages to zero over a turn (real imbalance-05/06: mean x0.98-1.01;
+# real hand friction overload-01/02: shaft-locked 1x, p < 1e-8, mean x1.15-1.3).
+IMBALANCE_MAX_MEAN = 1.08
 ORDER_P = 1e-3          # order-tracked 1x p-value threshold (theoretical, F(2,12)); see order1x.py
 VIB_RMS = ('vib_rms_x', 'vib_rms_y', 'vib_rms_z')
 VIB_KURT = ('vib_kurtosis_x', 'vib_kurtosis_z')
@@ -87,7 +91,7 @@ def baseline_stats(rows_by_session, sid):
         if not sub:
             continue
         stat = {}
-        for key in RES_KEYS + ('voltage_mean',):
+        for key in RES_KEYS + ('voltage_mean', 'vib_tone_amp'):
             vals = [value(r, key) for r in sub]
             vals = [v for v in vals if v is not None]
             if vals:
@@ -96,9 +100,14 @@ def baseline_stats(rows_by_session, sid):
     return out
 
 
+EXTRA_KEYS = ('current_amp_1x', 'vib_tone_amp', 'vib_tone_med')
+MIN_TONE_ALIAS_HZ = 10.0  # the tone must alias above the hand-shake band (2-8 Hz); 60 % duty lands at ~4 Hz
+MIN_TONE_COUNTS = 5.0     # below this the motor-shaft tone is at the ADXL noise floor (S4 at 40 %: ~2)
+
+
 def value(r, key):
-    if key == 'current_amp_1x':
-        return (r.get('extra') or {}).get('current_amp_1x')
+    if key in EXTRA_KEYS:
+        return (r.get('extra') or {}).get(key)
     return r['features'].get(key)
 
 
@@ -117,6 +126,10 @@ def residual(r, base, vib_ok):
     for key in DIFF_KEYS:
         v, ref = value(r, key), b.get(key)
         out[key] = None if v is None or ref is None else v - ref
+    tone, tref = value(r, 'vib_tone_med'), b.get('vib_tone_amp')
+    alias = (r.get('extra') or {}).get('vib_alias_hz')
+    ok = vib_ok and tone and tref and tref >= MIN_TONE_COUNTS and alias is not None and alias >= MIN_TONE_ALIAS_HZ
+    out['_tone'] = math.log(tone / tref) if ok else None   # not in the model vector
     return out
 
 
@@ -131,14 +144,14 @@ class RulesV2:
     """Physics rules.  overload_b / imbalance_1x thresholds are learned per fold from healthy residuals."""
 
     def __init__(self, overload_b_ratio=1.30, imbalance_ratio=3.0, vib_log=math.log(1.6), kurt_log=math.log(1.25),
-                 use_order=False, use_loose=False):
+                 use_order=False, use_loose=False, use_vib=False):
         self.overload_b_ratio = overload_b_ratio
         self.imbalance_ratio = imbalance_ratio
         self.vib_log, self.kurt_log = vib_log, kurt_log
-        self.use_order, self.use_loose = use_order, use_loose
+        self.use_order, self.use_loose, self.use_vib = use_order, use_loose, use_vib
 
     @classmethod
-    def fit(cls, healthy_residuals, use_order=False, use_loose=False):
+    def fit(cls, healthy_residuals, use_order=False, use_loose=False, use_vib=False):
         cur = [r['current_mean'] for r in healthy_residuals if r['current_mean'] is not None]
         amp = [r['current_amp_1x'] for r in healthy_residuals if r['current_amp_1x'] is not None]
         vib = [max(r[k] for k in VIB_RMS) for r in healthy_residuals if all(r[k] is not None for k in VIB_RMS)]
@@ -147,7 +160,18 @@ class RulesV2:
         im = max(3.0, math.exp(float(np.quantile(amp, 0.995))) * 1.1) if amp else 3.0
         vl = max(math.log(1.6), float(np.quantile(vib, 0.995)) + 0.1) if vib else math.log(1.6)
         kl = max(math.log(1.25), float(np.quantile(kur, 0.995)) + 0.05) if kur else math.log(1.25)
-        return cls(ob, im, vl, kl, use_order, use_loose)
+        rule = cls(ob, im, vl, kl, use_order, use_loose, use_vib)
+        tones = [r['_tone'] for r in healthy_residuals if r.get('_tone') is not None]
+        groups = {}
+        for r in healthy_residuals:
+            if r.get('_tone') is not None:
+                groups.setdefault((r.get('_sid'), r.get('_pwm')), []).append(r['_tone'])
+        # healthy sessions differ by up to x2.5 in this tone (re-taping; stress test, overload-01-post),
+        # so the threshold covers the session-to-session spread, not only window noise
+        session_max = max((float(np.median(v)) for v in groups.values()), default=0.0)
+        rule.tone_log = max(math.log(1.5), float(np.quantile(tones, 0.995)) + 0.1 if tones else 0.0,
+                            session_max + math.log(1.3))
+        return rule
 
     def fired(self, r, res, base):
         f = r['features']
@@ -177,15 +201,30 @@ class RulesV2:
             amp = res['current_amp_1x']
             if amp is not None and math.exp(amp) >= self.imbalance_ratio and ratio < 1.10:
                 out.append('imbalance_1x')
-        p = (r.get('extra') or {}).get('order1x_p')
+        extra = r.get('extra') or {}
+        p = extra.get('order1x_p')
+        if p is None and self.use_vib:
+            p = extra.get('vib1x_p')           # shaft angle from the ADXL motor-shaft tone
         if self.use_order and p is not None and p < ORDER_P and running:
-            out.append('imbalance_order')
+            mean_up = cr is not None and math.exp(cr) >= IMBALANCE_MAX_MEAN
+            if self.use_vib and mean_up:
+                out.append('overload_rub')
+            elif not (self.use_vib and cr is None):
+                out.append('imbalance_order')
         # loose mount: vibration RMS above the healthy session-to-session spread (threshold learned
         # from real healthy residuals).  A kurtosis condition was dropped: the simulated rattling barely
         # raises kurtosis (x1.04-1.08).  No real loose-mount recording exists - unvalidated rule.
         if self.use_loose and all(res[k] is not None for k in VIB_RMS):
-            if max(res[k] for k in VIB_RMS) >= self.vib_log:
-                out.append('loose_vib')
+            rms_up = max(res[k] for k in VIB_RMS) >= self.vib_log
+            if not self.use_vib:
+                if rms_up:
+                    out.append('loose_vib')
+            else:
+                # v3: the motor-shaft tone itself must grow (mount transfer); external shaking/knocks
+                # raise the broadband RMS but not this tone (stress test on real recordings)
+                if res.get('_tone') is not None and res['_tone'] >= self.tone_log and \
+                        max(res[k] for k in VIB_RMS) >= math.log(1.3):
+                    out.append('loose_vib')
         return out
 
 
@@ -268,6 +307,17 @@ def clopper_pearson(k, n, alpha=0.05):
     lo = 0.0 if k == 0 else float(beta.ppf(alpha / 2, k, n - k + 1))
     hi = 1.0 if k == n else float(beta.ppf(1 - alpha / 2, k + 1, n - k))
     return (lo, hi)
+
+
+def session_labels(labels, starts):
+    """All labels that reached the persistence rule in a session (multi-fault report)."""
+    found, streak, prev = [], 0, None
+    for lab in labels:
+        streak = streak + 1 if lab and lab == prev else (1 if lab else 0)
+        prev = lab
+        if streak >= PERSISTENCE and lab not in found:
+            found.append(lab)
+    return found
 
 
 def session_decision(labels, starts):

@@ -86,6 +86,30 @@ class Running:
                     p=(1 + r2 / 6.0) ** -6, turns=self.turns())
 
 
+HAMPEL_HALF = 10        # +-1 s of INA samples
+HAMPEL_K = 5.0
+DETREND = 101           # 10 s moving mean removed: steps (supply sag, load change) without touching 1x
+
+
+def clean(x):
+    """Causal-slice cleaning of the current: Hampel outlier replacement, then slow-trend removal.
+
+    Stress test on real recordings: 0.5 % INA spikes of +-20 mA and a 20 s supply sag pushed a
+    marginal imbalance (imbalance-04, p 4e-4) above the threshold without this step.
+    """
+    import numpy as np
+    from scipy.ndimage import median_filter, uniform_filter1d
+    x = np.asarray(x, dtype=float)
+    if len(x) < 2 * HAMPEL_HALF + 1:
+        return x - x.mean()
+    # 'reflect', not 'nearest': 'nearest' copies an edge spike 11 times and makes it its own median
+    med = median_filter(x, size=2 * HAMPEL_HALF + 1, mode='reflect')
+    mad = median_filter(np.abs(x - med), size=2 * HAMPEL_HALF + 1, mode='reflect') * 1.4826
+    bad = np.abs(x - med) > HAMPEL_K * np.maximum(mad, 1e-9)
+    x = np.where(bad, med, x)
+    return x - uniform_filter1d(x, size=min(DETREND, len(x) | 1), mode='nearest')
+
+
 def window_results(phases, enc, ina, windows):
     """Causal per-window order-1x results.
 
@@ -94,21 +118,36 @@ def window_results(phases, enc, ina, windows):
     ina:     [(t_us, current_a)] sorted
     windows: [(start_us, end_us)]
     Returns a list aligned with windows: result dict or None.
+    Only samples from the phase start (+3 s) to the window end are used, cleaning included.
     """
+    import numpy as np
     th = angles(enc, [t for t, _ in ina]) if len(enc) >= 2 else [None] * len(ina)
+    t_all = np.array([t for t, _ in ina], dtype=float)
+    x_all = np.array([x for _, x in ina], dtype=float)
+    th_all = np.array([np.nan if v is None else v for v in th], dtype=float)
+    orders = np.array(ORDERS)
     out = []
     for ws, we in windows:
         phase = next(((a, b) for d, a, b in phases if a <= ws and we <= b), None)
         if phase is None:
             out.append(None)
             continue
-        run = Running()
-        a = phase[0]
-        for (t, x), theta in zip(ina, th):
-            if t < a + 3_000_000:
-                continue
-            if t >= we:
-                break
-            run.add(theta, x)
-        out.append(run.result())
+        sel = (t_all >= phase[0] + 3_000_000) & (t_all < we) & ~np.isnan(th_all)
+        if sel.sum() < 20:
+            out.append(None)
+            continue
+        theta = th_all[sel]
+        turns = abs(theta[-1] - theta[0]) / (2 * math.pi)
+        if turns < MIN_TURNS:
+            out.append(None)
+            continue
+        x = clean(x_all[sel])
+        ph = 2.0 / len(x) * (np.exp(-1j * np.outer(orders, theta)) @ x)
+        noise = float(np.mean(np.abs(ph[1:]) ** 2))
+        if noise <= 0:
+            out.append(None)
+            continue
+        r2 = float(abs(ph[0]) ** 2 / noise)
+        out.append(dict(amp=float(abs(ph[0])), phase_deg=math.degrees(cmath.phase(complex(ph[0]))), r2=r2,
+                        p=(1 + r2 / 6.0) ** -6, turns=turns))
     return out
