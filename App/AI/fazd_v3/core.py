@@ -28,8 +28,13 @@ EPS = 1e-9
 PERSISTENCE = 2
 
 LABEL_OF_RULE = dict(supply='supply', encoder='encoder', encoder_partial='encoder', thermal='thermal',
-                     overload_a='overload', overload_b='overload', imbalance_1x='imbalance')
-RULE_PRIORITY = ('supply', 'encoder', 'encoder_partial', 'thermal', 'overload_a', 'overload_b', 'imbalance_1x')
+                     overload_a='overload', overload_b='overload', imbalance_1x='imbalance',
+                     imbalance_order='imbalance', loose_vib='loose_mount')
+RULE_PRIORITY = ('supply', 'encoder', 'encoder_partial', 'thermal', 'overload_a', 'overload_b', 'imbalance_order',
+                 'imbalance_1x', 'loose_vib')
+ORDER_P = 1e-3          # order-tracked 1x p-value threshold (theoretical, F(2,12)); see order1x.py
+VIB_RMS = ('vib_rms_x', 'vib_rms_y', 'vib_rms_z')
+VIB_KURT = ('vib_kurtosis_x', 'vib_kurtosis_z')
 
 
 # ---------------------------------------------------------------------------
@@ -125,17 +130,24 @@ def vector(res):
 class RulesV2:
     """Physics rules.  overload_b / imbalance_1x thresholds are learned per fold from healthy residuals."""
 
-    def __init__(self, overload_b_ratio=1.30, imbalance_ratio=3.0):
+    def __init__(self, overload_b_ratio=1.30, imbalance_ratio=3.0, vib_log=math.log(1.6), kurt_log=math.log(1.25),
+                 use_order=False, use_loose=False):
         self.overload_b_ratio = overload_b_ratio
         self.imbalance_ratio = imbalance_ratio
+        self.vib_log, self.kurt_log = vib_log, kurt_log
+        self.use_order, self.use_loose = use_order, use_loose
 
     @classmethod
-    def fit(cls, healthy_residuals):
+    def fit(cls, healthy_residuals, use_order=False, use_loose=False):
         cur = [r['current_mean'] for r in healthy_residuals if r['current_mean'] is not None]
         amp = [r['current_amp_1x'] for r in healthy_residuals if r['current_amp_1x'] is not None]
+        vib = [max(r[k] for k in VIB_RMS) for r in healthy_residuals if all(r[k] is not None for k in VIB_RMS)]
+        kur = [max(r[k] for k in VIB_KURT) for r in healthy_residuals if all(r[k] is not None for k in VIB_KURT)]
         ob = max(1.30, math.exp(float(np.quantile(cur, 0.995))) + 0.05) if cur else 1.30
         im = max(3.0, math.exp(float(np.quantile(amp, 0.995))) * 1.1) if amp else 3.0
-        return cls(ob, im)
+        vl = max(math.log(1.6), float(np.quantile(vib, 0.995)) + 0.1) if vib else math.log(1.6)
+        kl = max(math.log(1.25), float(np.quantile(kur, 0.995)) + 0.05) if kur else math.log(1.25)
+        return cls(ob, im, vl, kl, use_order, use_loose)
 
     def fired(self, r, res, base):
         f = r['features']
@@ -165,6 +177,15 @@ class RulesV2:
             amp = res['current_amp_1x']
             if amp is not None and math.exp(amp) >= self.imbalance_ratio and ratio < 1.10:
                 out.append('imbalance_1x')
+        p = (r.get('extra') or {}).get('order1x_p')
+        if self.use_order and p is not None and p < ORDER_P and running:
+            out.append('imbalance_order')
+        # loose mount: vibration RMS above the healthy session-to-session spread (threshold learned
+        # from real healthy residuals).  A kurtosis condition was dropped: the simulated rattling barely
+        # raises kurtosis (x1.04-1.08).  No real loose-mount recording exists - unvalidated rule.
+        if self.use_loose and all(res[k] is not None for k in VIB_RMS):
+            if max(res[k] for k in VIB_RMS) >= self.vib_log:
+                out.append('loose_vib')
         return out
 
 

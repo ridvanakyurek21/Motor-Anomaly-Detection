@@ -65,5 +65,43 @@ class Features(unittest.TestCase):
         self.assertIsNone(res['vib_rms_x'])
 
 
+class Order1x(unittest.TestCase):
+    """Order-tracked 1x current test (App/AI/fazd_v3/order1x.py)."""
+
+    @staticmethod
+    def stream(amp_ma, seconds=60.0, rpm=66.0, noise_ma=0.5, seed=1):
+        rng = random.Random(seed)
+        enc, ina, t = [], [], 0.0
+        while t <= seconds:
+            enc.append((int(t * 1e6), int(rpm / 60.0 * t * 3960)))
+            t += 0.0515
+        t = 0.0
+        while t <= seconds:
+            theta = 2 * math.pi * rpm / 60.0 * t
+            i = 0.08 + (amp_ma * math.sin(theta + 1.0) + rng.gauss(0, noise_ma)) * 1e-3
+            ina.append((int(t * 1e6), i))
+            t += 0.1
+        return enc, ina
+
+    def run_phase(self, amp_ma, seed=1):
+        from App.AI.fazd_v3.order1x import window_results
+        enc, ina = self.stream(amp_ma, seed=seed)
+        return window_results([(60, 0, 60_000_000)], enc, ina, [(48_000_000, 58_000_000)])[0]
+
+    def test_shaft_locked_tone_is_detected(self):
+        res = self.run_phase(0.3)                 # like real imbalance-05: 0.2-0.3 mA in 0.5 mA noise
+        self.assertLess(res['p'], 1e-3)
+        self.assertAlmostEqual(res['amp'], 0.0003, delta=0.0001)
+
+    def test_noise_only_rarely_crosses_the_threshold(self):
+        hits = sum(self.run_phase(0.0, seed=s)['p'] < 1e-3 for s in range(40))
+        self.assertLessEqual(hits, 1)
+
+    def test_no_decision_before_twenty_turns(self):
+        from App.AI.fazd_v3.order1x import window_results
+        enc, ina = self.stream(0.3)
+        self.assertIsNone(window_results([(60, 0, 60_000_000)], enc, ina, [(0, 10_000_000)])[0])
+
+
 if __name__ == '__main__':
     unittest.main()
