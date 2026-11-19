@@ -73,6 +73,17 @@ TAU_MIN = 4.0
 NEGATIVE_FACTOR = {'ntc': 3.0, 'cur_std': 3.0, 'adxl_rms_x': 2.0, 'adxl_rms_y': 2.0, 'adxl_rms_z': 2.0}
 VIB_FAST_MIN_COUNTS = 3.0      # the fast vibration rule also needs this absolute rise (board ADXL noise ~1-2)
 FAST_PERSIST_TICKS = 2
+# data stream: every sensor's features are taken over ITS OWN newest samples (a congested UART delivers the
+# ADXL ~1 s later than the INA226; live run 19 Nov 22:25); a sensor this far behind the stream has none.
+STALE_US = 3_000_000
+ADXL_MIN_2S, ADXL_MIN_4S = 60, 120   # >= 30 Hz still gives the RMS / gravity vector (nominal 96.5 Hz)
+ADXL_NOMINAL_HZ = 96.5
+ADXL_MIN_RATE_FRAC = 0.8       # stream warning: ADXL median sample rate < 80 % of nominal ...
+ADXL_GAP_FRAC = 0.10           # ... or >= 10 % of its samples flagged GAP by the firmware (acquisition paused)
+ADXL_LAG_US = 700_000          # ... or the ADXL arrives this far behind the newest sensor
+WINDOW_STALE_US = 8_000_000    # no 10 s window for this long: window rules + spectrum blind, raw-current overload
+ENV_FEATURES = ('ntc', 'ntc_slope', 'bme_t', 'bme_h', 'bme_p')   # duty-independent: also watched while the
+                                                                  # speed changes (the other AI features wait)
 
 LABEL_TR = dict(sensor='SENSÖR ARIZASI', ntc_fault='NTC SENSÖR ARIZASI', supply='BESLEME KESİLDİ',
                 thermal='AŞIRI ISINMA', thermal_rate='ANİ SICAKLIK ARTIŞI', overload='AŞIRI YÜK',
@@ -231,6 +242,8 @@ class Pipeline:
         self.adxl, self.ina, self.enc = [], [], []
         self.volt, self.ntc, self.bme = deque(), deque(), deque()
         self.health = {k: deque() for k in SENSOR_NAMES}
+        self.adxl_q = deque()                  # (t, GAP flag) of the ADXL samples of the last 3 s
+        self.last_window_us = None             # end of the newest 10 s window the builder produced
         self.tone_hist = {}
         self.base = None
         self.fast_base = None
@@ -264,6 +277,9 @@ class Pipeline:
             v = s['values']
             if sen == 1:
                 self.adxl.append((t, s['sequence'], v['x_raw'], v['y_raw'], v['z_raw']))
+                self.adxl_q.append((t, bool(s.get('flags', 0) & 2)))
+                while self.adxl_q and self.adxl_q[0][0] < t - 3_000_000:
+                    self.adxl_q.popleft()
             elif sen == 2:
                 self.ina.append((t, v['current_a']))
                 self.volt.append((t, v['voltage_v']))
@@ -291,6 +307,7 @@ class Pipeline:
             return []
         out = []
         for w in self.builder.push(DEVICE, s):
+            self.last_window_us = w['end_us']
             r = self.process(w)
             if r:
                 out.append(r)
@@ -358,8 +375,39 @@ class Pipeline:
     def ntc_good(self):
         return [(t, temp) for t, temp, code in self.ntc if ntc_ok(temp, code)]
 
+    def windows_stale(self):
+        """True when the window builder has produced no 10 s window for WINDOW_STALE_US (ADXL gaps)."""
+        if self.first_us is None or self.latest_us - self.first_us < 10_000_000 + WINDOW_STALE_US:
+            return False
+        return self.last_window_us is None or self.latest_us - self.last_window_us > WINDOW_STALE_US
+
+    def quality(self):
+        """Data-stream problems that blind part of the analysis (not motor anomalies): [(code, text)]."""
+        out = []
+        if self.adxl and self.latest_us - self.adxl[-1][0] <= STALE_US:
+            ta = self.adxl[-1][0]
+            q = [x for x in self.adxl_q if x[0] >= ta - 3_000_000]
+            if len(q) >= 20:
+                dts = [b[0] - a[0] for a, b in zip(q, q[1:])]
+                med = statistics.median(dts)
+                rate = 1e6 / med if med > 0 else 0.0
+                gapf = sum(g for _, g in q) / len(q)
+                if rate < ADXL_MIN_RATE_FRAC * ADXL_NOMINAL_HZ or gapf >= ADXL_GAP_FRAC:
+                    out.append(('adxl_rate', 'ADXL %.0f Hz (normal ~%.0f), boşluklu örnek %%%.0f (kart ölçümü '
+                                             'bekletiyor)' % (rate, ADXL_NOMINAL_HZ, 100 * gapf)))
+            lag = self.latest_us - ta
+            if lag >= ADXL_LAG_US:
+                out.append(('adxl_lag', 'ADXL verisi %.1f s geriden geliyor' % (lag / 1e6)))
+        if self.windows_stale():
+            out.append(('windows', '10 s pencereler oluşmuyor: dengesizlik / gevşek montaj / enkoder kuralları ve '
+                                   'titreşim spektrumu kapalı (aşırı yük ham akımdan izleniyor)'))
+        return out
+
     def raw_vib_rms(self, span_us=2_000_000):
-        k = bisect_left(self.adxl, self.latest_us - span_us, key=_t)
+        ta = _anchor(self.adxl, self.latest_us)
+        if ta is None:
+            return None
+        k = bisect_left(self.adxl, ta - span_us, key=_t)
         seg = self.adxl[k:]
         if len(seg) < 50:
             return None
@@ -372,12 +420,14 @@ class Pipeline:
         T = self.latest_us
         ph = self.current_phase()
         fb = self.fast_base or {}
-        recent_ntc = [(t, temp, code) for t, temp, code in self.ntc if t >= T - 2_000_000]
+        tn = _anchor(self.ntc, T)
+        recent_ntc = [(t, temp, code) for t, temp, code in self.ntc if tn is not None and t >= tn - 2_000_000]
         if recent_ntc and sum(not ntc_ok(temp, code) for _, temp, code in recent_ntc) > len(recent_ntc) / 2:
             t, temp, code = recent_ntc[-1]
             out.append(('ntc_fault', 100.0, 'NTC okuması imkânsız (%.1f °C, ADC kodu %s): kablo kopuk veya kısa '
                                             'devre' % (temp, code)))
-        last = [v for t, v in self.volt if t >= T - 1_000_000]
+        ti = _anchor(self.volt, T)
+        last = [v for t, v in self.volt if ti is not None and t >= ti - 1_000_000]
         if last:                               # no INA data (I2C lock) -> no supply verdict, the watchdog reports it
             v = statistics.median(last)
             if v < 11.0:
@@ -399,8 +449,10 @@ class Pipeline:
                             'ortam sensörü (BME280) %.1f °C, kalibrasyondan %+.1f °C: dış ısı kaynağı veya sensör '
                             'arızası (eşik ±%.0f)' % (bme_now, d, AMBIENT_STEP_C)))
         good = self.ntc_good()
+        if good and T - good[-1][0] > STALE_US:
+            good = []
         if fb.get('ntc') is not None and len(good) >= 10:
-            recent = [x for t, x in good if t >= T - 5_000_000]
+            recent = [x for t, x in good if t >= good[-1][0] - 5_000_000]
             ntc = statistics.mean(recent) if recent else None
             amb = 0.0
             if bme_now is not None and fb.get('bme') is not None:
@@ -417,7 +469,35 @@ class Pipeline:
                     out.append(('thermal', 100.0 * excess / 10.0,
                                 'motor sıcaklığı %.1f °C, kalibrasyondan +%.1f °C (eşik +10, ortam düzeltmesi %+.1f)'
                                 % (ntc, excess, amb)))
+        ov = self.raw_overload(settled) if self.windows_stale() else None
+        if ov:
+            out.append(ov)
         return out
+
+    def raw_overload(self, settled):
+        """Overload rule on the raw INA226 stream, used only while no 10 s window is produced.
+
+        Same thresholds as the window rule: current >= x1.15 with ripple >= x2 (rough), or current >=
+        overload_b_ratio (smooth); 4 s median / MAD against the commissioning values of the duty."""
+        fb = self.fast_base or {}
+        ph = self.current_phase()
+        ti = _anchor(self.ina, self.latest_us)
+        if not settled or ph is None or ti is None or not fb.get('cur'):
+            return None
+        base_c, base_s = fb['cur'].get(ph[0]), (fb.get('cur_std') or {}).get(ph[0])
+        k = bisect_left(self.ina, ti - 4_000_000, key=_t)
+        seg = [c for _, c in self.ina[k:]]
+        if not base_c or len(seg) < 25:
+            return None
+        med = statistics.median(seg)
+        mad = 1.4826 * statistics.median(abs(c - med) for c in seg)
+        ratio, sratio = med / base_c, (mad / base_s if base_s else 0.0)
+        ob = getattr(self.rules, 'overload_b_ratio', 1.30)
+        if (ratio >= 1.15 and sratio >= 2.0) or ratio >= ob:
+            kind = 'pürüzsüz yük (akım ↑)' if ratio >= ob else 'pürüzlü yük (akım ↑ ve dalgalanma ↑)'
+            return ('overload', 100.0 * (ratio - 1.0) / (ob - 1.0),
+                    '%s: akım ×%.2f, dalgalanma ×%.1f (10 s pencere yok: ham akımdan)' % (kind, ratio, sratio))
+        return None
 
 
 def _slope(points, min_points=20, min_span_us=8_000_000):
@@ -432,40 +512,54 @@ def _slope(points, min_points=20, min_span_us=8_000_000):
     return float((xm * (ys - ys.mean())).sum() / den) if den > 0 else None
 
 
+def _anchor(buf, T):
+    """Newest timestamp of a sensor buffer, None when that sensor is STALE_US behind the stream."""
+    if not buf:
+        return None
+    t = buf[-1][0]
+    return t if T - t <= STALE_US else None
+
+
 def fast_features(pipe):
-    """The AI's raw-stream features at pipe.latest_us (missing channels are left out)."""
+    """The AI's raw-stream features, each over its own sensor's newest samples (missing channels left out)."""
     T = pipe.latest_us
     out = {}
     a = pipe.adxl
-    k2 = bisect_left(a, T - 2_000_000, key=_t)
-    if len(a) - k2 >= 100:
-        arr = np.array([s[2:5] for s in a[k2:]], dtype=float)
-        std = arr.std(axis=0)
-        out.update(adxl_rms_x=float(std[0]), adxl_rms_y=float(std[1]), adxl_rms_z=float(std[2]))
-    k4 = bisect_left(a, T - 4_000_000, key=_t)
-    if len(a) - k4 >= 200:
-        mean = np.array([s[2:5] for s in a[k4:]], dtype=float).mean(axis=0)
-        out.update(adxl_mean_x=float(mean[0]), adxl_mean_y=float(mean[1]), adxl_mean_z=float(mean[2]))
+    ta = _anchor(a, T)
+    if ta is not None:
+        k2 = bisect_left(a, ta - 2_000_000, key=_t)
+        if len(a) - k2 >= ADXL_MIN_2S:
+            arr = np.array([s[2:5] for s in a[k2:]], dtype=float)
+            std = arr.std(axis=0)
+            out.update(adxl_rms_x=float(std[0]), adxl_rms_y=float(std[1]), adxl_rms_z=float(std[2]))
+        k4 = bisect_left(a, ta - 4_000_000, key=_t)
+        if len(a) - k4 >= ADXL_MIN_4S:
+            mean = np.array([s[2:5] for s in a[k4:]], dtype=float).mean(axis=0)
+            out.update(adxl_mean_x=float(mean[0]), adxl_mean_y=float(mean[1]), adxl_mean_z=float(mean[2]))
     i = pipe.ina
-    k1 = bisect_left(i, T - 1_000_000, key=_t)
-    if len(i) - k1 >= 5:
-        out['cur_med'] = statistics.median(c for _, c in i[k1:])
-    k2 = bisect_left(i, T - 2_000_000, key=_t)
-    if len(i) - k2 >= 12:
-        seg = [c for _, c in i[k2:]]
-        med = statistics.median(seg)
-        out['cur_std'] = 1.4826 * statistics.median(abs(c - med) for c in seg)   # robust: single spikes ignored
-    v = [x for t, x in pipe.volt if t >= T - 1_000_000]
-    if len(v) >= 5:
-        out['volt'] = statistics.median(v)
+    ti = _anchor(i, T)
+    if ti is not None:
+        k1 = bisect_left(i, ti - 1_000_000, key=_t)
+        if len(i) - k1 >= 5:
+            out['cur_med'] = statistics.median(c for _, c in i[k1:])
+        k2 = bisect_left(i, ti - 2_000_000, key=_t)
+        if len(i) - k2 >= 12:
+            seg = [c for _, c in i[k2:]]
+            med = statistics.median(seg)
+            out['cur_std'] = 1.4826 * statistics.median(abs(c - med) for c in seg)   # robust: single spikes ignored
+        v = [x for t, x in pipe.volt if t >= ti - 1_000_000]
+        if len(v) >= 5:
+            out['volt'] = statistics.median(v)
     good = pipe.ntc_good()
-    last = [x for t, x in good if t >= T - 3_000_000]
-    if len(last) >= 5:
-        out['ntc'] = statistics.mean(last)
-    slope = _slope(good)
-    if slope is not None:
-        out['ntc_slope'] = slope
-    bme = [x for x in pipe.bme if x[0] >= T - 3_000_000]
+    if good and T - good[-1][0] <= STALE_US:
+        last = [x for t, x in good if t >= good[-1][0] - 3_000_000]
+        if len(last) >= 5:
+            out['ntc'] = statistics.mean(last)
+        slope = _slope(good)
+        if slope is not None:
+            out['ntc_slope'] = slope
+    bme = [x for x in pipe.bme if x[0] >= pipe.bme[-1][0] - 3_000_000] if pipe.bme and \
+        T - pipe.bme[-1][0] <= STALE_US else []
     if bme:
         out['bme_t'] = statistics.mean(x[1] for x in bme)
         hs = [x[2] for x in bme if x[2] is not None]
@@ -476,8 +570,9 @@ def fast_features(pipe):
             out['bme_p'] = statistics.mean(ps)
     if pipe.use_encoder:
         e = pipe.enc
-        ke = bisect_left(e, T - 2_000_000, key=_t)
-        seg = e[ke:]
+        te = _anchor(e, T)
+        ke = bisect_left(e, (te if te is not None else T) - 2_000_000, key=_t)
+        seg = e[ke:] if te is not None else []
         if len(seg) >= 10 and seg[-1][0] > seg[0][0]:
             out['enc_rpm'] = abs(seg[-1][1] - seg[0][1]) / ((seg[-1][0] - seg[0][0]) / 6e7) / 3960.0
     return out
@@ -647,6 +742,7 @@ class Monitor:
         self.collect = [] if collect else None
         self.counts = defaultdict(int)
         self.ai_count = 0
+        self.env_count = 0                     # persistence of the duty-independent AI features (not reset)
         self.win_prev, self.win_active, self.win_single = None, None, None
         self.last_ai_window = None
         self.next_tick = None
@@ -664,7 +760,8 @@ class Monitor:
     def load_state(self, st):
         self.pipe.base = {int(k): v for k, v in st['base'].items()}
         fb = dict(st['fast_base'])
-        fb['vib'] = {int(k): v for k, v in (fb.get('vib') or {}).items()}
+        for key in ('vib', 'cur', 'cur_std'):
+            fb[key] = {int(k): v for k, v in (fb.get(key) or {}).items()}
         self.pipe.fast_base = fb
         self.pipe.use_encoder = st['use_encoder']
         self.model.load(st['model'])
@@ -730,9 +827,17 @@ class Monitor:
         ambs = [r['features'].get('thermal_ambient_mean') for r in recs if r['features'].get('thermal_ambient_mean')
                 is not None]
         temps = [x for x in temps if x is not None]
+        curs = defaultdict(list)
+        for r in recs:
+            if r['features'].get('current_mean') is not None:
+                curs[r['pwm_percent']].append(r['features']['current_mean'])
+        ripple = {d: statistics.median(x['cur_std'] for x in rows if 'cur_std' in x)
+                  for d, rows in self.comm_fast.items() if any('cur_std' in x for x in rows)}
         self.pipe.fast_base = dict(ntc=statistics.median(temps) if temps else None,
                                    bme=statistics.median(ambs) if ambs else None,
-                                   vib={d: statistics.median(v) for d, v in self.comm_vib.items() if v})
+                                   vib={d: statistics.median(v) for d, v in self.comm_vib.items() if v},
+                                   cur={d: statistics.median(v) for d, v in curs.items() if v},
+                                   cur_std=ripple)
         self.model.fit(self.comm_fast)
         self.ready = True
         return []
@@ -757,6 +862,8 @@ class Monitor:
             return None
         if not self.ready:
             return None
+        if not settled:                        # speed change: only the duty-independent AI features are valid
+            x = {k: v for k, v in fast_features(pipe).items() if k in ENV_FEATURES}
         named_now = {lab: (sc, reason) for lab, sc, reason in pipe.fast_checks()}
         if faults:
             names = ', '.join(SENSOR_NAMES[k] for k in faults)
@@ -779,20 +886,31 @@ class Monitor:
         elif self.win_single and T - self.win_single[1] <= 2_500_000:
             suspect.setdefault(self.win_single[0], (100.0, ''))
         ai = None
-        if settled and duty in self.model.center:
-            if self.collect is not None:
+        if duty in self.model.center:
+            if settled and self.collect is not None:
                 self.collect.append((duty, {n: transform(n, v) for n, v in x.items() if n in AI_SPEC}))
             if self.model.tau:
                 zs = self.model.z(x, duty)
                 pct = self.model.pct(zs)
-                self.ai_count = self.ai_count + 1 if pct >= 100.0 else 0
-                over = sorted(((self.model.ratio(n, v), category(n, v)) for n, v in zs.items()
+                env = {n: v for n, v in zs.items() if n in ENV_FEATURES}
+                env_over = self.model.pct(env) >= 100.0
+                if settled:
+                    self.ai_count = self.ai_count + 1 if pct >= 100.0 else 0
+                self.env_count = self.env_count + 1 if env_over else 0
+                full = settled and self.ai_count >= AI_PERSIST_TICKS
+                over = sorted(((self.model.ratio(n, v), category(n, v), n) for n, v in zs.items()
                                if self.model.ratio(n, v) >= 1.0), reverse=True)
-                cats = list(dict.fromkeys(c for _, c in over))          # every category over its threshold
-                ai = dict(pct=pct, top=self.model.explain(zs, x, duty), active=self.ai_count >= AI_PERSIST_TICKS,
-                          categories=cats)
+                if full:
+                    cats = list(dict.fromkeys(c for _, c, _ in over))      # every category over its threshold
+                elif self.env_count >= AI_PERSIST_TICKS:
+                    cats = list(dict.fromkeys(c for _, c, n in over if n in ENV_FEATURES))
+                else:
+                    cats = []
+                ai = dict(pct=pct, top=self.model.explain(zs, x, duty), active=bool(cats), categories=cats,
+                          partial=not settled)
         else:
             self.ai_count = 0
+            self.env_count = 0
         labels = sorted(active, key=PRIORITY.index)
         ai_labels = ['ai:' + c for c in ai['categories']] if ai and ai['active'] else []
         if labels or ai_labels:
@@ -803,6 +921,7 @@ class Monitor:
             status = 'normal'
         vb = (pipe.fast_base.get('vib') or {}).get(duty) if pipe.fast_base else None
         return dict(t_us=T, duty=duty, status=status, labels=labels, ai_labels=ai_labels, ai=ai,
+                    quality=[[code, text] for code, text in pipe.quality()],
                     reasons={k: v[1] for k, v in active.items()}, suspect=sorted(suspect),
                     snapshot=dict(cur_ma=(x.get('cur_med') or 0) * 1000, volt=x.get('volt'), ntc=x.get('ntc'),
                                   bme=x.get('bme_t'), hum=x.get('bme_h'),
