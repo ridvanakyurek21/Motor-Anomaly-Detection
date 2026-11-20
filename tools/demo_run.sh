@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 MIN=${1:-5}
 cat <<EOF
 ================ MotorScope - hibrit AI canlı izleme ================
- 1) ~2 dk KALİBRASYON: motora DOKUNMAYIN (AI normali öğreniyor)
+ 1) Kayıtlı kalibrasyon varsa doğrudan izlemeye geçer (yoksa ~2 dk kalibrasyon: DOKUNMAYIN)
  2) "İZLEME BAŞLADI" yazınca anomali üretebilirsiniz:
     - motoru sallamak / masaya vurmak   -> AŞIRI TİTREŞİM
     - sensör kartını eğmek              -> AI: SENSÖR YÖNÜ DEĞİŞTİ
@@ -17,4 +17,9 @@ cat <<EOF
  Renkler: yeşil = normal, sarı = doğrulanıyor/veri uyarısı, kırmızı = ANOMALİ
 =====================================================================
 EOF
-Backend/.venv/bin/python -m App.AI.tools.fazd_v3_live --minutes "$MIN"
+CAL=App/Data/demo_calibration.json
+if [ -f "$CAL" ]; then
+  Backend/.venv/bin/python -m App.AI.tools.fazd_v3_live --minutes "$MIN" --use-calibration "$CAL"
+else
+  Backend/.venv/bin/python -m App.AI.tools.fazd_v3_live --minutes "$MIN"
+fi
