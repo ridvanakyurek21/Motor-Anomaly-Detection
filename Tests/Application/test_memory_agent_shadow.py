@@ -1,6 +1,6 @@
 import copy
 import unittest
-from App.AI.tools.memory_agent_shadow import eligible,family,compare,agent_keep,validate,tool,check_args
+from App.AI.tools.memory_agent_shadow import eligible,family,compare,agent_keep,validate,tool,check_args,placement
 
 
 def case(sid='a',available=1,faults=()):
@@ -15,6 +15,14 @@ def target():
 
 
 class MemoryTests(unittest.TestCase):
+    def test_placement_requires_explicit_evidence(self):
+        s={'setup_group':'S1','setup':{}}
+        self.assertEqual(placement(s),'unknown')
+        s['reasons']=['S1: ADXL kart üzerinde; envanter kanıtı']
+        self.assertEqual(placement(s),'on_board_not_motor')
+        s['setup']['adxl']='taped_to_motor'
+        self.assertEqual(placement(s),'taped_to_motor')
+
     def test_time_family_setup_exclusions(self):
         t=target();a=case()
         self.assertTrue(eligible(a,t))
