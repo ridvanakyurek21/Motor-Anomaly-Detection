@@ -8,7 +8,7 @@ class DiagnosisTests(unittest.TestCase):
         metric = dict(start_us=0, end_us=120e6, load_window_s=[5, 117], tail_unloaded_evidence='Son 60 s için doğrulanmış yük bırakışı yok')
         self.assertEqual(segment({'load_level':'light'},metric,65e6,75e6),'loaded')
         self.assertEqual(segment({'load_level':'light'},metric,110e6,120e6),'mixed_or_unknown')
-        metric.update(load_window_s=[5,25],tail_unloaded_evidence='RUN_LOG bırakış=25 s')
+        metric.update(load_window_s=[5,25],tail_unloaded_evidence='RUN_LOG/notlar: yük bitişi 25 s')
         self.assertEqual(segment({'load_level':'light'},metric,60e6,70e6),'released_tail')
         self.assertEqual(segment({'load_level':'light'},metric,20e6,30e6),'mixed_or_unknown')
 
