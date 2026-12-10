@@ -65,4 +65,24 @@ class V4Tests(unittest.TestCase):
         self.assertEqual(x['cur_med'],.1)
         explanation=fixed.explain(fixed.z(x,60),x,60)
         self.assertTrue(all(isinstance(item,dict) and 'text' in item for item in explanation))
+    def test_warm_context_preserves_other_labels_and_hard_thermal(self):
+        from unittest.mock import patch
+        mon=Monitor(core.RulesV2(),None,variant='E_warm')
+        mon.pipe.fast_base={'ntc':30.}
+        for i in range(30):mon.pipe.ntc.append((i*500000,32.,1000))
+        base={'t_us':14500000,'status':'anomaly','labels':[], 'ai_labels':['ai:thermal','ai:humidity'],
+              'ai':{'categories':['thermal','humidity'],'active':True},'quality':[],'reasons':{},'snapshot':{'ntc':32.}}
+        with patch.object(hybrid.Monitor,'tick',return_value=copy.deepcopy(base)):d=mon.tick()
+        self.assertEqual(d['ai_labels'],['ai:humidity']);self.assertEqual(d['status'],'anomaly')
+        base['labels']=['thermal']
+        with patch.object(hybrid.Monitor,'tick',return_value=copy.deepcopy(base)):d=mon.tick()
+        self.assertIn('ai:thermal',d['ai_labels']);self.assertIn('thermal',d['labels'])
+    def test_fast_heating_is_not_excused(self):
+        from unittest.mock import patch
+        mon=Monitor(core.RulesV2(),None,variant='E_warm');mon.pipe.fast_base={'ntc':30.}
+        for i in range(30):mon.pipe.ntc.append((i*500000,30.+i*.04,1000))
+        base={'t_us':14500000,'status':'anomaly','labels':[], 'ai_labels':['ai:thermal'],
+              'ai':{'categories':['thermal'],'active':True},'quality':[],'reasons':{},'snapshot':{'ntc':31.16}}
+        with patch.object(hybrid.Monitor,'tick',return_value=base):d=mon.tick()
+        self.assertIn('ai:thermal',d['ai_labels'])
 if __name__=='__main__':unittest.main()
