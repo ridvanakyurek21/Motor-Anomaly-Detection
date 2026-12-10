@@ -38,4 +38,31 @@ class V4Tests(unittest.TestCase):
         self.assertTrue(d['abstain'])
         self.assertEqual(set(d['labels']),{'supply','sensor','thermal'})
         self.assertEqual(d['status'],'anomaly')
+    def test_temperature_correction_keeps_raw_input_and_display(self):
+        from unittest.mock import patch
+        mon=Monitor(core.RulesV2(),None,variant='A_temperature')
+        mon.monitoring=True;mon.pipe.fast_base={'ntc':20.};mon.pipe.ntc.append((0,30.,1000))
+        sample={'sensor':2,'timestamp_us':0,'status':0,'values':{'current_a':.1}}
+        with patch.object(hybrid.Monitor,'push',return_value=[]) as push:
+            mon.push(sample)
+            self.assertAlmostEqual(push.call_args.args[0]['values']['current_a'],.105)
+        self.assertEqual(sample['values']['current_a'],.1)
+        d={'t_us':0,'status':'normal','labels':[],'ai_labels':[],'quality':[], 'reasons':{},'snapshot':{'cur_ma':105.}}
+        with patch.object(hybrid.Monitor,'tick',return_value=d):out=mon.tick()
+        self.assertEqual(out['snapshot']['cur_ma'],100.)
+        self.assertEqual(out['snapshot']['normalized_cur_ma'],105.)
+    def test_mean_only_keeps_frozen_feature_unchanged(self):
+        from App.AI.fazd_v4.engine import MeanNormalModel
+        prior={'features':{},'tau':{f:4. for f in hybrid.AI_SPEC}}
+        raw=hybrid.NormalModel(prior);fixed=MeanNormalModel(prior)
+        for m in (raw,fixed):
+            m.center={60:{'cur_med':hybrid.transform('cur_med',.1),'cur_std':hybrid.transform('cur_std',.0004)}}
+            m.scale={60:{'cur_med':.1,'cur_std':.1}}
+        fixed.ntc_ref=20.
+        x={'cur_med':.1,'cur_std':0.,'ntc':30.}
+        self.assertEqual(raw.z(x,60)['cur_std'],fixed.z(x,60)['cur_std'])
+        self.assertGreater(fixed.z(x,60)['cur_med'],raw.z(x,60)['cur_med'])
+        self.assertEqual(x['cur_med'],.1)
+        explanation=fixed.explain(fixed.z(x,60),x,60)
+        self.assertTrue(all(isinstance(item,dict) and 'text' in item for item in explanation))
 if __name__=='__main__':unittest.main()
