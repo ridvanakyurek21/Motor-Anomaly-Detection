@@ -24,4 +24,18 @@ class V4Tests(unittest.TestCase):
         import os
         if os.environ.get('V4_FINAL_GATE'):self.skipTest('final gate opened')
         with self.assertRaises(ValueError):v4_bench.load('tg-R5-r1')
+    def test_shared_reference_groups_are_closed(self):
+        from App.AI.tools import v4_bench as b
+        groups=b.read(b.OUT/'cv_groups.json')['groups']
+        for sid in b.read(b.OUT/'split.json')['dev']:
+            for ref in b.references(sid):self.assertEqual(groups[sid],groups[ref])
+    def test_abstain_keeps_hardware_protections(self):
+        from unittest.mock import patch
+        original={'t_us':1,'status':'anomaly','labels':['supply','sensor','thermal','imbalance','vibration'],
+                  'ai_labels':['ai:vibration'],'quality':[['adxl_rate','gap']], 'reasons':{}}
+        mon=Monitor(core.RulesV2(),None,variant='F_abstain')
+        with patch.object(hybrid.Monitor,'tick',return_value=original):d=mon.tick()
+        self.assertTrue(d['abstain'])
+        self.assertEqual(set(d['labels']),{'supply','sensor','thermal'})
+        self.assertEqual(d['status'],'anomaly')
 if __name__=='__main__':unittest.main()
