@@ -5,7 +5,7 @@ from App.AI.tools.event_shadow import episodes,payload,simple_keep,llm_keep,vali
 
 def tick(t,labels=(),duty=60):
     return dict(t_us=int(t*1e6),duty=duty,status='anomaly' if labels else 'normal',labels=list(labels),ai_labels=[],
-        snapshot=dict(cur_ma=80,volt=12,ntc=25,bme=22,hum=40,vib=1),ai=None,quality=[],reasons={})
+        snapshot=dict(cur_ma=80,volt=12,ntc=25,bme=22,hum=40,vib=1),ai={'pct':0,'top':[]},quality=[],reasons={})
 
 
 class EventShadowTests(unittest.TestCase):
@@ -15,7 +15,7 @@ class EventShadowTests(unittest.TestCase):
         self.assertEqual(events[0]['last_us'],4000000)
 
     def test_context_never_reads_after_deadline_or_final_endpoint(self):
-        rows=[tick(x,['overload'] if 10<=x<=15 else ()) for x in range(40)]
+        rows=[tick(x/2,['overload'] if 10<=x/2<=15 else ()) for x in range(80)]
         state={'base':{60:{}},'fast_base':{}}
         event={'candidate':'overload','duty':60,'onset_us':10000000,'last_us':999999999}
         original=copy.deepcopy(rows)
@@ -29,10 +29,12 @@ class EventShadowTests(unittest.TestCase):
         self.assertFalse(simple_keep(p))
 
     def test_incomplete_context_retains_alarm(self):
-        p={'context':{'same_duty_after_coverage':.7,'active_after_fraction':.1}}
+        p={'context':{'same_duty_after_coverage':.7,'active_after_fraction':.1},'after':{'ai_pct':{'first':200}},'last_5s':{'ai_pct':{'median':70}}}
         self.assertTrue(simple_keep(p))
         p['context']['same_duty_after_coverage']=1
         self.assertFalse(simple_keep(p))
+        p['last_5s']['ai_pct']['median']=190
+        self.assertTrue(simple_keep(p))
 
     def test_llm_uncertainty_or_error_is_not_suppression(self):
         self.assertTrue(llm_keep(None))
