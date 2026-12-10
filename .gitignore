@@ -59,3 +59,6 @@ __pycache__/
 *.tar
 *.tar.gz
 *.tgz
+
+# LLM karar deneyi: her çağrının ham kaydı repoya girmez (özet commit edilir).
+/App/AI/work/llm_decision/calls.jsonl
