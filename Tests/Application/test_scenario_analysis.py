@@ -21,3 +21,11 @@ class ScenarioAnalysisTest(unittest.TestCase):
         self.assertFalse(gate(dict(good,healthy_alarm=6),base,p)['accepted'])
         self.assertFalse(gate(good,base,dict(p,p95_delta_s=2.1))['accepted'])
         self.assertFalse(gate(dict(good,errors=1),base,p)['accepted'])
+
+
+    def test_ai_symptom_is_not_promoted_to_wrong_physical_cause(self):
+        from App.AI.tools.scenario_oracle_audit import diagnostic_view
+        view=diagnostic_view(dict(labels=['imbalance'],ai_labels=['ai:current_ripple']))
+        self.assertEqual(view['physical_diagnoses'],['imbalance'])
+        self.assertEqual(view['ai_symptoms'],['current_ripple'])
+        self.assertNotIn('overload',view['physical_diagnoses'])
