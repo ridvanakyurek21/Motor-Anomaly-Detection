@@ -62,6 +62,18 @@ class CombinedV3Test(unittest.TestCase):
         self.assertEqual(rule_object(fit).overload_b_ratio,1.30)
         self.assertTrue(rule_object(fit).use_order)
 
+    def test_integrity_verifier_accepts_string_paths_and_rejects_mutation(self):
+        from App.AI.tools.v3_full_retraining import verify_protected
+        from App.AI.tools.event_shadow import sha
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'source.txt';path.write_text('original')
+            expected={str(path):sha(path)}
+            verify_protected(expected)
+            path.write_text('modified')
+            with self.assertRaises(AssertionError):verify_protected(expected)
+
     def test_latency_counts_only_actual_load_interval(self):
         def dec(t):return dict(t_us=t,duty=40,status='anomaly',labels=['overload'],ai_labels=[],quality=[],ai=None)
         meta=dict(session_id='x',day='d',source='taguchi-l9',faults=['overload'],
