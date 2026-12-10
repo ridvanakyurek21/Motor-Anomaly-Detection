@@ -56,3 +56,15 @@ class ScenarioDebuggingTest(unittest.TestCase):
         samples=[dict(sensor=3,timestamp_us=t,values=dict(temperature_c=25,adc_code=2000)) for t in [5e6,15e6,30e6]]
         mutate(samples,[(40,0,120e6)],case)
         self.assertEqual([s['values']['adc_code'] for s in samples],[2000,4095,2000])
+
+    def test_guard_order_boundary_is_strict_and_supply_keeps_priority(self):
+        gate=EvidenceRules(use_order=True,use_vib=True)
+        rec=dict(features=dict(voltage_mean=12.6,current_mean=.1,speed_rpm_mean=None),extra={'vib1x_p':.001})
+        res={k:None for k in core.RES_KEYS};res.update(current_mean=0.,current_std=0.,current_amp_1x=math.log(10),thermal_rise=0.)
+        self.assertNotIn('imbalance_1x',gate.fired(rec,res,{}))
+        rec['extra']['vib1x_p']=.001-1e-10
+        self.assertIn('imbalance_1x',gate.fired(rec,res,{}))
+        rec['features']['voltage_mean']=10.999
+        self.assertEqual(gate.fired(rec,res,{}),['supply'])
+        rec['features']['voltage_mean']=11.0
+        self.assertNotIn('supply',gate.fired(rec,res,{}))
