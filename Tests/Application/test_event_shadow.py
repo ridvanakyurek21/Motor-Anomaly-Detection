@@ -50,4 +50,31 @@ class EventShadowTests(unittest.TestCase):
         a['anomali_skoru']=True
         with self.assertRaises(ValueError):validate(a)
 
+
+class ScoreTests(unittest.TestCase):
+    def test_comparison_counts_lost_real_fault_and_healthy_separately(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import contextlib
+        import io
+        from App.AI.tools import event_shadow as S
+        with tempfile.TemporaryDirectory() as tmp, patch.object(S,'OUT',Path(tmp)):
+            sessions=[dict(session='negative',group='old',truth=[],healthy=True,duration_s=60,first_phase_us=0),
+                      dict(session='positive',group='old',truth=['imbalance'],healthy=False,duration_s=60,first_phase_us=0),
+                      dict(session='tagnegative',group='taguchi_conditional',truth=[],healthy=True,duration_s=60,first_phase_us=0)]
+            events=[dict(event_id='n',session='negative',group='old',candidate='vibration',simple_keep=False,onset_us=1000000),
+                    dict(event_id='p',session='positive',group='old',candidate='imbalance',simple_keep=True,onset_us=1000000)]
+            S.dump(S.OUT/'sessions.json',sessions);S.dump(S.OUT/'events.json',events)
+            calls=[dict(event_id='n',keep=True,wall_s=1,error=None,answer={'karar':'belirsiz'}),
+                   dict(event_id='p',keep=False,wall_s=1,error=None,answer={'karar':'gecici'})]
+            import json
+            (S.OUT/'calls.jsonl').write_text('\n'.join(json.dumps(c) for c in calls)+'\n')
+            with contextlib.redirect_stdout(io.StringIO()):S.score()
+            m=S.read(S.OUT/'results.json')['metrics']
+            self.assertEqual(m['old']['hybrid']['fault_target_hits'],1)
+            self.assertEqual(m['old']['llm']['lost_vs_hybrid'],[['positive','imbalance']])
+            self.assertEqual(m['old']['simple']['nominal_false_alarm_sessions'],0)
+            self.assertEqual(m['taguchi_conditional']['llm']['healthy'],1)
+
 if __name__=='__main__':unittest.main()
