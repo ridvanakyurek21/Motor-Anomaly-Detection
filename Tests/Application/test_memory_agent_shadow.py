@@ -1,6 +1,6 @@
 import copy
 import unittest
-from App.AI.tools.memory_agent_shadow import eligible,family,compare,agent_keep,validate,tool
+from App.AI.tools.memory_agent_shadow import eligible,family,compare,agent_keep,validate,tool,check_args
 
 
 def case(sid='a',available=1,faults=()):
@@ -31,6 +31,14 @@ class MemoryTests(unittest.TestCase):
         t['onset']['current_mean_ma']=30
         self.assertTrue(compare(t,[a,b])['numeric_keep'])
 
+    def test_time_scales_match_and_duplicate_record_is_one_vote(self):
+        t=target();a=case();b=case('b')
+        for c in [a,b]:c['onset_values']={k:10. for k in c['values']}
+        t['onset']={k:10. for k in t['onset']}
+        self.assertFalse(compare(t,[a,b])['numeric_keep'])
+        self.assertEqual(compare(t,[a,a])['healthy_records'],1)
+        self.assertTrue(compare(t,[a,a])['numeric_keep'])
+
     def test_close_fault_is_not_normalized_away(self):
         t=target()
         self.assertTrue(compare(t,[case(),case('b'),case('f',faults=['overload'])])['near_fault'])
@@ -45,6 +53,14 @@ class MemoryTests(unittest.TestCase):
         self.assertTrue(agent_keep(a,t,['compare_history']))
         with self.assertRaises(ValueError):validate(a,{'history'})
         self.assertEqual(validate(a,{'comparison'}),a)
+
+    def test_tool_scope_accepts_bound_fields_only(self):
+        t=target()
+        check_args({},t);check_args({'candidate':'overload','duty':60},t)
+        for args in [{'duty':80},{'candidate':'sensor'},{'path':'/tmp/data'}]:
+            with self.assertRaises(ValueError):check_args(args,t)
+        a=dict(karar='bastir',skor=0,evidence_ids=['a'],gerekce='önceki kayıt')
+        self.assertEqual(validate(a,{'comparison','a'}),a)
 
     def test_unknown_tool_and_future_records_cannot_leak(self):
         t=target();future=case('future',available=20)
