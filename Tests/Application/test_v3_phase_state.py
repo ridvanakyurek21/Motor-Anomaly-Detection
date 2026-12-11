@@ -62,4 +62,36 @@ class PhaseStateTests(unittest.TestCase):
         m=monitor(PhaseSafeMonitor);m.begin_phase(80,11_000_000,False);m.pipe.pending=[record()];m.push({})
         self.assertEqual(len(m.comm_recs),1)
 
+class EvaluationContractTests(unittest.TestCase):
+    def case(self,healthy):
+        from App.AI.tools import v3_statefix_eval as E
+        spec=dict(required=[] if healthy else ['overload'],allowed=['overload'],quality_required=False)
+        a=E.X.score([],[],spec,0,0);b=E.X.score([],[],spec,0,0)
+        a.update(early_detected=True,early_latency_s=0,warning_ticks=1)
+        if not healthy:a.update(hits=['overload'],latency_s={'overload':1})
+        return [dict(id='case',variants=dict(baseline=a,phasefix=b))]
+    def test_removing_a_healthy_warning_is_not_a_fault_miss(self):
+        from App.AI.tools.v3_statefix_eval import pair
+        self.assertTrue(pair(self.case(True))['eligible'])
+    def test_real_fault_detection_loss_still_rejected(self):
+        from App.AI.tools.v3_statefix_eval import pair
+        self.assertFalse(pair(self.case(False))['eligible'])
+
+class PhaseGridTests(unittest.TestCase):
+    def test_288_phase_label_and_expiry_combinations(self):
+        cases=old_leaks=fixed_leaks=0
+        with patch.object(H,'fast_features',lambda p:{}):
+            for old in [40,60,80]:
+                for new in [0,40,60,80]:
+                    for label in ['overload','imbalance','loose_mount','encoder']:
+                        for delta in [0,500_000,1_000_000,2_000_000,4_500_000,5_000_000]:
+                            cases+=1
+                            for cls in [OriginalMonitor,PhaseSafeMonitor]:
+                                m=monitor(cls);m.win_active=(label,10_000_000,record(old,label=label))
+                                m.begin_phase(new,10_000_000,True);m.pipe.latest_us=10_000_000+delta
+                                leaked=label in m.tick()['labels']
+                                if cls is OriginalMonitor:old_leaks+=leaked
+                                else:fixed_leaks+=leaked
+        self.assertEqual((cases,old_leaks,fixed_leaks),(288,240,0))
+
 if __name__=='__main__':unittest.main()
