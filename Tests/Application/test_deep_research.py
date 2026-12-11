@@ -41,6 +41,24 @@ class CurrentTrendTests(unittest.TestCase):
             if r['active']:got.append(d['t_us'])
         dec=C.replay(cache,dict(model='none',floor=.08,h=1,k=.1));expected=[d['t_us'] for d in dec if 'ai:current_trend' in d['ai_labels']]
         self.assertEqual(got,expected);self.assertTrue(got)
+    def test_duplicate_timestamp_cannot_accumulate_fake_persistence(self):
+        d=E.CurrentTrend();first=self.step(d,t=1_000_000)
+        for _ in range(100):r=self.step(d,t=1_000_000)
+        self.assertEqual(r['cumulative'],first['cumulative']);self.assertFalse(r['active'])
+    def test_backwards_clock_restarts_accumulation(self):
+        d=E.CurrentTrend()
+        for i in range(20):self.step(d,t=(i+1)*500_000)
+        self.assertLess(self.step(d,t=500_000)['cumulative'],1)
+    def test_unrelated_alarm_does_not_unlock_load_prediction(self):
+        from App.AI.tools.deep_fusion import current_alarm_gate
+        self.assertFalse(current_alarm_gate(dict(labels=['thermal'],ai_labels=['ai:thermal'])))
+        self.assertTrue(current_alarm_gate(dict(labels=[],ai_labels=['ai:current_trend'])))
+    def test_integer_and_json_string_centres_produce_same_vector(self):
+        import numpy as np
+        from App.AI.tools.deep_supervised import features
+        c=D.readz(D.OUT/'real_frames/tg-R5-a5.json.gz');f=c['frames'][20];other=copy.deepcopy(c)
+        other['state']['model']['center']={int(k):v for k,v in c['state']['model']['center'].items()}
+        np.testing.assert_equal(np.array(features(c,f,'full'),dtype=float),np.array(features(other,f,'full'),dtype=float))
     def test_prefix_invariance(self):
         c=D.readz(D.OUT/'real_frames/tg-R5-a5.json.gz');cfg=dict(model='none',floor=.08,h=1,k=.1)
         full=C.replay(c,cfg);short=copy.deepcopy(c);short['frames']=short['frames'][:30]
