@@ -29,4 +29,25 @@ class TrainingPolicyTests(unittest.TestCase):
         p=T.fit([a,self.record('b','taguchi-l9',['day3'])],'combined_pairs',excluded_sessions=['ref'])
         self.assertEqual(p['training_members'],[['b']])
 
+class GuardedPriorTests(unittest.TestCase):
+    def test_scores_cannot_exceed_historical_prior(self):
+        import random
+        from App.AI.tools import v3_taguchi_guarded as G
+        old=T.S.read(T.E.PRIOR);raw=T.S.read(T.OUT/'final_priors.json')
+        state=T.S.read(T.R.OUT/'states.json')['states']['2026-11-26']['model']
+        rng=random.Random(20261211)
+        for variant in ['combined_halves','combined_pairs']:
+            guarded=G.widen(old,raw[variant]);a=T.H.NormalModel(old).load(state);b=T.H.NormalModel(guarded).load(state)
+            for duty,centre in a.center.items():
+                for _ in range(100):
+                    x={f:T.H.untransform(f,v+rng.gauss(0,1)) for f,v in centre.items()}
+                    za=a.z(x,duty);zb=b.z(x,duty)
+                    self.assertLessEqual(b.pct(zb),a.pct(za)+1e-9)
+                    for f in za:self.assertLessEqual(b.ratio(f,zb[f]),a.ratio(f,za[f])+1e-9)
+    def test_guard_retains_taguchi_training_provenance(self):
+        from App.AI.tools import v3_taguchi_guarded as G
+        old=T.S.read(T.E.PRIOR);new=T.S.read(T.OUT/'final_priors.json')['combined_pairs'];p=G.widen(old,new)
+        self.assertEqual(p['training_members'],new['training_members'])
+        self.assertFalse(p['synthetic_training'])
+
 if __name__=='__main__':unittest.main()
