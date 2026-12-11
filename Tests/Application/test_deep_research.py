@@ -1,0 +1,49 @@
+import copy
+import unittest
+from App.AI.tools import deep_engine as E,deep_frames as D,deep_current as C
+
+class CurrentTrendTests(unittest.TestCase):
+    def setUp(self):
+        self.model=E.H.NormalModel(D.S.read(D.E.PRIOR)).load(D.S.read(D.R.OUT/'states.json')['states']['2026-11-26']['model'])
+        self.cur=E.H.untransform('cur_med',self.model.center[60]['cur_med'])
+    def step(self,det,ratio=1.09,t=1_000_000,phase=(60,0,100_000_000),quality=(),sensor=False):
+        return det.step(t,phase,dict(cur_med=self.cur*ratio),self.model,60,quality,sensor)
+    def test_normal_signal_never_accumulates(self):
+        d=E.CurrentTrend()
+        for i in range(100):self.assertFalse(self.step(d,1.02,(i+1)*500_000)['active'])
+    def test_small_sustained_change_eventually_signals(self):
+        d=E.CurrentTrend();result=None
+        for i in range(30):result=self.step(d,1.09,(i+1)*500_000)
+        self.assertTrue(result['active']);self.assertFalse(result['physical_root_cause_confirmed'])
+    def test_single_spike_not_confirmed(self):
+        d=E.CurrentTrend();self.assertFalse(self.step(d)['active']);self.assertFalse(self.step(d,1.,1_500_000)['active'])
+    def test_phase_change_resets(self):
+        d=E.CurrentTrend()
+        for i in range(15):self.step(d,t=(i+1)*500_000)
+        r=self.step(d,t=8_000_000,phase=(60,7_500_000,100_000_000));self.assertLess(r['cumulative'],1)
+    def test_quality_and_sensor_errors_reset(self):
+        for args in [dict(quality=[['adxl_rate','bad']]),dict(sensor=True)]:
+            d=E.CurrentTrend()
+            for i in range(15):self.step(d,t=(i+1)*500_000)
+            self.assertEqual(self.step(d,t=8_000_000,**args)['cumulative'],0)
+    def test_outside_small_change_gap_resets(self):
+        d=E.CurrentTrend()
+        for i in range(15):self.step(d,t=(i+1)*500_000)
+        self.assertEqual(self.step(d,1.30,8_000_000)['cumulative'],0)
+    def test_time_gap_resets(self):
+        d=E.CurrentTrend()
+        for i in range(15):self.step(d,t=(i+1)*500_000)
+        self.assertLess(self.step(d,t=20_000_000)['cumulative'],1)
+    def test_independent_oracle_matches_chosen_offline_candidate(self):
+        cache=D.readz(D.OUT/'real_frames/tg-R5-a5.json.gz');m=E.H.NormalModel(D.S.read(D.E.PRIOR)).load(cache['state']['model']);det=E.CurrentTrend();got=[]
+        for f in cache['frames']:
+            d=f['decision'];r=det.step(d['t_us'],f['phase'],f['x'],m,d['duty'],d['quality'],'sensor' in d['diagnoses'])
+            if r['active']:got.append(d['t_us'])
+        dec=C.replay(cache,dict(model='none',floor=.08,h=1,k=.1));expected=[d['t_us'] for d in dec if 'ai:current_trend' in d['ai_labels']]
+        self.assertEqual(got,expected);self.assertTrue(got)
+    def test_prefix_invariance(self):
+        c=D.readz(D.OUT/'real_frames/tg-R5-a5.json.gz');cfg=dict(model='none',floor=.08,h=1,k=.1)
+        full=C.replay(c,cfg);short=copy.deepcopy(c);short['frames']=short['frames'][:30]
+        self.assertEqual(C.replay(short,cfg),full[:30])
+
+if __name__=='__main__':unittest.main()
