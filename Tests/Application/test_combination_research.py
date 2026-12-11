@@ -39,6 +39,25 @@ class CombinationResearchTests(unittest.TestCase):
             r=dict(pwm_percent=60,start_us=0,end_us=t,fired=['overload_b'],extra={'order1x_p':1e-5},residual={})
             d=m.decorate(self.decision(['overload']),[r],r,phase)
         self.assertNotIn('imbalance',d['diagnoses'])
+    def test_conservative_accepts_corroborated_persistence(self):
+        m=self.monitor('A0B0C1');phase=(60,0,10_000_000)
+        import math
+        for t in [1_000_000,3_000_000]:
+            r=dict(pwm_percent=60,start_us=0,end_us=t,fired=['overload_b'],extra={'order1x_p':1e-5},residual={'vib_amp_1x':math.log(4)})
+            d=m.decorate(self.decision(['overload']),[r],r,phase)
+        self.assertIn('imbalance',d['diagnoses'])
+    def test_phase_transition_drops_mixed_state(self):
+        m=self.monitor('A0B0C2');phase=(60,0,10_000_000)
+        for t in [1_000_000,3_000_000]:
+            r=dict(pwm_percent=60,start_us=0,end_us=t,fired=['overload_b'],extra={'order1x_p':1e-5},residual={})
+            m.decorate(self.decision(['overload']),[r],r,phase)
+        d=m.decorate(self.decision(['overload']),[],None,(80,500_000,10_000_000))
+        self.assertNotIn('imbalance',d['diagnoses'])
+    def test_root_cause_scoring_does_not_reward_current_ripple(self):
+        d=self.monitor(C.BASELINE).decorate(self.decision(ai=['ai:current_ripple']),[],None,(60,0,10_000_000))
+        spec=dict(required=['overload'],allowed=['overload'],quality_required=False)
+        score=X.score([d],[(60,0,10_000_000)],spec,0,5_000_000)
+        self.assertEqual(score['hits'],[]);self.assertTrue(score['early_detected'])
     def test_manifest_seeds_disjoint(self):
         a=X.manifest('dev',16);b=X.manifest('sealed',8)
         self.assertEqual(len(a),320);self.assertEqual(len(b),160)
