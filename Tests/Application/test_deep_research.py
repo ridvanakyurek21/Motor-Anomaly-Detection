@@ -53,6 +53,22 @@ class CurrentTrendTests(unittest.TestCase):
         from App.AI.tools.deep_fusion import current_alarm_gate
         self.assertFalse(current_alarm_gate(dict(labels=['thermal'],ai_labels=['ai:thermal'])))
         self.assertTrue(current_alarm_gate(dict(labels=[],ai_labels=['ai:current_trend'])))
+    def test_current_category_cannot_borrow_thermal_persistence(self):
+        from App.AI.tools.deep_fusion import CausalCurrentGate
+        g=CausalCurrentGate()
+        for i in range(5):
+            labels=['ai:thermal']+(['ai:current_ripple'] if i==3 else [])
+            d=dict(t_us=(i+1)*500_000,labels=[],ai_labels=labels)
+            self.assertFalse(g.step(d,(60,0)))
+    def test_new_gate_is_a_subset_of_old_instant_gate(self):
+        import random
+        from App.AI.tools.deep_fusion import CausalCurrentGate,current_alarm_gate
+        rng=random.Random(426271);g=CausalCurrentGate()
+        for i in range(1000):
+            d=dict(t_us=(i+1)*500_000,labels=['overload'] if rng.random()<.1 else [],ai_labels=[])
+            if rng.random()<.6:d['ai_labels'].append('ai:current_ripple')
+            if rng.random()<.05:d['ai_labels'].append('ai:current_trend')
+            if g.step(d,(60,(i//100)*50_000_000)):self.assertTrue(current_alarm_gate(d))
     def test_integer_and_json_string_centres_produce_same_vector(self):
         import numpy as np
         from App.AI.tools.deep_supervised import features
