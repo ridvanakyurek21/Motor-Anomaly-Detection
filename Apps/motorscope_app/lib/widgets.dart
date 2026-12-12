@@ -22,8 +22,8 @@ String duration(int ms) {
 /// Big status card: NORMAL / OLASI / ANOMALİ with names, reasons and yellow hints.
 class StatusCard extends StatelessWidget {
   final LivePacket p;
-  final bool connected;
-  const StatusCard({super.key, required this.p, required this.connected});
+  final bool connected, noServer;
+  const StatusCard({super.key, required this.p, required this.connected, this.noServer = false});
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +36,7 @@ class StatusCard extends StatelessWidget {
         : p.statusTr;
     final names = [for (final l in p.labels) l.name];
     final subtitle = !connected
-        ? 'Sunucuya ulaşılamıyor'
+        ? (noServer ? 'Ayarlar sekmesinden sunucu adresini girin' : 'Sunucuya ulaşılamıyor')
         : names.isNotEmpty
         ? names.join(' · ')
         : status == 'suspect'

@@ -82,7 +82,7 @@ class OverviewScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
           children: [
-            StatusCard(p: p, connected: ms.connected),
+            StatusCard(p: p, connected: ms.connected, noServer: ms.server.isEmpty),
             if (wide)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

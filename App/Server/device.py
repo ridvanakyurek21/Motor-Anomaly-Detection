@@ -348,6 +348,16 @@ class RealWorker(Worker):
         self.cal = None
 
     def run(self):
+        try:                                     # models first: the UART must be polled once acquisition runs
+            from App.AI.tools.fazd_v3_live import fit_rules
+            self.vs = self.vs or virtual_speed.load(VS)
+            self.rules = self.rules or fit_rules()
+            self.prior = json.loads(PRIOR.read_text())
+        except Exception as exc:
+            self.motor.update(state='error')
+            self.message = 'model yüklenemedi: %s' % exc
+            self.publish(True)
+            return
         while not self.stop_event.is_set():
             try:
                 with self._client() as client:
@@ -382,7 +392,6 @@ class RealWorker(Worker):
                 self.stop_event.wait(5.0)
 
     def session(self, client):
-        from App.AI.tools.fazd_v3_live import fit_rules
         from App.AI.tools.fazd_live_console import pump
         client.request('clear')
         try:
@@ -393,9 +402,6 @@ class RealWorker(Worker):
             client.configure('sensor_mask', 15)
         client.request('start')
         pump(client, 1.0)
-        self.vs = self.vs or virtual_speed.load(VS)
-        self.rules = self.rules or fit_rules()
-        self.prior = json.loads(PRIOR.read_text())
         con = self.con = sqlite3.connect(client.database)
         boot = client.boot
         device = client.gateway.store.device_id
