@@ -274,6 +274,89 @@ void AppBoardFastInit(void)
            init_status[APP_SENSOR_ADXL], init_status[APP_SENSOR_ENCODER], APP_ENCODER_COUNTS);
 }
 
+/* I2C bus recovery (STM32F4 errata 2.14.7 / I2C-bus spec 3.1.16).  A transfer aborted by noise or a slave
+ * reset mid-byte can leave a slave holding SDA low, or the peripheral's BUSY flag stuck; every later transfer then
+ * times out and the bus stays dead until an MCU reset.  Called under the bus mutex, so no transfer is in progress:
+ * BUSY seen on 3 consecutive 1 ms calls means a stuck bus.  Then: peripheral off, up to 9 SCL clocks by GPIO
+ * until the slave releases SDA, a STOP, peripheral re-initialised (HAL_I2C_Init also pulses SWRST).  At most once
+ * per second; the sensors' own 5 s re-init paths bring them back afterwards. */
+#define BUS_SCL GPIO_PIN_6
+#define BUS_SDA GPIO_PIN_9
+static uint32_t bus_busy_count, bus_recover_ms, bus_recoveries;
+
+static void bus_delay(void)
+{
+    for (volatile uint32_t i = 0; i < 150U; ++i) /* ~5 us at 168 MHz: <= 100 kHz clocks */
+    {
+    }
+}
+
+static void bus_recover(I2C_HandleTypeDef *h)
+{
+    (void)HAL_I2C_DeInit(h); /* MspDeInit: pins back to input, I2C1 clock off */
+    HAL_GPIO_WritePin(GPIOB, BUS_SCL | BUS_SDA, GPIO_PIN_SET);
+    GPIO_InitTypeDef g = {0};
+    g.Pin = BUS_SCL | BUS_SDA;
+    g.Mode = GPIO_MODE_OUTPUT_OD;
+    g.Pull = GPIO_PULLUP;
+    g.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOB, &g);
+    bus_delay();
+    unsigned clocks = 0U;
+    while (clocks < 9U && HAL_GPIO_ReadPin(GPIOB, BUS_SDA) == GPIO_PIN_RESET)
+    {
+        HAL_GPIO_WritePin(GPIOB, BUS_SCL, GPIO_PIN_RESET);
+        bus_delay();
+        HAL_GPIO_WritePin(GPIOB, BUS_SCL, GPIO_PIN_SET);
+        bus_delay();
+        ++clocks;
+    }
+    /* STOP: SDA low -> high while SCL is high */
+    HAL_GPIO_WritePin(GPIOB, BUS_SCL, GPIO_PIN_RESET);
+    bus_delay();
+    HAL_GPIO_WritePin(GPIOB, BUS_SDA, GPIO_PIN_RESET);
+    bus_delay();
+    HAL_GPIO_WritePin(GPIOB, BUS_SCL, GPIO_PIN_SET);
+    bus_delay();
+    HAL_GPIO_WritePin(GPIOB, BUS_SDA, GPIO_PIN_SET);
+    bus_delay();
+    int sda = HAL_GPIO_ReadPin(GPIOB, BUS_SDA) == GPIO_PIN_SET;
+    HAL_GPIO_DeInit(GPIOB, BUS_SCL | BUS_SDA);
+    HAL_StatusTypeDef rc = HAL_I2C_Init(h); /* MspInit: AF open drain again */
+    ++bus_recoveries;
+    /* sensors that failed meanwhile re-initialise at their next call, not 5 s later (the PC declares an I2C lock
+     * after 3 s without data) */
+    uint32_t now = HAL_GetTick();
+    retry[APP_SENSOR_ADXL] = now - 5000U;
+    retry[APP_SENSOR_INA] = now - 5000U;
+    retry[APP_SENSOR_BME] = now - 5000U;
+    AppLog("I2C", "bus recovery n=%lu clocks=%u sda=%d init=%d busy=%d", (unsigned long)bus_recoveries,
+           clocks, sda, (int)rc, (int)(__HAL_I2C_GET_FLAG(h, I2C_FLAG_BUSY) != RESET));
+}
+
+void AppBoardBusService(void)
+{
+    I2C_HandleTypeDef *h = fast_bus;
+    if (!h || h->State != HAL_I2C_STATE_READY)
+    {
+        bus_busy_count = 0U;
+        return;
+    }
+    if (__HAL_I2C_GET_FLAG(h, I2C_FLAG_BUSY) == RESET)
+    {
+        bus_busy_count = 0U;
+        return;
+    }
+    uint32_t now = HAL_GetTick();
+    if (++bus_busy_count < 3U || (bus_recoveries && (uint32_t)(now - bus_recover_ms) < 1000U))
+    {
+        return;
+    }
+    bus_busy_count = 0U;
+    bus_recover_ms = now;
+    bus_recover(h); /* fast_bus == slow_bus == I2C1 on PB6/PB9 (main.c) */
+}
+
 void AppBoardEncoderService(void)
 {
     uint32_t now = HAL_GetTick();

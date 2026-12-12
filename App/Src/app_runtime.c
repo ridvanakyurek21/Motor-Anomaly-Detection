@@ -265,6 +265,7 @@ static void acquisition_task(void *arg)
                 AppPanic();
             }
             AppBoardEncoderService();
+            AppBoardBusService();
             (void)xSemaphoreGive(bus_mutex);
         }
         bool enabled;

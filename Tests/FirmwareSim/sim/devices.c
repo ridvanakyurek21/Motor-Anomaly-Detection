@@ -53,7 +53,8 @@ typedef struct
 
 static bool feed_mode;
 static bool i2c_trace;
-static bool sda_low;
+static int sda_low; /* 0 free, 1 slave holds SDA mid-byte (released by 9 SCL clocks), 2 hard short */
+static int scl_pulses;
 
 /* ---------------------------------------------------------------------------------- motor state ---- */
 static int32_t m_duty;
@@ -834,7 +835,18 @@ void dev_i2c_read(uint8_t a7, uint8_t *data, uint16_t n)
 
 bool dev_i2c_sda_stuck(void)
 {
-    return sda_low;
+    return sda_low != 0;
+}
+
+void dev_i2c_scl_pulse(void)
+{
+    pthread_mutex_lock(&dm);
+    if (sda_low == 1 && ++scl_pulses >= 9)
+    {
+        sda_low = 0;
+        scl_pulses = 0;
+    }
+    pthread_mutex_unlock(&dm);
 }
 
 /* ------------------------------------------------------------------------------------------ tick --- */
@@ -939,7 +951,10 @@ bool dev_control(const char *line)
             ax.frozen = !strcmp(b, "frozen");
     }
     else if (sscanf(line, "sda %lf", &x) == 1)
-        sda_low = x != 0;
+    {
+        sda_low = (int)x;
+        scl_pulses = 0;
+    }
     else if (sscanf(line, "ntc %31s", a) == 1)
         ntc_mode = !strcmp(a, "open") ? 1 : !strcmp(a, "short") ? 2 : 0;
     else if (sscanf(line, "enc %31s", a) == 1)

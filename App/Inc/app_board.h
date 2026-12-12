@@ -22,6 +22,7 @@ uint32_t AppBoardBoot(void);
 int AppBoardMotor(void *, unsigned, int32_t);
 void AppBoardFastInit(void);
 void AppBoardEncoderService(void);
+void AppBoardBusService(void); /* I2C bus recovery; call under the bus mutex */
 bool AppBoardMotorReady(void);
 int AppBoardConfigure(const AppConfig *);
 void AppBoardDiagnostics(uint32_t, uint32_t *);

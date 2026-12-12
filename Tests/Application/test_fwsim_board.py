@@ -94,6 +94,13 @@ class FwSimBoard(unittest.TestCase):
         c.close()
         return out
 
+    def i2c_ok(self):
+        r = self.rates(2)
+        return r[1] > 80 and r[2] > 8 and self.worker.motor['state'] in ('ready', 'running')
+
+    def recoveries(self, since):
+        return [s.strip() for t, s in list(self.board.reports) if t >= since and 'bus recovery' in s]
+
     # ------------------------------------------------------------------------------------------------
     def test_1_boot_and_sensor_rates(self):
         """Clean boot: all sensors initialised by the real drivers, rates as on the bench."""
@@ -134,24 +141,40 @@ class FwSimBoard(unittest.TestCase):
         self.assertEqual(self.worker.motor['duty'], 60)
         self.assertGreater(self.rates(2)[2], 5)         # data still flowing
 
-    def test_3_i2c_lock_board_reset_recovers(self):
+    def test_3_i2c_lock_bus_recovery(self):
         """Transient I2C fault: a slave stretches SCL for 0.5 s.  The HAL times out without STOP and I2C1 stays BUSY
-        (permanent HAL_BUSY: the firmware has no bus recovery) although the slave has let go -> the server stops
-        the motor and resets the board (here the virtual NRST), monitoring comes back."""
+        although the slave has let go.  Since 12 Dec 2026 the firmware recovers the bus itself (BUSY for 3 ms ->
+        9 SCL clocks + STOP + re-init): no board reset, the motor keeps running, the sensors come back."""
         self.run_at(40)
         time.sleep(2)
-        b0 = self.board.boot
+        b0, t0, r0 = self.board.boot, time.time(), self.worker.resets
         self.board.i2c(False, 'silent')
         time.sleep(0.5)
         self.board.i2c(True)
-        self.assertTrue(wait(lambda: self.st()['motor_duty'] == 0, 10), self.st())
-        self.assertTrue(wait(lambda: self.board.boot != b0, 20), self.worker.message)
-        self.assertTrue(wait(lambda: self.worker.motor['state'] == 'ready', 40), self.worker.message)
-        self.run_at(60)                                 # motor usable again
+        self.assertTrue(wait(lambda: self.recoveries(t0), 5), 'no recovery logged')
+        time.sleep(2.5)                                 # rate window entirely after the recovery
+        self.assertTrue(wait(lambda: self.i2c_ok(), 15), self.rates(2))
+        self.assertEqual(self.board.boot, b0, self.worker.message)
+        self.assertEqual(self.worker.resets, r0, self.worker.message)
+        self.assertEqual(self.st()['motor_duty'], 40, self.worker.message)
+
+    def test_3c_slave_holds_sda(self):
+        """A slave reset mid-byte keeps SDA low (classic I2C lock-up): the recovery's SCL clocks release it."""
+        self.run_at(60)
+        time.sleep(2)
+        b0, t0, r0 = self.board.boot, time.time(), self.worker.resets
+        self.board.sim('sda 1')
+        self.assertTrue(wait(lambda: any('clocks=0' not in l for l in self.recoveries(t0)), 5),
+                        self.recoveries(t0))
+        time.sleep(2.5)
+        self.assertTrue(wait(lambda: self.i2c_ok(), 15), self.rates(2))
+        self.assertEqual(self.board.boot, b0, self.worker.message)
+        self.assertEqual(self.worker.resets, r0, self.worker.message)
+        self.assertEqual(self.st()['motor_duty'], 60, self.worker.message)
 
     def test_3b_persistent_lock_then_cable_fixed(self):
-        """Persistent lock (bad cable): 3 resets do not help; after the cable is fixed the server's 1/min reset
-        brings the board back without a server restart."""
+        """Persistent lock (bad cable / SDA shorted): the bus recovery cannot help, the server stops the motor and
+        resets the board (3 quick, then 1/min); after the cable is fixed the board comes back by itself."""
         from App.Server import device as D
         old = D.SLOW_RESET_S
         D.SLOW_RESET_S = 15.0                           # shortened for the test
@@ -159,11 +182,9 @@ class FwSimBoard(unittest.TestCase):
             self.board.i2c(False, 'silent')
             self.assertTrue(wait(lambda: self.worker.resets >= 3, 90), self.worker.message)
             self.assertTrue(wait(lambda: 'kontrol edin' in self.worker.message, 30), self.worker.message)
-            b1 = self.board.boot
             self.board.i2c(True)
-            # back only after a reset that follows the fix (I2C1 stays BUSY until then) and with fresh INA data
-            self.assertTrue(wait(lambda: self.board.boot != b1 and self.worker.motor['state'] == 'ready'
-                                 and self.rates(3)[2] > 5, 90), self.worker.message)
+            self.assertTrue(wait(lambda: self.worker.motor['state'] == 'ready' and self.rates(3)[2] > 5, 90),
+                            self.worker.message)
         finally:
             D.SLOW_RESET_S = old
         print('\nkalıcı kilit: toplam reset %d' % self.worker.resets, flush=True)

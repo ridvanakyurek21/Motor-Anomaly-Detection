@@ -320,10 +320,23 @@ static void gpio_mirror(GPIO_TypeDef *g)
         if (((moder >> (2 * p)) & 3U) == 1U)
             out |= 1U << p;
     AREG(g->IDR) = (AREG(g->IDR) & ~out) | (AREG(g->ODR) & out);
+    if (g == GPIOB)
+    {
+        /* I2C1 lines (open drain, pull-ups): SDA PB9 reads low while a slave holds it; SCL PB6 high when released */
+        uint32_t idr = AREG(g->IDR);
+        if (!(out & (1U << 9)))
+            idr |= 1U << 9;
+        if (!(out & (1U << 6)))
+            idr |= 1U << 6;
+        if (dev_i2c_sda_stuck())
+            idr &= ~(1U << 9);
+        AREG(g->IDR) = idr;
+    }
 }
 
 static void gpio_write(GPIO_TypeDef *g, uintptr_t a, uint32_t old, uint32_t v)
 {
+    uint32_t odr_before = AREG(g->ODR);
     if (a == (uintptr_t)&g->BSRR)
     {
         uint32_t odr = AREG(g->ODR);
@@ -334,6 +347,11 @@ static void gpio_write(GPIO_TypeDef *g, uintptr_t a, uint32_t old, uint32_t v)
     }
     else if (a == (uintptr_t)&g->IDR)
         AREG(g->IDR) = old;
+    else if (a == (uintptr_t)&g->ODR)
+        odr_before = old;
+    if (g == GPIOB && ((AREG(g->MODER) >> 12) & 3U) == 1U && !(odr_before & (1U << 6)) &&
+        (AREG(g->ODR) & (1U << 6)))
+        dev_i2c_scl_pulse(); /* rising SCL edge driven by software */
     gpio_mirror(g);
 }
 
@@ -839,6 +857,7 @@ static const uintptr_t trapped[] = {
     0x40000000UL, /* TIM2..TIM5 (TIM3 encoder) */
     0x40003000UL, /* IWDG */
     0x40004000UL, /* USART2 */
+    0x40005000UL, /* I2C1..I2C3 (BUSY flag, SWRST) */
     0x40010000UL, /* TIM1 */
     0x40020000UL, /* GPIOA..GPIOD */
     0x40021000UL, /* GPIOE..GPIOH */
@@ -891,6 +910,14 @@ static void word_access(uintptr_t a, bool write, uint32_t old, uint32_t v)
     if (a >= (uintptr_t)USART2 && a < (uintptr_t)USART2 + 0x400)
     {
         usart_access(a, write, old, v);
+        return;
+    }
+    if (a >= (uintptr_t)I2C1 && a < (uintptr_t)I2C1 + 0x400)
+    {
+        if (a == (uintptr_t)&I2C1->SR2 && write)
+            AREG(I2C1->SR2) = old; /* read-only */
+        if (a == (uintptr_t)&I2C1->CR1 && write && (v & I2C_CR1_SWRST))
+            sim_i2c_swrst();
         return;
     }
     if (!write)
@@ -967,6 +994,13 @@ static void on_segv(int sig, siginfo_t *si, void *ctx)
         *(volatile uint32_t *)mcu_alias(ts.addr) =
             (*(volatile uint32_t *)mcu_alias(bb_word(a)) & bb_mask(a)) ? 1U : 0U;
         ts.old[0] = *(volatile uint32_t *)mcu_alias(ts.addr);
+        mcu_unlock();
+    }
+    if (!ts.write && (a & ~3UL) == (uintptr_t)&I2C1->SR2)
+    {
+        mcu_lock();
+        AREG(I2C1->SR2) = (AREG(I2C1->SR2) & ~I2C_SR2_BUSY) | (sim_i2c_busy() ? I2C_SR2_BUSY : 0U);
+        ts.old[0] = AREG(I2C1->SR2);
         mcu_unlock();
     }
     if (!ts.write && a >= (uintptr_t)&RNG->DR && a < (uintptr_t)&RNG->DR + 4)

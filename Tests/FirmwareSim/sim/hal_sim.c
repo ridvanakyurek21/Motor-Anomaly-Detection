@@ -16,6 +16,16 @@
 
 static bool i2c_master_stuck; /* START without STOP left on the bus by an aborted transfer */
 
+bool sim_i2c_busy(void) /* called with the MCU lock held */
+{
+    return i2c_master_stuck || dev_i2c_sda_stuck();
+}
+
+void sim_i2c_swrst(void)
+{
+    i2c_master_stuck = false; /* the peripheral forgets the unfinished transfer (lines permitting) */
+}
+
 static void spin_until(uint64_t t)
 {
     while (sim_now_ns() < t)

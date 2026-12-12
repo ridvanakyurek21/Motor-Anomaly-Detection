@@ -24,6 +24,9 @@ int dev_i2c_address(uint8_t addr7, bool read);
 void dev_i2c_write(uint8_t addr7, const uint8_t *data, uint16_t n);
 void dev_i2c_read(uint8_t addr7, uint8_t *data, uint16_t n);
 bool dev_i2c_sda_stuck(void);
+void dev_i2c_scl_pulse(void); /* SCL driven as GPIO (bus recovery clocks) */
+bool sim_i2c_busy(void);       /* hal_sim: I2C1 SR2.BUSY */
+void sim_i2c_swrst(void);      /* hal_sim: I2C1 CR1.SWRST written */
 uint16_t dev_adc(unsigned channel);
 void dev_motor(int32_t duty_units, bool enabled, bool brake, uint64_t now_ns);
 double dev_encoder_delta(uint64_t now_ns);
