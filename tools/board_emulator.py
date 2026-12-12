@@ -637,7 +637,11 @@ class TwinBoard(Board):
 
 
 def _serve(conn, scenario, engine='twin'):
-    b = (TwinBoard if engine == 'twin' else Board)(scenario).start()
+    if engine == 'fwsim':                                 # the real firmware on the simulated STM32 (tools/fwsim.py)
+        from tools.fwsim import FwSimBoard
+        b = FwSimBoard(scenario, log=str(ROOT / 'App/Data/fwsim/server-board.log'))
+    else:
+        b = (TwinBoard if engine == 'twin' else Board)(scenario).start()
     conn.send(b.port)
     while True:
         try:
@@ -649,8 +653,9 @@ def _serve(conn, scenario, engine='twin'):
             conn.send(None)
             break
         try:
-            if name in ('boot', 'commands', 'scenario', 'stalls', 'rx_log'):
-                conn.send(('ok', list(getattr(b, name)) if name in ('commands', 'stalls', 'rx_log') else getattr(b, name)))
+            if name in ('boot', 'commands', 'scenario', 'stalls', 'rx_log', 'reports'):
+                conn.send(('ok', list(getattr(b, name)) if name in ('commands', 'stalls', 'rx_log', 'reports')
+                           else getattr(b, name)))
             else:
                 conn.send(('ok', getattr(b, name)(*args)))
         except Exception as exc:
@@ -707,6 +712,19 @@ class RemoteBoard:
 
     def reboot(self):
         return self._call('reboot')
+
+    def sim(self, line):
+        return self._call('sim', line)
+
+    def inject_rx(self, flags=1, byte=0x55, n=1):
+        return self._call('inject_rx', flags, byte, n)
+
+    def framing_errors(self, on):
+        return self._call('framing_errors', on)
+
+    @property
+    def reports(self):
+        return self._call('reports')
 
     @property
     def boot(self):

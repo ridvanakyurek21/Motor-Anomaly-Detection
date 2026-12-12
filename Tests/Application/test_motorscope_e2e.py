@@ -3,6 +3,7 @@ running the real firmware state machine (App/Src/app_core.c) with recorded senso
 
 No real board or motor is used.  Takes ~4 min (calibration is 3 x 30 s like on the bench).
   PYTHONPATH=.:Tests/Application Backend/.venv/bin/python -m unittest Tests/Application/test_motorscope_e2e.py
+  E2E_ENGINE=fwsim ...   # the same tests against the REAL firmware on the simulated STM32F407 (tools/fwsim.py)
 """
 import os
 import sys
@@ -19,6 +20,7 @@ from App.Server.app import create_app
 from tools.board_emulator import RemoteBoard
 
 DISARMED, ARMED, RUNNING, FAULTED = 0, 1, 2, 3
+ENGINE = os.environ.get('E2E_ENGINE', 'twin')
 HB_FAIL = []
 HB_SENT = []                                             # wall times the PC queued a heartbeat (diagnosis)
 
@@ -86,7 +88,7 @@ class EndToEnd(unittest.TestCase):
     def setUpClass(cls):
         sys.setswitchinterval(0.001)                       # as in App/Server/__main__.py
         cls.tmp = tempfile.mkdtemp()
-        cls.board = RemoteBoard('healthy-10')
+        cls.board = RemoteBoard('healthy-10', engine=ENGINE)
         cls.live = core.Live()
         cls.control = core.Control(os.path.join(cls.tmp, 'pin.json'), pin='2468')
         cls.worker = device.RealWorker(cls.live, cls.control, port=cls.board.port,
@@ -279,7 +281,10 @@ class NoisyLink(unittest.TestCase):
         cal = os.path.join(cls.tmp, 'cal.json')
         with open(cal, 'w') as f:
             json.dump(dict(saved='test', state=E.commission('healthy-10')['state']), f, default=float)
-        cls.board = RemoteBoard('healthy-10')
+        cls.board = RemoteBoard('healthy-10', engine=ENGINE)
+        if ENGINE == 'fwsim':
+            # data-bit flips only, as the twin; framing errors on the real firmware: test_fwsim_board.test_2
+            cls.board.framing_errors(False)
         cls.live = core.Live()
         cls.control = core.Control(os.path.join(cls.tmp, 'pin.json'), pin='2468')
         cls.token = cls.control.login('2468')[0]
@@ -347,6 +352,7 @@ class NoisyLink(unittest.TestCase):
         self.assertEqual(seen.count('anomaly'), 0)
         self.worker.submit('stop')
 
+    @unittest.skipIf(ENGINE == 'fwsim', 'fwsim: no BTS7960 fault input on the real board (test_fwsim_board.test_6)')
     def test_3_driver_fault_stops_and_restart_works(self):
         b = self.board
         time.sleep(1.2)

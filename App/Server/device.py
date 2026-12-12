@@ -341,13 +341,20 @@ class BoardRebooted(Exception):
     pass
 
 
+SLOW_RESET_S = 60.0                                      # after 3 failed resets: one more every minute
+RESET_BUDGET_S = 120.0                                   # a session this long resets the I2C-lock reset budget
+
+
 class RealWorker(Worker):
     """Single UART owner: acquisition, v3.1 monitor, calibration and motor commands (fazd_v3_live pattern)."""
 
     def __init__(self, live, control, port='/dev/ttyUSB0', db=None, use_calibration=True, cal_s=CAL_S,
-                 client_factory=None, calibration_file=None, rules=None):
+                 client_factory=None, calibration_file=None, rules=None, board_reset=None):
         super().__init__(live, control)
         self.port = port
+        # how an I2C lock is cleared: the real board via ST-Link; an emulated board passes its own reset so
+        # that a real board left on the ST-Link is never reset by an emulator session
+        self.board_reset = board_reset
         self.db = Path(db or DATA / 'live.sqlite')
         self.use_calibration = use_calibration
         self.cal_s = cal_s
@@ -419,6 +426,7 @@ class RealWorker(Worker):
                     hb_stop = self._start_heartbeat(client)
                     try:
                         with self.lock:
+                            self.session_started = time.monotonic()
                             self.session(client)
                     finally:
                         hb_stop.set()
@@ -447,12 +455,19 @@ class RealWorker(Worker):
                 what = ('I2C hattı kilitlendi (%s)' % exc if isinstance(exc, I2CLock) else
                         'durdurma onaylanmadı: bağlantı kesildi, kart heartbeat yokluğunda motoru durdurur'
                         if isinstance(exc, StopFailed) else 'kart cevap vermiyor: %s' % exc)
-                if isinstance(exc, I2CLock) and self.resets < 3:
+                if time.monotonic() - getattr(self, 'session_started', 0.0) > RESET_BUDGET_S:
+                    self.resets = 0                  # the last reset helped: a new lock hours later gets 3 again
+                # the firmware has no I2C bus recovery: a stuck I2C1 (BUSY after a timeout) is cleared only by an
+                # MCU reset.  3 quick resets, then one every SLOW_RESET_S (the cable may have been fixed since)
+                slow = time.monotonic() - getattr(self, 'last_reset', 0.0) > SLOW_RESET_S
+                if isinstance(exc, I2CLock) and (self.resets < 3 or slow):
                     from App.AI.tools.fazd_v3_live import stlink_reset
                     self.resets += 1
-                    self.message = '%s - motor durduruldu, kart resetleniyor (%d/3)' % (what, self.resets)
+                    self.last_reset = time.monotonic()
+                    self.message = '%s - motor durduruldu, kart resetleniyor (%d%s)' % (
+                        what, self.resets, '/3' if self.resets <= 3 else ', 60 s arayla')
                     self.publish(True)
-                    stlink_reset()
+                    (self.board_reset or stlink_reset)()
                 else:
                     self.message = '%s - USB kablosunu ve sensör kablolarını kontrol edin; 5 s sonra tekrar' % what
                     self.publish(True)

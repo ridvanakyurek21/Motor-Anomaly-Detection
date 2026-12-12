@@ -29,6 +29,9 @@ def main():
     p.add_argument('--emulator', metavar='OTURUM',
                    help='kart yerine kart emülatörü (gerçek firmware çekirdeği + kayıtlı sensör verisi), ör. healthy-10; '
                         'veriler App/Data/server-emulator/ altına yazılır')
+    p.add_argument('--engine', choices=('twin', 'fwsim'), default='twin',
+                   help='--emulator motoru: twin = firmware ikizi; fwsim = GERÇEK firmware sanal STM32F407 üzerinde '
+                        '(Tests/FirmwareSim, tools/fwsim.py)')
     a = p.parse_args()
     sys.setswitchinterval(0.001)                         # UART heartbeat thread gets the GIL quickly under load
     board = None
@@ -36,7 +39,7 @@ def main():
         from tools.board_emulator import RemoteBoard
         device.DATA = device.DATA.parent / 'server-emulator'     # never touch the real board's calibration/PIN
         device.CALIBRATION = device.DATA / 'calibration.json'
-        board = RemoteBoard(a.emulator)
+        board = RemoteBoard(a.emulator, engine=a.engine)
         a.port_uart = board.port
         control_file = device.DATA / 'control.txt'
         print('KART EMÜLATÖRÜ: %s, senaryo %s; arıza denemesi: echo "scenario overload-01" >> %s '
@@ -57,7 +60,7 @@ def main():
             if f.exists():
                 f.unlink()
         worker = device.RealWorker(live, control, port=a.port_uart, use_calibration=not a.fresh_calibration,
-                                   cal_s=a.cal_s)
+                                   cal_s=a.cal_s, board_reset=board.reboot if board is not None else None)
     worker.start()
     if board is not None:
         import threading
@@ -83,6 +86,10 @@ def main():
                             board.fault(int(w[1], 0))
                         elif w == ['reboot']:
                             board.reboot()
+                        elif w[:1] == ['sim'] and len(w) >= 2 and a.engine == 'fwsim':
+                            board.sim(' '.join(w[1:]))
+                        else:
+                            raise ValueError('bilinmeyen komut')
                         print('emülatör: %s' % line, flush=True)
                     except Exception as exc:
                         print('emülatör komutu hatası (%s): %s' % (line, exc), flush=True)
