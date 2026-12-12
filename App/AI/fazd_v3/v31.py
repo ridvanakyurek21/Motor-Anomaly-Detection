@@ -14,6 +14,7 @@ The original labels are kept in dec['v3_labels']; every fix can be switched off.
 """
 import math
 import statistics
+from bisect import bisect_left, bisect_right
 
 from App.AI.fazd_v3 import hybrid as H
 
@@ -23,6 +24,10 @@ GATE_SPAN_US = 12_000_000
 GATE_K = 6.0
 GATE_REL = 0.10
 GATE_MIN = 30
+
+
+def _t(x):
+    return x[0]
 LEVEL_TEXT = 'akım kalibrasyonun ×%.2f katında ve kalıcı (3 s medyan): olası aşırı yük / sürtünme; doğrulanıyor'
 GATE_TEXT = ('son 12 s içinde ani akım sıçraması var: tur başına akım dalgası (1×) darbe kaynaklı olabilir, '
              'dengesizlik doğrulanıyor')
@@ -46,7 +51,8 @@ class CurrentLevel:
             self.reset()
         self.phase, self.last = key, t
         valid = (key is not None and t - key[1] >= c['settle_us'] and cur is not None and math.isfinite(cur)
-                 and cur > 0 and centre_log is not None and not quality and not (set(labels) & BLOCKING))
+                 and cur > 0 and centre_log is not None and math.isfinite(centre_log) and abs(centre_log) < 50
+                 and not quality and not (set(labels) & BLOCKING))
         if not valid:
             self.ratios, self.count, self.low, self.active = [], 0, 0, False
             return dict(active=False, ratio=None, median_ratio=None)
@@ -66,9 +72,12 @@ class CurrentLevel:
         return dict(active=self.active, ratio=ratio, median_ratio=med)
 
 
-def current_transient(ina, now, span_us=GATE_SPAN_US, k=GATE_K, rel=GATE_REL, min_n=GATE_MIN):
-    """True if a raw current sample of the last span is an outlier of the span median."""
-    seg = [c for t, c in ina if now - span_us <= t <= now]
+def current_transient(ina, now, span_us=GATE_SPAN_US, k=GATE_K, rel=GATE_REL, min_n=GATE_MIN, since_us=None):
+    """True if a raw current sample of the last span is an outlier of the span median.
+    ina is the pipeline's time-sorted [(t_us, A)] list (whole session): only the last span is read (bisect)."""
+    start = now - span_us if since_us is None else max(now - span_us, since_us)     # never look into the previous phase
+    lo, hi = bisect_left(ina, start, key=_t), bisect_right(ina, now, key=_t)
+    seg = [c for _, c in ina[lo:hi]]
     if len(seg) < min_n:
         return False
     med = statistics.median(seg)
@@ -94,6 +103,14 @@ class Monitor31(H.Monitor):
             for label in ('overload', 'imbalance', 'loose_mount', 'vibration', 'encoder'):
                 self.counts.pop(label, None)
 
+    def load_state(self, st):
+        super().load_state(st)
+        self.level.reset()                     # a new reference: old ratios are meaningless
+
+    def finish_commissioning(self):
+        self.level.reset()
+        return super().finish_commissioning()
+
     def push(self, s):
         if not self.phase_fix:
             return super().push(s)
@@ -117,6 +134,7 @@ class Monitor31(H.Monitor):
         return recs
 
     def tick(self):
+        """Note: level_hint opens at the earliest on the 11th high tick (6-tick median window + 6 ticks), ~5 s."""
         d = super().tick()
         if d is None:
             return d
@@ -124,13 +142,14 @@ class Monitor31(H.Monitor):
         d['v3_labels'] = list(d['labels'])
         d['hints'] = {}
         pipe = self.pipe
-        if self.impulse_gate and 'imbalance' in d['labels'] and current_transient(pipe.ina, d['t_us']):
+        ph = pipe.current_phase()
+        if self.impulse_gate and 'imbalance' in d['labels'] and current_transient(
+                pipe.ina, d['t_us'], since_us=ph[1] if ph else None):
             d['labels'].remove('imbalance')
-            d['reasons'].pop('imbalance', None)
+            d['gated_reason'] = d['reasons'].pop('imbalance', None)      # kept for audit
             d['suspect'] = sorted(set(d['suspect']) | {'imbalance'})
             d['hints']['imbalance'] = GATE_TEXT
         if self.level_hint:
-            ph = pipe.current_phase()
             cur = None
             if ph is not None and d['t_us'] - ph[1] >= H.SETTLE_US:
                 cur = H.fast_features(pipe).get('cur_med')
@@ -147,3 +166,15 @@ class Monitor31(H.Monitor):
         else:
             d['status'] = 'normal'
         return d
+
+
+ENGINES = ('v31', 'v3')
+
+
+def make_monitor(engine, rules, vs_model, prior=None, **kw):
+    """Single factory for live, replay and re-run: 'v31' (default) or 'v3' (classic hybrid.Monitor)."""
+    if engine == 'v31':
+        return Monitor31(rules, vs_model, prior, **kw)
+    if engine == 'v3':
+        return H.Monitor(rules, vs_model, prior, **kw)
+    raise ValueError('bilinmeyen motor: %r (v31 | v3)' % engine)

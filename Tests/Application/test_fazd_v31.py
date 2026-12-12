@@ -54,7 +54,29 @@ class TestCurrentLevel(unittest.TestCase):
         self.assertFalse(e['active'])
 
 
+class TestRobustness(unittest.TestCase):
+    def test_bad_reference_is_invalid(self):
+        c = v31.CurrentLevel()
+        for ref in (float('nan'), float('inf'), -1e6):
+            e = c.step(6_000_000, (60, 0), 0.1, ref, [], [])
+            self.assertIsNone(e['ratio'])
+
+    def test_clock_back_resets(self):
+        c = v31.CurrentLevel()
+        for k in range(12):
+            e = c.step(6_000_000 + k * 500_000, (60, 0), 0.1, math.log(0.08), [], [])
+        self.assertTrue(e['active'])
+        e = c.step(5_000_000 + 1_000_000, (60, 0), 0.1, math.log(0.08), [], [])
+        self.assertFalse(e['active'])
+
+
 class TestTransient(unittest.TestCase):
+    def test_previous_phase_is_ignored(self):
+        base = [(k * 100_000, 0.08 + (0.0005 if k % 2 else -0.0005)) for k in range(150)]
+        spike = base[:20] + [(t, 0.12) for t, _ in base[20:25]] + base[25:]
+        self.assertTrue(v31.current_transient(spike, 12_000_000))
+        self.assertFalse(v31.current_transient(spike, 12_000_000, since_us=3_000_000))
+
     def test_gate(self):
         base = [(k * 100_000, 0.08 + (0.0005 if k % 2 else -0.0005)) for k in range(150)]
         self.assertFalse(v31.current_transient(base, 14_900_000))
@@ -79,6 +101,13 @@ class TestRealReplay(unittest.TestCase):
         c, _, _, rules, _ = self.ctx
         E = self.E
         return cls(rules, E.D.E.ctx()['vs'], prior=E.D.S.read(E.D.E.PRIOR), state=copy.deepcopy(c['state']), **k)
+
+    def test_load_state_resets_level(self):
+        mon = self.make(v31.Monitor31)
+        mon.level.active, mon.level.ratios = True, [1.5] * 6
+        mon.load_state(copy.deepcopy(self.ctx[0]['state']))
+        self.assertFalse(mon.level.active)
+        self.assertEqual(mon.level.ratios, [])
 
     def test_off_equals_v3_live(self):
         s = self.ctx[1]
