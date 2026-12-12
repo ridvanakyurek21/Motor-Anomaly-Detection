@@ -570,6 +570,32 @@ static void adapter_tests(void)
     CHECK(UL_Service(&link, 1) == UL_OK && link.tx_count == 0);
     UL_STM32_Error(&port, &other);
     CHECK(UL_GetFault(&link) == UL_OK);
+    /* RX line noise (framing/noise/parity/overrun): reception re-armed, the link stays up */
+    static const uint32_t line_errors[] = {HAL_UART_ERROR_FE, HAL_UART_ERROR_NE, HAL_UART_ERROR_PE,
+                                           HAL_UART_ERROR_ORE, HAL_UART_ERROR_FE | HAL_UART_ERROR_NE};
+    for (unsigned k = 0; k < sizeof(line_errors) / sizeof(line_errors[0]); ++k)
+    {
+        u.ErrorCode = line_errors[k];
+        UL_STM32_Error(&port, &u);
+        CHECK(UL_GetFault(&link) == UL_OK && port.accepting && port.rx_position == 0);
+    }
+    u.ErrorCode = HAL_UART_ERROR_FE; /* HAL still busy with the abort: cannot re-arm -> link error */
+    u.RxState = HAL_UART_STATE_BUSY_RX;
+    UL_STM32_Error(&port, &u);
+    CHECK(UL_GetFault(&link) == UL_IO);
+    u.RxState = HAL_UART_STATE_READY;
+    CHECK(UL_STM32_Restart(&port) == UL_OK && UL_GetFault(&link) == UL_OK);
+    u.ErrorCode = HAL_UART_ERROR_FE; /* re-arm refused by the HAL -> link error */
+    rx_result = HAL_ERROR;
+    UL_STM32_Error(&port, &u);
+    CHECK(UL_GetFault(&link) == UL_IO && !port.accepting);
+    rx_result = HAL_OK;
+    CHECK(UL_STM32_Restart(&port) == UL_OK);
+    u.ErrorCode = HAL_UART_ERROR_DMA | HAL_UART_ERROR_FE; /* DMA error is never "noise" */
+    UL_STM32_Error(&port, &u);
+    CHECK(UL_GetFault(&link) == UL_IO);
+    u.ErrorCode = 0;
+    CHECK(UL_STM32_Restart(&port) == UL_OK);
     UL_STM32_Error(&port, &u);
     CHECK(UL_GetFault(&link) == UL_IO);
     abort_result = HAL_TIMEOUT;

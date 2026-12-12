@@ -113,23 +113,26 @@ class FwSimBoard(unittest.TestCase):
         self.assertLess(s['spool'], 20)
         self.assertEqual(s['retransmits'], 0)
 
-    def test_2_single_framing_error_on_rx(self):
-        """FINDING: one UART framing error on the board's RX line (one EMI spike on PA3) while the motor runs.
-        HAL in DMA mode treats FE as blocking -> HAL_UART_ErrorCallback -> UL_ErrorISR(UL_IO) -> the
-        communication task sees PC_Link_Service() < 0 -> APP_FAULT_LINK (motor stopped) and recovers the link."""
+    def test_2_framing_errors_on_rx(self):
+        """UART line errors on the board's RX pin (EMI spikes on PA3) while the motor runs: the link re-arms the RX
+        DMA (Components/UART_Link/uart_link_stm32.c UL_STM32_Error), the damaged frame is rejected by its CRC and
+        resent; the motor keeps running.  (Before the 12 Dec 2026 fix: APP_FAULT_LINK, motor stopped.)"""
         self.run_at(60)
         time.sleep(2)
         b0 = self.board.boot
-        self.board.inject_rx(1, 0x55, 1)
-        faulted = wait(lambda: self.st()['state'] == FAULTED, 3)
+        for flags in (1, 2, 1, 4, 1):                   # FE, NE, FE, break, FE
+            self.board.inject_rx(flags, 0x55, 1)
+            time.sleep(0.7)
+        self.board.inject_rx(1, 0x55, 20)               # a burst
+        faulted = wait(lambda: self.st()['state'] != RUNNING, 3)
         s = self.st()
-        print('\ntek FE: kart durumu %s, arıza 0x%x, sunucu: %s' % (s['state'], s['faults'], self.worker.message),
-              flush=True)
-        self.assertEqual(self.board.boot, b0)          # no reset, the link recovers
-        self.assertTrue(wait(lambda: self.worker.motor['state'] in ('ready', 'running'), 15), self.worker.message)
-        type(self).fe_faults = faulted
-        # the motor can be started again
-        self.run_at(40)
+        print('\nFE/NE/break: kart durumu %s, arıza 0x%x, sunucu: %s' % (s['state'], s['faults'],
+                                                                        self.worker.message), flush=True)
+        self.assertFalse(faulted, s)
+        self.assertEqual(s['faults'], 0)
+        self.assertEqual(self.board.boot, b0)
+        self.assertEqual(self.worker.motor['duty'], 60)
+        self.assertGreater(self.rates(2)[2], 5)         # data still flowing
 
     def test_3_i2c_lock_board_reset_recovers(self):
         """Transient I2C fault: a slave stretches SCL for 0.5 s.  The HAL times out without STOP and I2C1 stays BUSY

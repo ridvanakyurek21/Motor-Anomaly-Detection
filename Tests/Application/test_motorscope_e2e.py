@@ -282,9 +282,6 @@ class NoisyLink(unittest.TestCase):
         with open(cal, 'w') as f:
             json.dump(dict(saved='test', state=E.commission('healthy-10')['state']), f, default=float)
         cls.board = RemoteBoard('healthy-10', engine=ENGINE)
-        if ENGINE == 'fwsim':
-            # data-bit flips only, as the twin; framing errors on the real firmware: test_fwsim_board.test_2
-            cls.board.framing_errors(False)
         cls.live = core.Live()
         cls.control = core.Control(os.path.join(cls.tmp, 'pin.json'), pin='2468')
         cls.token = cls.control.login('2468')[0]

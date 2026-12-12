@@ -38,6 +38,7 @@ typedef struct
     UART_InitTypeDef Init;
     DMA_HandleTypeDef *hdmarx, *hdmatx;
     uint32_t gState, RxState;
+    uint32_t ErrorCode;
 } UART_HandleTypeDef;
 
 #define UART_WORDLENGTH_8B 8U
@@ -54,6 +55,12 @@ typedef struct
 #define DMA_MDATAALIGN_BYTE 0U
 #define DMA_FIFOMODE_DISABLE 0U
 #define HAL_UART_STATE_READY 0U
+#define HAL_UART_STATE_BUSY_RX 0x22U
+#define HAL_UART_ERROR_PE 0x01U /* values of the ST HAL F4 */
+#define HAL_UART_ERROR_NE 0x02U
+#define HAL_UART_ERROR_FE 0x04U
+#define HAL_UART_ERROR_ORE 0x08U
+#define HAL_UART_ERROR_DMA 0x10U
 #define DMA_SxCR_EN 1U
 #define __HAL_DMA_GET_COUNTER(d) ((d)->Instance->NDTR)
 uint32_t __get_PRIMASK(void);

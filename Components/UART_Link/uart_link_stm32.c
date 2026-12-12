@@ -203,8 +203,18 @@ void UL_STM32_TxComplete(UL_STM32 *p, UART_HandleTypeDef *u)
 
 void UL_STM32_Error(UL_STM32 *p, UART_HandleTypeDef *u)
 {
-    if (p && p->attached && p->accepting && u == p->uart)
+    if (!p || !p->attached || !p->accepting || u != p->uart)
     {
-        UL_ErrorISR(p->link, UL_IO);
+        return;
     }
+    /* Line noise on RX (framing/noise/parity/overrun): HAL has aborted the RX DMA, the damaged byte is
+     * already in the buffer and the frame CRC rejects it.  Re-arm reception instead of failing the link. */
+    uint32_t e = u->ErrorCode;
+    if (!(e & HAL_UART_ERROR_DMA) &&
+        (e & (HAL_UART_ERROR_FE | HAL_UART_ERROR_NE | HAL_UART_ERROR_PE | HAL_UART_ERROR_ORE)) &&
+        u->RxState == HAL_UART_STATE_READY && receive_start(p) == UL_OK)
+    {
+        return;
+    }
+    UL_ErrorISR(p->link, UL_IO);
 }
