@@ -204,7 +204,7 @@ class _ControlScreenState extends State<ControlScreen> {
                       ),
                     ),
                     OutlinedButton.icon(
-                      onPressed: ms.connected && !sending ? () => run(() => ms.command('stop')) : null,
+                      onPressed: () => run(() => ms.command('stop')), // never blocked: not by a pending command, not offline
                       icon: const Icon(Icons.stop),
                       label: const Text('Durdur'),
                       style: OutlinedButton.styleFrom(
