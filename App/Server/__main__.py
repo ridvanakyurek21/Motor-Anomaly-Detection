@@ -40,7 +40,7 @@ def main():
         a.port_uart = board.port
         control_file = device.DATA / 'control.txt'
         print('KART EMÜLATÖRÜ: %s, senaryo %s; arıza denemesi: echo "scenario overload-01" >> %s '
-              '(ayrıca "i2c off", "i2c on", "reboot")' % (board.port, a.emulator, control_file), flush=True)
+              '(ayrıca "i2c off", "i2c silent", "i2c on", "noise 1e-4 [kayıp]", "fault 4", "reboot")' % (board.port, a.emulator, control_file), flush=True)
     device.DATA.mkdir(parents=True, exist_ok=True)
     pin_file = (device.DATA.parent / 'server' if a.emulator else device.DATA) / 'pin.json'
     pin_file.parent.mkdir(parents=True, exist_ok=True)
@@ -75,6 +75,12 @@ def main():
                             board.set_scenario(w[1])
                         elif w in (['i2c', 'off'], ['i2c', 'on']):
                             board.i2c(w[1] == 'on')
+                        elif w == ['i2c', 'silent']:
+                            board.i2c(False, 'silent')
+                        elif w[:1] == ['noise'] and len(w) in (2, 3):
+                            board.noise(float(w[1]), float(w[2]) if len(w) == 3 else 0.0)
+                        elif w[:1] == ['fault'] and len(w) == 2:
+                            board.fault(int(w[1], 0))
                         elif w == ['reboot']:
                             board.reboot()
                         print('emülatör: %s' % line, flush=True)

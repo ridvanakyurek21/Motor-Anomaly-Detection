@@ -597,11 +597,15 @@ class RealWorker(Worker):
             dec = mon.tick()
             if dec is not None and not self.cal:
                 dec['vib_now'] = vib_ratio(mon, dec['duty'])
+                if t - getattr(self, 'phase_t', 0) < 15_000_000 and dec.get('quality'):
+                    # the first 10 s window of a new speed phase does not exist yet: not a data-stream problem
+                    dec['quality'] = [q for q in dec['quality'] if q[0] != 'windows']
                 self.dec, self.dec_wall = dec, time.monotonic()
 
     def _begin(self, mon, duty, monitoring):
         """New phase at the board's newest sample time (not the monitor's last one, which is stale after a stop)."""
-        mon.begin_phase(duty, max(self.latest_t, mon.pipe.latest_us or 0), monitoring)
+        self.phase_t = max(self.latest_t, mon.pipe.latest_us or 0)
+        mon.begin_phase(duty, self.phase_t, monitoring)
         mon.next_tick = None
 
     def _commands(self, client):

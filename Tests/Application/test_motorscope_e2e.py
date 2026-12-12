@@ -266,5 +266,122 @@ class EndToEnd(unittest.TestCase):
                                                               reverse=True)[:5], flush=True)
 
 
+
+class NoisyLink(unittest.TestCase):
+    """Firmware twin + 115200 baud wire with line noise / lost frames (19 Nov bench: UART retransmission storm)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        from App.AI.tools import fazd_v3_hybrid_eval as E
+        sys.setswitchinterval(0.001)
+        cls.tmp = tempfile.mkdtemp()
+        cal = os.path.join(cls.tmp, 'cal.json')
+        with open(cal, 'w') as f:
+            json.dump(dict(saved='test', state=E.commission('healthy-10')['state']), f, default=float)
+        cls.board = RemoteBoard('healthy-10')
+        cls.live = core.Live()
+        cls.control = core.Control(os.path.join(cls.tmp, 'pin.json'), pin='2468')
+        cls.token = cls.control.login('2468')[0]
+        cls.worker = device.RealWorker(cls.live, cls.control, port=cls.board.port,
+                                       db=os.path.join(cls.tmp, 'live.sqlite'), calibration_file=cal)
+        cls.worker.start()
+        cls.alive = True
+
+        def keep():                                     # the controlling app polls
+            while cls.alive:
+                cls.control.check(cls.token)
+                time.sleep(0.5)
+        threading.Thread(target=keep, daemon=True).start()
+        assert wait(lambda: cls.worker.motor['state'] == 'ready', 40)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.alive = False
+        cls.worker.submit('estop')
+        time.sleep(0.5)
+        cls.worker.shutdown()
+        cls.worker.join(5)
+        cls.board.close()
+
+    def run_for(self, seconds):
+        seen, faulted = [], 0
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            time.sleep(0.5)
+            seen.append(self.live.snapshot(10 ** 9)['current']['status'])
+            faulted += self.board.state()['state'] == 3
+        return seen, faulted
+
+    def test_1_lost_frames_recover(self):
+        b = self.board
+        self.assertTrue(self.worker.submit('speed', 60, owner=self.token)[0])
+        self.assertTrue(wait(lambda: b.state()['state'] == 2, 5))
+        time.sleep(3)
+        s0 = b.state()
+        b.drop_frames(3)                                 # three whole board -> PC frames lost
+        time.sleep(6)
+        s1 = b.state()
+        print('\n3 kayıp çerçeve: +%d yeniden gönderim, spool %d' % (s1['retransmits'] - s0['retransmits'],
+                                                                   s1['spool']), flush=True)
+        self.assertLess(s1['retransmits'] - s0['retransmits'], 30)   # old PC link: ~28/s forever
+        self.assertLess(s1['spool'], 20)
+        self.assertEqual(s1['state'], 2)
+
+    def test_2_noisy_line_keeps_motor_and_monitoring(self):
+        b = self.board
+        self.worker.submit('speed', 60, owner=self.token)
+        self.assertTrue(wait(lambda: b.state()['state'] == 2, 5))
+        time.sleep(15)                                   # past the start of the phase
+        s0 = b.state()
+        b.noise(1e-4)                                    # one flipped bit per ~10 kB (both directions)
+        seen, faulted = self.run_for(40)
+        b.noise(0)
+        s1 = b.state()
+        print('BER 1e-4, 40 s: +%d yeniden gönderim, +%d bozuk çerçeve, +%d ADXL kaybı, durumlar %s' % (
+            s1['retransmits'] - s0['retransmits'], s1['invalid_frames'] - s0['invalid_frames'],
+            s1['fast_pauses'] - s0['fast_pauses'], {k: seen.count(k) for k in set(seen)}), flush=True)
+        self.assertEqual(faulted, 0)
+        self.assertEqual(s1['state'], 2)
+        self.assertGreaterEqual(seen.count('normal'), 0.8 * len(seen))
+        self.assertEqual(seen.count('anomaly'), 0)
+        self.worker.submit('stop')
+
+    def test_3_driver_fault_stops_and_restart_works(self):
+        b = self.board
+        time.sleep(1.2)
+        self.worker.submit('speed', 40, owner=self.token)
+        self.assertTrue(wait(lambda: b.state()['state'] == 2, 5))
+        b.fault(4)                                       # APP_FAULT_DRIVER (BTS7960 fault input)
+        self.assertTrue(wait(lambda: 'FAULT' in self.worker.message, 5), self.worker.message)
+        self.assertEqual(self.worker.motor['duty'], 0)
+        self.assertNotEqual(b.state()['state'], 2)
+        self.assertTrue(self.worker.submit('speed', 40, owner=self.token)[0])      # CLEAR + ARM + DUTY
+        self.assertTrue(wait(lambda: b.state()['state'] == 2 and b.state()['duty'] == 40, 5), b.state())
+        self.worker.submit('stop')
+        self.assertTrue(wait(lambda: b.state()['state'] == 0, 5))
+
+    def test_4_server_crash_leaves_acquisition_on_new_server_connects(self):
+        from App.PC import DeviceClient
+        b = self.board
+        self.worker.shutdown()
+        self.worker.join(10)
+        c = DeviceClient(b.port, os.path.join(self.tmp, 'crash.sqlite'), 'x', 'motor', 'bench:v2',
+                         discovery_timeout=10)
+        c.request('start')                               # acquisition on ...
+        c.poll(0.5)
+        c.port.close()                                   # ... and the process dies (no STOP_ACQ)
+        c.closed = True
+        self.assertTrue(b.state()['acquiring'])
+        w = type(self).worker = device.RealWorker(self.live, self.control, port=b.port,
+                                                  db=os.path.join(self.tmp, 'live2.sqlite'),
+                                                  calibration_file=os.path.join(self.tmp, 'cal.json'))
+        w.start()
+        self.assertTrue(wait(lambda: w.motor['state'] == 'ready', 40), w.message)
+        self.assertTrue(w.submit('speed', 60, owner=self.token)[0])
+        self.assertTrue(wait(lambda: b.state()['state'] == 2, 5))
+        w.submit('stop')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -101,6 +101,11 @@ class Endpoint:
         self.next_tx = self.next_rx = 1
         self.highest_sent = 0
         self.tx, self.rx = deque(), deque()
+        # Out-of-order DATA within the window, kept until the gap is filled.  The firmware sender retransmits
+        # only frames whose own timer expired, so after one lost frame every new frame overtakes the pending
+        # retransmissions; a receiver that drops out-of-order frames then needs a retransmission for EVERY
+        # frame, forever (bench 19 Nov: ~28 retransmits/s, ADXL ~57 Hz).  Buffering breaks that loop.
+        self.ooo = {}
         self.encoded = bytearray()
         self.discard = self.ack_pending = False
         self.invalid_frames = self.retransmits = self.duplicates = self.rx_backpressure = 0
@@ -120,7 +125,12 @@ class Endpoint:
         return sequence
 
     def receive(self):
-        return self.rx.popleft() if self.rx else None
+        item = self.rx.popleft() if self.rx else None
+        while self.next_rx in self.ooo and len(self.rx) < WINDOW:    # buffered frames freed by the drain
+            self.rx.append((self.next_rx, self.ooo.pop(self.next_rx)))
+            self.next_rx += 1
+            self.ack_pending = True
+        return item
 
     def _frame(self):
         try:
@@ -137,10 +147,17 @@ class Endpoint:
                     if len(self.rx) < WINDOW:
                         self.rx.append((seq, data))
                         self.next_rx += 1
+                        while self.next_rx in self.ooo and len(self.rx) < WINDOW:
+                            self.rx.append((self.next_rx, self.ooo.pop(self.next_rx)))
+                            self.next_rx += 1
                     else:
                         self.rx_backpressure += 1
                 elif seq < self.next_rx:
                     self.duplicates += 1
+                elif seq < self.next_rx + WINDOW:
+                    if seq in self.ooo:
+                        self.duplicates += 1
+                    self.ooo[seq] = data
                 self.ack_pending = True
             else:
                 raise ValueError("kind")
@@ -173,12 +190,17 @@ class Endpoint:
             if not write(encode(ACK, self.peer_session, self.next_rx - 1)):
                 return
             self.ack_pending = False
+        resend = False
         for pending in self.tx:
-            if not pending.sent or ((now_ms - pending.last_ms) & 0xFFFFFFFF) >= self.retry_ms:
+            expired = pending.sent and ((now_ms - pending.last_ms) & 0xFFFFFFFF) >= self.retry_ms
+            # Go-back-N: once a frame is retransmitted, everything after it goes again in order (the firmware
+            # receiver drops out-of-order frames; letting new frames overtake makes every frame need a retry).
+            if not pending.sent or expired or resend:
                 if not write(encode(DATA, self.local_session, pending.sequence, pending.payload)):
                     return
                 if pending.sent:
                     self.retransmits += 1
+                    resend = True
                 pending.sent, pending.last_ms = True, now_ms
                 self.highest_sent = max(self.highest_sent, pending.sequence)
 
