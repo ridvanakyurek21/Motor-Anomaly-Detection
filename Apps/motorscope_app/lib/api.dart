@@ -197,12 +197,19 @@ class MotorScope extends ChangeNotifier {
   String? error;
   int _since = 0;
   int _lastAlarmId = 0;
-  Timer? _timer, _alarmTimer;
+  Timer? _timer, _alarmTimer, _infoRetry;
   bool _busy = false;
+  bool _disposed = false;
+  int _gen = 0; // bumped on every server change: late answers from the previous server are dropped
   final _newAlarm = StreamController<Alarm>.broadcast();
   final http.Client _http;
+  final bool _ownsClient;
 
-  MotorScope({http.Client? client}) : _http = client ?? http.Client();
+  MotorScope({http.Client? client}) : _http = client ?? http.Client(), _ownsClient = client == null;
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
 
   Stream<Alarm> get newAlarms => _newAlarm.stream;
   bool get hasControl => token != null;
@@ -244,6 +251,8 @@ class MotorScope extends ChangeNotifier {
     server = normalize(url);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefKey, server);
+    _gen++;
+    _busy = false;
     token = null;
     points.clear();
     alarms = const [];
@@ -251,12 +260,13 @@ class MotorScope extends ChangeNotifier {
     _lastAlarmId = 0;
     connected = false;
     start();
-    notifyListeners();
+    _notify();
   }
 
   void start() {
     _timer?.cancel();
     _alarmTimer?.cancel();
+    _infoRetry?.cancel();
     _timer = Timer.periodic(const Duration(milliseconds: 500), (_) => poll());
     _alarmTimer = Timer.periodic(const Duration(seconds: 3), (_) => pollAlarms());
     poll();
@@ -266,18 +276,23 @@ class MotorScope extends ChangeNotifier {
 
   /// Server mode ("device" = real board, "replay" = virtual motor) and its scenarios.
   Future<void> loadInfo() async {
+    final gen = _gen;
+    void retry() {
+      _infoRetry?.cancel();
+      if (!_disposed && gen == _gen) _infoRetry = Timer(const Duration(seconds: 5), loadInfo);
+    }
+
     try {
       final r = await _http.get(_u('/api/info')).timeout(const Duration(seconds: 6));
-      if (r.statusCode != 200) return;
+      if (_disposed || gen != _gen) return;
+      if (r.statusCode != 200) return retry();
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       mode = j['mode'] ?? '';
       scenarios = [for (final x in (j['scenarios'] as List? ?? const [])) Scenario((x as Map).cast<String, dynamic>())];
-      if (mode == 'replay' && scenarios.isEmpty) {
-        Future.delayed(const Duration(seconds: 5), loadInfo); // still preparing the recordings
-      }
-      notifyListeners();
+      if (mode == 'replay' && scenarios.isEmpty) retry(); // still preparing the recordings
+      _notify();
     } catch (_) {
-      Future.delayed(const Duration(seconds: 5), loadInfo);
+      retry();
     }
   }
 
@@ -291,60 +306,76 @@ class MotorScope extends ChangeNotifier {
   Uri _u(String path, [Map<String, String>? q]) => Uri.parse('$server$path').replace(queryParameters: q);
 
   Future<void> poll() async {
-    if (_busy || server.isEmpty) return;
+    if (_busy || server.isEmpty || _disposed) return;
     _busy = true;
+    final gen = _gen;
+    final sent = token;
     try {
-      final q = {'since': '$_since', 'token': ?token};
+      final q = {'since': '$_since', 'token': ?sent};
       final r = await _http.get(_u('/api/live', q)).timeout(const Duration(seconds: 4));
+      if (gen != _gen) return;
       if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
-      ingest(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+      ingest(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>, sentToken: sent, fromPoll: true);
       connected = true;
       error = null;
     } catch (e) {
+      if (gen != _gen) return;
       connected = false;
       error = '$e';
     } finally {
-      _busy = false;
-      notifyListeners();
+      if (gen == _gen) {
+        _busy = false;
+        _notify();
+      }
     }
   }
 
   @visibleForTesting
-  void ingest(Map<String, dynamic> j) {
+  void ingest(Map<String, dynamic> j, {String? sentToken, bool fromPoll = false}) {
     live = LivePacket.fromJson((j['current'] as Map).cast<String, dynamic>());
     final pts = [for (final p in j['points'] as List) Point((p as Map).cast<String, dynamic>())];
-    if (live.seq < _since) points.clear(); // server restarted: its sequence starts again
+    if (live.seq < _since) {
+      points.clear(); // server restarted: its sequence (and its alarm ids) start again
+      _lastAlarmId = 0;
+      alarms = const [];
+    }
     final lastSeq = points.isEmpty ? 0 : points.last.seq;
     points.addAll(pts.where((p) => p.seq > lastSeq));
     if (points.length > maxPoints) points.removeRange(0, points.length - maxPoints);
     _since = points.isEmpty ? 0 : points.last.seq;
-    if (token != null && j['control'] == false) token = null; // expired / server restarted
+    // expired / server restarted -- but only for the token this answer was about (a login may have happened
+    // while the poll was on its way)
+    final about = fromPoll ? sentToken : token;
+    if (token != null && about == token && j['control'] == false) token = null;
   }
 
   Future<void> pollAlarms() async {
-    if (server.isEmpty) return;
+    if (server.isEmpty || _disposed) return;
+    final gen = _gen;
     try {
       final r = await _http.get(_u('/api/alarms')).timeout(const Duration(seconds: 4));
-      if (r.statusCode != 200) return;
+      if (r.statusCode != 200 || gen != _gen || _disposed) return;
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       alarms = [for (final a in j['alarms'] as List) Alarm((a as Map).cast<String, dynamic>())];
       if (alarms.isNotEmpty && alarms.first.id > _lastAlarmId) {
         if (_lastAlarmId != 0 || alarms.first.active) _newAlarm.add(alarms.first);
         _lastAlarmId = alarms.first.id;
       }
-      notifyListeners();
+      _notify();
     } catch (_) {}
   }
 
   Future<String?> login(String pin) async {
+    final gen = _gen;
     try {
       final r = await _http
           .post(_u('/api/login'), headers: {'content-type': 'application/json'}, body: jsonEncode({'pin': pin}))
           .timeout(const Duration(seconds: 6));
       final j = jsonDecode(utf8.decode(r.bodyBytes));
+      if (gen != _gen) return 'sunucu değişti: tekrar deneyin';
       if (r.statusCode != 200) return (j['detail'] ?? 'giriş başarısız').toString();
       token = j['token'];
-      notifyListeners();
+      _notify();
       return null;
     } catch (e) {
       return 'bağlanılamadı: $e';
@@ -353,22 +384,23 @@ class MotorScope extends ChangeNotifier {
 
   void lock() {
     token = null;
-    notifyListeners();
+    _notify();
   }
 
   Future<CommandResult> command(String action, {int? duty, String? scenario}) async {
+    final sent = token;
     try {
       final r = await _http
           .post(
             _u('/api/control'),
             headers: {'content-type': 'application/json'},
-            body: jsonEncode({'token': token ?? '', 'action': action, 'duty': ?duty, 'scenario': ?scenario}),
+            body: jsonEncode({'token': sent ?? '', 'action': action, 'duty': ?duty, 'scenario': ?scenario}),
           )
           .timeout(const Duration(seconds: 6));
       final j = jsonDecode(utf8.decode(r.bodyBytes));
-      if (r.statusCode == 401) {
+      if (r.statusCode == 401 && token == sent) {
         token = null;
-        notifyListeners();
+        _notify();
       }
       poll();
       return CommandResult(r.statusCode == 200 && j['ok'] == true, (j['message'] ?? j['detail'] ?? '').toString());
@@ -390,15 +422,18 @@ class MotorScope extends ChangeNotifier {
     }
     return const CommandResult(
       false,
-      'ACİL DURDURMA gönderilemedi: bağlantı yok (motor, bağlantı koptuğunda zaten '
-      'birkaç saniye içinde kendiliğinden durur)',
+      'ACİL DURDURMA gönderilemedi: bağlantı yok (motor, uygulama bağlantısı koptuğunda en geç '
+      '15 s içinde kendiliğinden durur; sunucu/PC çökerse kart 0,5 s içinde durdurur)',
     );
   }
 
   @override
   void dispose() {
+    _disposed = true;
     stopPolling();
+    _infoRetry?.cancel();
     _newAlarm.close();
+    if (_ownsClient) _http.close();
     super.dispose();
   }
 }

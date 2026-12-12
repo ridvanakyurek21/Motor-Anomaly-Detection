@@ -367,6 +367,61 @@ class TestRealWorkerWithFakeBoard(BoardMixin, unittest.TestCase):
         self.assertIn('koptu', w.message)
         self.assertEqual(w.motor['duty'], 0)
 
+    def test_unconfirmed_stop_in_heartbeat_thread_stops_heartbeats(self):
+        """The heartbeat thread applies a stop the board never confirms: it must stop polling at once (no more
+        heartbeats -> the firmware faults the motor within 500 ms) and flag the session as failed."""
+        tmp = tempfile.mkdtemp()
+        board = FakeBoard(os.path.join(tmp, 'live.sqlite'))
+        polls = []
+
+        class Deaf:
+            def request(self, op, arg=None, timeout=3):
+                raise TimeoutError('no reply')
+
+            def poll(self, t):
+                polls.append(time.monotonic())
+                time.sleep(t)
+        control = core.Control(os.path.join(tmp, 'pin.json'), pin='2468')
+        w = device.RealWorker(core.Live(), control, client_factory=lambda: board, cal_s=1.0,
+                              calibration_file=os.path.join(tmp, 'cal.json'), rules=types.SimpleNamespace())
+        w.motor['duty'] = 40
+        w.cal, w.deferred = None, []
+        w.urgent.set()                                   # a stop arrived while the worker is busy
+        hb = w._start_heartbeat(Deaf())
+        self.addCleanup(hb.set)
+        self.assertTrue(wait(lambda: w.stop_failed is not None, 10))
+        n = len(polls)
+        time.sleep(0.5)
+        self.assertEqual(len(polls), n, 'heartbeat thread keeps polling after an unconfirmed stop')
+
+    def test_speed_refused_while_calibration_is_queued(self):
+        w = self.make(cal_s=1.0)
+        self.control.check(self.token)
+        with w.lock:                                     # the worker has not taken the calibration yet
+            self.assertTrue(w.submit('calibrate', owner=self.token)[0])
+            ok, msg = w.submit('speed', 60, owner=self.token)
+            self.assertFalse(ok)
+            self.assertIn('kalibrasyon', msg)
+            self.assertFalse(w.submit('calibrate', owner=self.token)[0])
+        self.assertTrue(wait(lambda: w.motor['state'] == 'calibrating'))
+        w.submit('stop')
+        self.assertTrue(wait(lambda: w.motor['state'] == 'ready'))
+        self.control.check(self.token)
+        self.assertTrue(w.submit('speed', 60, owner=self.token)[0])   # not refused forever
+        self.assertTrue(wait(lambda: self.board.duty == 60))
+
+    def test_rejected_command_does_not_feed_the_dead_man(self):
+        w = self.make()
+        with mock.patch.object(core, 'KEEPALIVE_S', 1.5):
+            self.control.check(self.token)
+            self.assertTrue(w.submit('speed', 40, owner=self.token)[0])
+            self.assertTrue(wait(lambda: self.board.duty == 40))
+            end = time.monotonic() + 4                   # the app only sends (bogus) commands, never polls
+            while time.monotonic() < end and self.board.duty:
+                self.assertTrue(self.control.check(self.token, keepalive=False))
+                time.sleep(0.2)
+            self.assertEqual(self.board.duty, 0)
+
     def test_dead_man_after_estop_is_a_plain_stop(self):
         """An emergency stop handled by the worker must not turn a later dead-man stop into an ESTOP."""
         w = self.make()

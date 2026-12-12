@@ -19,7 +19,9 @@ Control while running (file given with --control, one command per line, re-read 
   scenario overload-01 | i2c off | i2c on | reboot
 """
 import argparse
+import collections
 import math
+import statistics
 import ctypes
 import os
 import pty
@@ -106,6 +108,34 @@ def load_scenario(sid):
     return out
 
 
+def detrend_slow(data):
+    """Healthy recordings: remove the linear trend of NTC/BME inside each segment (keep its mean and noise).
+    A segment is looped and re-entered at every speed change with a continuous temperature (_thermal_join); the
+    warm-up trend inside a 60 s segment would otherwise ratchet up on every re-entry (+4 C after 30 min of quick
+    speed changes -> a correct 'MOTOR SICAKLIĞI ARTTI', but an emulator artefact)."""
+    out = {}
+    for duty, seg in data.items():
+        fits = {}
+        for sen in (3, 4):
+            pts = [(r[0], r[4:]) for r in seg if r[1] == sen and r[3] == 0]
+            if len(pts) < 3:
+                continue
+            ts = [t for t, _ in pts]
+            tm = sum(ts) / len(ts)
+            var = sum((t - tm) ** 2 for t in ts) or 1.0
+            slopes = [sum((t - tm) * v[k] for t, v in pts) / var for k in range(3)]
+            fits[sen] = (tm, slopes)
+        rows = []
+        for r in seg:
+            f = fits.get(r[1])
+            if f and r[3] == 0:
+                tm, sl = f
+                r = (*r[:4], *(int(round(v - k * (r[0] - tm))) for v, k in zip(r[4:], sl)))
+            rows.append(r)
+        out[duty] = rows
+    return out
+
+
 def adxl_dc(data):
     """Mean raw ADXL x/y/z over all speed segments of a scenario (gravity + mounting)."""
     sums, n = [0, 0, 0], 0
@@ -144,6 +174,8 @@ class Board:
         to the first scenario's mounting (each recording's own vibration is kept).  Without this every switch to
         a session recorded with another sensor orientation looks like 'SENSÖR / MONTAJ YÖNÜ DEĞİŞTİ'."""
         data = load_scenario(sid)
+        if sid.startswith('healthy'):
+            data = detrend_slow(data)
         dc = adxl_dc(data)
         with self.lock:
             if getattr(self, 'adxl_ref', None) is None:
@@ -172,7 +204,8 @@ class Board:
         self.cursor = None                               # (duty, index, segment start device-us)
         self.last_duty = 0
         self.idle_next = {1: 0, 2: 0, 3: 0, 4: 0}
-        self.last_vals = {}
+        # a board reset does not cool the motor or change the room: keep the last physical values
+        self.last_vals = getattr(self, 'last_vals', {})
 
     def now_ms(self):
         return int((time.monotonic() - self.t0) * 1000) & 0xFFFFFFFF
@@ -230,10 +263,21 @@ class Board:
         offset NTC and BME so they continue from the last emitted value, and let the offset fade (tau 5 min)."""
         self.join = {}
         for sen in (3, 4):
-            last = self.last_vals.get(sen)
-            first = next((r for r in seg if r[1] == sen and r[3] == 0), None)
+            # medians, not single samples: the recorded NTC is noisy (+-1.5 C per sample), a one-sample join
+            # left a permanent step of up to 1 C (-> false 'ANİ SICAKLIK ARTIŞI' after quick speed changes)
+            last = list(getattr(self, 'recent', {}).get(sen, ()))
+            if not last and self.last_vals.get(sen):
+                last = [self.last_vals[sen][2:]]
+            first = [r[4:] for r in seg if r[1] == sen and r[3] == 0][:10]
             if last and first:
-                self.join[sen] = (now_us, [a - b for a, b in zip(last[2:], first[4:])])
+                med = lambda vals, k: statistics.median(v[k] for v in vals)
+                self.join[sen] = (now_us, [med(last, k) - med(first, k) for k in range(3)])
+
+    def _remember(self, sen, vals):
+        if sen in (3, 4):
+            if not hasattr(self, 'recent'):
+                self.recent = {3: collections.deque(maxlen=10), 4: collections.deque(maxlen=10)}
+            self.recent[sen].append(vals)
 
     def _thermal(self, t, r):
         if r[1] == 1 and r[3] == 0 and any(getattr(self, 'adxl_off', ())):
@@ -261,6 +305,7 @@ class Board:
                 continue                                  # I2C bus locked: those sensors go silent
             if status == 0:
                 self.last_vals[sen] = (flags, status, v0, v1, v2)
+                self._remember(sen, (v0, v1, v2))
             self.record += 1
             self.seq[sen] += 1
             recs.append(struct.pack('<BBBBIIQIiiii', 1, 130, sen, flags, self.boot, self.record, int(t),
@@ -457,7 +502,8 @@ class TwinBoard(Board):
         self.cursor = None
         self.last_duty = 0
         self.idle_next = {1: 0, 2: 0, 3: 0, 4: 0}
-        self.last_vals = {}
+        # a board reset does not cool the motor or change the room: keep the last physical values
+        self.last_vals = getattr(self, 'last_vals', {})
         self.join = {}
         self.lost_samples = 0
 
@@ -505,6 +551,7 @@ class TwinBoard(Board):
                 status, v0, v1, v2 = -1, 0, 0, 0             # HAL_I2C error: the sample still goes out
             elif status == 0:
                 self.last_vals[sen] = (flags, status, v0, v1, v2)
+                self._remember(sen, (v0, v1, v2))
             if self.twin.twin_push(1 if sen in FAST_SENSORS else 0, sen, flags & ~0x2, status, v0, v1, v2,
                                    int(t)) == 0:
                 self.lost_samples += 1

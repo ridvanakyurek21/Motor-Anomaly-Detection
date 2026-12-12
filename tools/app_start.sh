@@ -52,6 +52,14 @@ if [ -z "${NO_TUNNEL:-}" ]; then
       sleep 1
     done
     if [ -n "${URL:-}" ]; then
+      # a new quick-tunnel name needs ~10-40 s before DNS/edge serve it: print it once it really answers
+      echo "tünel açılıyor (adres hazır olunca yazılacak, ~30 s)..."
+      READY=""
+      for _ in $(seq 1 90); do
+        if curl -sf -m 5 "$URL/api/info" >/dev/null 2>&1; then READY=1; break; fi
+        sleep 1
+      done
+      [ -z "$READY" ] && echo "UYARI: tünel adresi henüz yanıt vermiyor; birkaç saniye sonra deneyin" >&2
       echo
       echo "  İNTERNET ADRESİ:  $URL"
       echo "  (telefon tarayıcısında açın veya Android uygulamasında Ayarlar > Sunucu adresi)"

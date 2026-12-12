@@ -72,8 +72,8 @@ def create_app(live, control, worker, mode='device'):
             ok, msg = worker.submit(body.action)
             log_command(body.action, '', ok, msg)
             return dict(ok=ok, message=msg)
-        if not control.check(body.token):
-            log_command(body.action, 'PIN yok', False, 'yetkisiz')
+        if not control.check(body.token, keepalive=False):   # only /api/live polls (and an accepted
+            log_command(body.action, 'PIN yok', False, 'yetkisiz')  # command) keep the motor running
             raise HTTPException(401, 'kontrol için PIN gerekli')
         if body.action == 'scenario':
             ok, msg = worker.set_scenario(body.scenario) if hasattr(worker, 'set_scenario') else \

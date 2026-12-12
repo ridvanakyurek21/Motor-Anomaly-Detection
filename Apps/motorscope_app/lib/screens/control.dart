@@ -257,7 +257,7 @@ class _ControlScreenState extends State<ControlScreen> {
             child: Text(
               '• ACİL DURDUR ve Durdur her zaman PIN\'siz çalışır.\n'
               '• Motor yalnız kontrolü açık bir uygulama bağlıyken döner: bu uygulama kapanır, arka plana alınır '
-              'veya bağlantı koparsa motor birkaç saniye içinde kendiliğinden durur.\n'
+              'veya bağlantı koparsa motor en geç 15 s içinde kendiliğinden durur.\n'
               '• Sensör (I2C) arızası, kart hatası veya sunucu kapanmasında motor durdurulur.',
               style: TextStyle(fontSize: 13, height: 1.5),
             ),

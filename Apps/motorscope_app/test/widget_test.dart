@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +71,58 @@ void main() {
     expect(ms.points.map((p) => p.seq), [1, 2, 3, 4, 5]);
     ms.ingest(livePayload(1, 2)); // server restarted (seq went back)
     expect(ms.points.map((p) => p.seq), [1, 2]);
+  });
+
+  Map<String, dynamic> alarm(int id) => {
+    'id': id, 'start': 1797065451322, 'end': null, 'names': ['AŞIRI YÜK'], 'reason': 'akım ×1,3',
+    'duty': 60, 'max_ai': 90.0, 'active': true, 'last': 1797065451322,
+  };
+
+  test('a poll answer sent before login does not erase the new token', () async {
+    final pending = Completer<http.Response>();
+    final client = MockClient((req) async {
+      if (req.url.path == '/api/login') return res(jsonEncode({'token': 'T'}), 200);
+      return pending.future; // /api/live sent without a token, answered late with control:false
+    });
+    final ms = MotorScope(client: client)..server = 'http://x';
+    final p = ms.poll();
+    expect(await ms.login('2468'), isNull);
+    pending.complete(res(jsonEncode(livePayload(1, 1)), 200));
+    await p;
+    expect(ms.hasControl, isTrue);
+    ms.ingest(livePayload(2, 1)); // an answer about the current token saying "no control" does clear it
+    expect(ms.hasControl, isFalse);
+  });
+
+  test('late answer of the previous server is dropped after a server change', () async {
+    final pending = Completer<http.Response>();
+    final client = MockClient((req) async {
+      if (req.url.host == 'old') return pending.future;
+      return Completer<http.Response>().future; // new server: never answers in this test
+    });
+    final ms = MotorScope(client: client)..server = 'http://old';
+    final p = ms.poll();
+    await ms.setServer('http://new');
+    pending.complete(res(jsonEncode(livePayload(1, 5)), 200));
+    await p;
+    expect(ms.points, isEmpty);
+    ms.stopPolling();
+  });
+
+  test('alarm notifications resume after a server restart', () async {
+    var ids = [7];
+    final client = MockClient((req) async => res(jsonEncode({'alarms': [for (final i in ids) alarm(i)]}), 200));
+    final ms = MotorScope(client: client)..server = 'http://x';
+    final seen = <int>[];
+    final sub = ms.newAlarms.listen((a) => seen.add(a.id));
+    ms.ingest(livePayload(1, 50));
+    await ms.pollAlarms();
+    ms.ingest(livePayload(1, 2)); // server restarted: live sequence and alarm ids start again
+    ids = [1];
+    await ms.pollAlarms();
+    await Future<void>.delayed(Duration.zero);
+    expect(seen, [7, 1]);
+    await sub.cancel();
   });
 
   test('url normalisation', () {

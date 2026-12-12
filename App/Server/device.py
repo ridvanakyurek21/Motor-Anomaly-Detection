@@ -72,6 +72,8 @@ class Worker(threading.Thread):
         self.submit_lock = threading.RLock()
         self.urgent = threading.Event()
         self.urgent_estop = False
+        self.stop_failed = None                  # set by the heartbeat thread: an unconfirmed stop ends the session
+        self.cal_pending = None                  # stop_gen of an accepted calibration the worker has not started yet
         self.deferred = []                       # worker-owned: motion commands waiting for the next loop
 
     # ---- commands (called from HTTP threads) ----------------------------------
@@ -100,8 +102,9 @@ class Worker(threading.Thread):
             return False, 'kart hazır değil (%s)' % core.MOTOR_TR.get(st, st)
         if action in ('start', 'speed', 'calibrate') and time.monotonic() - self.stop_wall < 1.0:
             return False, 'acil durdurmadan hemen sonra: 1 s bekleyip tekrar deneyin'
+        pending = self.cal_pending is not None and self.cal_pending == self.stop_gen
         if action in ('start', 'speed'):
-            if st == 'calibrating':
+            if st == 'calibrating' or pending:
                 return False, 'kalibrasyon sürüyor: hız değiştirilemez'
             d, err = core.validate_duty(40 if duty is None else duty)
             if err:
@@ -114,10 +117,11 @@ class Worker(threading.Thread):
             note = '' if d in core.MONITORED_DUTIES else ' (AI/kural izleme yalnız %40/60/80 hızlarında)'
             return True, 'motor %%%d%s' % (d, note)
         if action == 'calibrate':
-            if st not in ('ready', 'running', 'replay'):
+            if st not in ('ready', 'running', 'replay') or pending:
                 return False, 'kalibrasyon şimdi başlatılamaz'
             if owner:
                 self.control.take_control(owner)
+            self.cal_pending = self.stop_gen          # until the worker takes it: speed commands are refused
             self.cmds.put(('calibrate', (None, self.stop_gen)))
             return True, 'kalibrasyon başladı: 3 x %d s, motora dokunmayın' % CAL_S
         return False, 'bilinmeyen komut'
@@ -411,6 +415,7 @@ class RealWorker(Worker):
         while not self.stop_event.is_set():
             try:
                 with self._client() as client:
+                    self.stop_failed = self.cal_pending = None
                     hb_stop = self._start_heartbeat(client)
                     try:
                         with self.lock:
@@ -505,6 +510,12 @@ class RealWorker(Worker):
                                 self.message = 'kontrol eden uygulama bağlantısı koptu (%g s): motor güvenlik ' \
                                     'için durduruldu' % limit
                         client.poll(0.01)                    # several loop rounds: queued frames go out too
+                    except StopFailed as exc:
+                        # the motor may still run: stop sending heartbeats at once (the board then faults the
+                        # motor within 500 ms) and let the worker end the session
+                        self.stop_failed = str(exc) or 'durdurma onaylanmadı'
+                        stop.set()
+                        log_exc('heartbeat: durdurma onaylanmadı')
                     except Exception:
                         if time.monotonic() - warned > 5:
                             warned = time.monotonic()
@@ -543,6 +554,8 @@ class RealWorker(Worker):
         self.motor.update(state='ready', duty=0, monitored=False)
         self.message = 'hazır' + ('' if self.mon else ': önce kalibrasyon yapın (3 x %d s)' % self.cal_s)
         while not self.stop_event.is_set():
+            if self.stop_failed:                         # heartbeat thread could not confirm a stop: no more polls
+                raise StopFailed(self.stop_failed)
             client.poll(0.02)                            # also sends the board heartbeat while armed
             try:                                         # bounded: the heartbeat must go out every <500 ms
                 rows = con.execute('select record,sensor,flags,timestamp_us,sensor_sequence,status,v0,v1,v2 from '
@@ -563,6 +576,8 @@ class RealWorker(Worker):
                     self._feed(s)
             finally:
                 self.lock.acquire()
+            if self.stop_failed:
+                raise StopFailed(self.stop_failed)
             client.poll(0)
             if client.boot != boot:                      # board restarted (power dip, watchdog, reset button)
                 raise BoardRebooted()
@@ -649,6 +664,8 @@ class RealWorker(Worker):
                 return
             self.deferred = motion[1:]                   # keep order: the rest waits for the next loop
             action, (arg, gen) = motion[0]
+            if action == 'calibrate':
+                self.cal_pending = None                  # taken (started below, or dropped)
             if gen != self.stop_gen:                     # a stop arrived meanwhile
                 return
             if self.control.keepalive_lost(self._keepalive_limit()):   # the commanding app is already gone
