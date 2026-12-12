@@ -17,7 +17,11 @@ POINT_HZ = 2
 BUFFER_S = 600
 MONITORED_DUTIES = (40, 60, 80)
 MAX_DUTY = 100
-KEEPALIVE_S = 5.0            # the motor runs only while a controlling client polls with its token
+KEEPALIVE_S = 15.0           # the motor runs only while a controlling client polls with its token.  Measured over the
+                             # Cloudflare quick tunnel: keep-alive polls <= 1 s apart, but re-opening a connection
+                             # once took 10.5 s; 5 s stopped the motor twice in 5 min.  The board itself stops the
+                             # motor within 0.5 s if the server/PC dies; ESTOP is always available.
+CAL_KEEPALIVE_S = 20.0       # calibration (self-ending, ~90 s)
 TOKEN_S = 600.0
 PIN_TRIES = 5
 PIN_LOCK_S = 60.0
@@ -196,9 +200,9 @@ class Control:
                 self.owner = token
                 self.last_keepalive = self.clock()
 
-    def keepalive_lost(self):
+    def keepalive_lost(self, limit=None):
         with self.lock:
-            return self.last_keepalive is None or self.clock() - self.last_keepalive > KEEPALIVE_S
+            return self.last_keepalive is None or self.clock() - self.last_keepalive > (limit or KEEPALIVE_S)
 
 
 def validate_duty(duty):

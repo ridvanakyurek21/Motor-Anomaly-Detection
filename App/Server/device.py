@@ -459,6 +459,9 @@ class RealWorker(Worker):
                 self.publish(True)
                 self.stop_event.wait(5.0)
 
+    def _keepalive_limit(self):
+        return core.CAL_KEEPALIVE_S if self.cal else core.KEEPALIVE_S
+
     def _start_heartbeat(self, client):
         """The board faults the motor if no heartbeat arrives for 500 ms.  The worker loop can be busy for a
         while (monitor windows, HTTP load in the same process), so a small thread keeps polling the client
@@ -492,14 +495,15 @@ class RealWorker(Worker):
                     try:
                         if stop.is_set():
                             continue
-                        lost = self.motor['duty'] > 0 and self.control.keepalive_lost()
+                        limit = self._keepalive_limit()
+                        lost = self.motor['duty'] > 0 and self.control.keepalive_lost(limit)
                         if self.urgent.is_set() or lost:     # worker busy: stop the board now (it catches up)
                             estop, self.urgent_estop = self.urgent_estop, False
                             self.urgent.clear()
                             self._stop_motor(client, estop=estop)
                             if lost:
                                 self.message = 'kontrol eden uygulama bağlantısı koptu (%g s): motor güvenlik ' \
-                                    'için durduruldu' % core.KEEPALIVE_S
+                                    'için durduruldu' % limit
                         client.poll(0.01)                    # several loop rounds: queued frames go out too
                     except Exception:
                         if time.monotonic() - warned > 5:
@@ -566,10 +570,11 @@ class RealWorker(Worker):
             if sum(now - seen[k] > 3.0 for k in I2C) >= 2:
                 raise I2CLock(', '.join(hybrid.SENSOR_NAMES[k] for k in I2C if now - seen[k] > 3.0))
             running = self.motor['duty'] > 0
-            if running and self.control.keepalive_lost():
+            limit = self._keepalive_limit()
+            if running and self.control.keepalive_lost(limit):
                 self._stop_motor(client)
                 self.message = 'kontrol eden uygulama bağlantısı koptu (%g s): motor güvenlik için durduruldu' \
-                    % core.KEEPALIVE_S
+                    % limit
                 self.publish(True)
             if self.cal and now >= self.cal['until']:
                 self._calibration_step(client)
@@ -605,6 +610,13 @@ class RealWorker(Worker):
     def _begin(self, mon, duty, monitoring):
         """New phase at the board's newest sample time (not the monitor's last one, which is stale after a stop)."""
         self.phase_t = max(self.latest_t, mon.pipe.latest_us or 0)
+        pipe = mon.pipe
+        if pipe.first_us is not None and self.phase_t - (pipe.latest_us or 0) > 200_000:
+            # the monitor was not fed while the motor stood still: its sensor-health history is stale, so a quick
+            # restart (< 3 s) would see the 1 Hz BME280 as "no data" for one tick -> start a fresh history
+            pipe.first_us = self.phase_t
+            for h in pipe.health.values():
+                h.clear()
         mon.begin_phase(duty, self.phase_t, monitoring)
         mon.next_tick = None
 
@@ -630,6 +642,7 @@ class RealWorker(Worker):
         try:
             if stops:
                 self.urgent.clear()
+                self.urgent_estop = False                # handled here: a later dead-man stop is a plain STOP
                 self._stop_motor(client, estop='estop' in stops, invalidate=False)
                 self.message = 'ACİL DURDURMA yapıldı' if 'estop' in stops else 'motor durduruldu'
             if not motion:
@@ -638,7 +651,7 @@ class RealWorker(Worker):
             action, (arg, gen) = motion[0]
             if gen != self.stop_gen:                     # a stop arrived meanwhile
                 return
-            if self.control.keepalive_lost():            # the commanding app is already gone
+            if self.control.keepalive_lost(self._keepalive_limit()):   # the commanding app is already gone
                 self.message = 'komut uygulanmadı: kontrol eden uygulama bağlantısı yok'
                 return
             if action == 'speed':

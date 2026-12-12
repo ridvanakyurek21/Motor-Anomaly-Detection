@@ -106,6 +106,17 @@ def load_scenario(sid):
     return out
 
 
+def adxl_dc(data):
+    """Mean raw ADXL x/y/z over all speed segments of a scenario (gravity + mounting)."""
+    sums, n = [0, 0, 0], 0
+    for seg in data.values():
+        for r in seg:
+            if r[1] == 1 and r[3] == 0:
+                sums = [a + b for a, b in zip(sums, r[4:])]
+                n += 1
+    return tuple(x / n for x in sums) if n else (0.0, 0.0, 0.0)
+
+
 class Board:
     def __init__(self, scenario='healthy-10', boot=None, workdir=None):
         self.tmp = tempfile.mkdtemp(prefix='boardemu-') if workdir is None else workdir
@@ -129,8 +140,15 @@ class Board:
 
     # ---- control -----------------------------------------------------------------------------
     def set_scenario(self, sid):
+        """Another recording on the SAME board: the ADXL345 does not rotate, so its gravity (DC) vector is aligned
+        to the first scenario's mounting (each recording's own vibration is kept).  Without this every switch to
+        a session recorded with another sensor orientation looks like 'SENSÖR / MONTAJ YÖNÜ DEĞİŞTİ'."""
         data = load_scenario(sid)
+        dc = adxl_dc(data)
         with self.lock:
+            if getattr(self, 'adxl_ref', None) is None:
+                self.adxl_ref = dc
+            self.adxl_off = tuple(int(round(a - b)) for a, b in zip(self.adxl_ref, dc))
             self.data, self.scenario = data, sid
             self.cursor = None
 
@@ -218,6 +236,8 @@ class Board:
                 self.join[sen] = (now_us, [a - b for a, b in zip(last[2:], first[4:])])
 
     def _thermal(self, t, r):
+        if r[1] == 1 and r[3] == 0 and any(getattr(self, 'adxl_off', ())):
+            r = (*r[:4], *(v + d for v, d in zip(r[4:], self.adxl_off)))
         j = getattr(self, 'join', {}).get(r[1])
         if not j or r[3] != 0:
             return (t, *r[1:])

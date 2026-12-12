@@ -367,6 +367,68 @@ class TestRealWorkerWithFakeBoard(BoardMixin, unittest.TestCase):
         self.assertIn('koptu', w.message)
         self.assertEqual(w.motor['duty'], 0)
 
+    def test_dead_man_after_estop_is_a_plain_stop(self):
+        """An emergency stop handled by the worker must not turn a later dead-man stop into an ESTOP."""
+        w = self.make()
+        with mock.patch.object(core, 'KEEPALIVE_S', 1.0):
+            self.control.check(self.token)
+            self.assertTrue(w.submit('speed', 40, owner=self.token)[0])
+            self.assertTrue(wait(lambda: self.board.duty == 40))
+            w.submit('estop')
+            self.assertTrue(wait(lambda: self.board.duty == 0))
+            time.sleep(1.2)                                  # estop cooldown
+            self.assertFalse(w.urgent_estop)                 # the heartbeat thread would send ESTOP again
+            self.control.check(self.token)
+            self.assertTrue(w.submit('speed', 40, owner=self.token)[0])
+            self.assertTrue(wait(lambda: self.board.duty == 40))
+            n = len(self.board.log)
+            self.assertTrue(wait(lambda: self.board.duty == 0, 5))   # dead man
+            time.sleep(0.3)
+        self.assertNotIn('estop', [x[0] if isinstance(x, tuple) else x for x in self.board.log[n:]], self.board.log[n:])
+
+    def test_quick_restart_does_not_flag_slow_sensor(self):
+        """Stop, then restart within 3 s: the 1 Hz BME280 must not look missing (stale health history)."""
+        from App.AI.fazd_v3 import hybrid
+        pipe = hybrid.Pipeline(None, None, use_encoder=False)
+        def feed(t0, t1):
+            for t in range(t0, t1, 10_000):
+                pipe.push(dict(boot=1, timestamp_us=t, sensor=1, status=0, sequence=t, flags=0,
+                               values=dict(x_raw=0, y_raw=0, z_raw=256)))
+                if t % 1_000_000 == 500_000:
+                    pipe.push(dict(boot=1, timestamp_us=t, sensor=4, status=0, sequence=t, flags=0,
+                                   values=dict(temperature_c=20.0, humidity=40.0, pressure_pa=1e5)))
+                if t % 100_000 == 0:
+                    pipe.push(dict(boot=1, timestamp_us=t, sensor=2, status=0, sequence=t, flags=0,
+                                   values=dict(current_a=0.05, voltage_v=12.0)))
+                if t % 200_000 == 0:
+                    pipe.push(dict(boot=1, timestamp_us=t, sensor=3, status=0, sequence=t, flags=0,
+                                   values=dict(temperature_c=30.0, adc_code=2000)))
+        feed(0, 10_000_010)                              # running; last BME at 9.5 s
+        mon = mock.MagicMock(pipe=pipe)
+        w = device.RealWorker.__new__(device.RealWorker)
+        w.latest_t = 12_600_000                          # stopped 2.5 s (samples not fed), restart
+        w._begin(mon, 40, True)
+        feed(12_600_000, 13_400_000)                     # next BME only at 13.5 s
+        self.assertEqual(pipe.sensor_faults(), [])
+
+    def test_calibration_survives_a_short_network_stall(self):
+        w = self.make(cal_s=30.0)
+        self.control.check(self.token)
+        with mock.patch.object(device.v31, 'make_monitor') as mk, mock.patch.object(core, 'KEEPALIVE_S', 2.0), \
+                mock.patch.object(core, 'CAL_KEEPALIVE_S', 6.0):
+            mon = mock.MagicMock()
+            mon.pipe.latest_us = 0
+            mon.next_tick = None
+            mon.tick.return_value = None
+            mk.return_value = mon
+            self.assertTrue(w.submit('calibrate', owner=self.token)[0])
+            self.assertTrue(wait(lambda: self.board.duty == 40))
+            time.sleep(core.KEEPALIVE_S + 1.5)          # app silent longer than the running dead man
+            self.assertEqual(self.board.duty, 40)
+            self.assertEqual(w.motor['state'], 'calibrating')
+            self.assertTrue(wait(lambda: self.board.duty == 0, core.CAL_KEEPALIVE_S + 3))   # but not forever
+            self.assertIn('koptu', w.message)
+
     def test_calibration_blocks_speed_and_rejects_short_run(self):
         w = self.make(cal_s=1.0)
         self.control.check(self.token)
