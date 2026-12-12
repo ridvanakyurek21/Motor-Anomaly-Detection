@@ -41,8 +41,10 @@ class Motor {
   final String state, stateTr;
   final int duty;
   final bool monitored, calibrated;
-  final String? calibration;
+  final String? calibration, scenario, scenarioName;
   const Motor({
+    this.scenario,
+    this.scenarioName,
     this.state = 'connecting',
     this.stateTr = 'BAĞLANIYOR',
     this.duty = 0,
@@ -58,6 +60,8 @@ class Motor {
     monitored: j['monitored'] == true,
     calibrated: j['calibrated'] == true,
     calibration: j['calibration'] as String?,
+    scenario: j['scenario'] as String?,
+    scenarioName: j['scenario_name'] as String?,
   );
 
   bool get running => duty > 0;
@@ -161,6 +165,16 @@ class Alarm {
       active = j['active'] == true;
 }
 
+class Scenario {
+  final String id, cls, name;
+  final List<int> duties;
+  Scenario(Map<String, dynamic> j)
+    : id = j['id'],
+      cls = j['cls'] ?? '',
+      name = j['name'] ?? j['id'],
+      duties = [for (final d in (j['duties'] as List? ?? const [])) (d as num).round()];
+}
+
 class CommandResult {
   final bool ok;
   final String message;
@@ -178,6 +192,8 @@ class MotorScope extends ChangeNotifier {
   final List<Point> points = [];
   List<Alarm> alarms = const [];
   bool connected = false;
+  String mode = '';
+  List<Scenario> scenarios = const [];
   String? error;
   int _since = 0;
   int _lastAlarmId = 0;
@@ -245,7 +261,27 @@ class MotorScope extends ChangeNotifier {
     _alarmTimer = Timer.periodic(const Duration(seconds: 3), (_) => pollAlarms());
     poll();
     pollAlarms();
+    loadInfo();
   }
+
+  /// Server mode ("device" = real board, "replay" = virtual motor) and its scenarios.
+  Future<void> loadInfo() async {
+    try {
+      final r = await _http.get(_u('/api/info')).timeout(const Duration(seconds: 6));
+      if (r.statusCode != 200) return;
+      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      mode = j['mode'] ?? '';
+      scenarios = [for (final x in (j['scenarios'] as List? ?? const [])) Scenario((x as Map).cast<String, dynamic>())];
+      if (mode == 'replay' && scenarios.isEmpty) {
+        Future.delayed(const Duration(seconds: 5), loadInfo); // still preparing the recordings
+      }
+      notifyListeners();
+    } catch (_) {
+      Future.delayed(const Duration(seconds: 5), loadInfo);
+    }
+  }
+
+  bool get virtual => mode == 'replay';
 
   void stopPolling() {
     _timer?.cancel();
@@ -320,13 +356,13 @@ class MotorScope extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<CommandResult> command(String action, {int? duty}) async {
+  Future<CommandResult> command(String action, {int? duty, String? scenario}) async {
     try {
       final r = await _http
           .post(
             _u('/api/control'),
             headers: {'content-type': 'application/json'},
-            body: jsonEncode({'token': token ?? '', 'action': action, 'duty': ?duty}),
+            body: jsonEncode({'token': token ?? '', 'action': action, 'duty': ?duty, 'scenario': ?scenario}),
           )
           .timeout(const Duration(seconds: 6));
       final j = jsonDecode(utf8.decode(r.bodyBytes));

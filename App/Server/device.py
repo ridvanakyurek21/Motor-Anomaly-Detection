@@ -108,24 +108,70 @@ class Worker(threading.Thread):
                          self.message)
 
 
-class ReplayWorker(Worker):
-    """Plays a recorded session in real time (looping).  Commands change only a simulated motor state."""
+SCENARIO_TR = dict(healthy='Sağlıklı motor', overload='Aşırı yük', imbalance='Dengesizlik', encoder='Enkoder arızası')
 
-    def __init__(self, live, control, session, baseline=None, speed=1.0):
+
+class ReplayWorker(Worker):
+    """Virtual motor from recorded sessions (no board, no motor).
+
+    Each session ("scenario") is cut into its constant-speed segments (%40/60/80).  The commanded speed picks the
+    recorded segment of that speed and plays it in real time from its start (the real speed-change transient is
+    included), then loops over that speed's segments.  A speed that was never recorded plays the nearest recorded
+    speed's sensor data without AI/rule monitoring (as on the real board).  Stop shows a stopped motor.
+    Decisions were computed by the same v3.1 monitor with each session's evaluation reference calibration.
+    """
+
+    def __init__(self, live, control, session, baseline=None, speed=1.0, start_duty=40):
         super().__init__(live, control)
         self.session, self.baseline, self.speed = session, baseline, speed
         self.frames = []
-        self.paused = False
+        self.segments = {}                 # sid -> [(duty, start, end)]
+        self.scenarios = []                # [(sid, class, base)]
+        self.lock = threading.Lock()
+        self.scn = None
+        self.cmd_duty = start_duty
+        self.pos = None
+        self.seg_i = 0
+        self.changed = True
 
     def prepare(self):
         from App.AI.tools import fazd_v3_hybrid_eval as E
         info = E.ctx()['info']
+        self.frames = []
+        for sid in [x.strip() for x in self.session.split(',') if x.strip()]:
+            frames, base = self.prepare_one(sid)
+            i0 = len(self.frames)
+            self.frames += [(d, last, sid, base) for d, last in frames]
+            segs = []
+            for i in range(i0, len(self.frames)):
+                duty = self.frames[i][0]['duty']
+                if not duty:
+                    continue
+                if segs and segs[-1][0] == duty and segs[-1][2] == i:
+                    segs[-1][2] = i + 1
+                else:
+                    segs.append([duty, i, i + 1])
+            self.segments[sid] = [tuple(x) for x in segs if x[2] - x[1] >= 20]
+            self.scenarios.append((sid, info[sid]['class'], base))
+            self.message = 'sanal motor hazırlanıyor: %s hazır' % sid
+            self.publish(True)
+        self.scn = self.scenarios[0][0]
+        self.motor.update(state='replay', calibrated=True)
+
+    def scenario_list(self):
+        return [dict(id=sid, cls=cls, name='%s (%s)' % (SCENARIO_TR.get(cls, cls), sid),
+                     duties=sorted({d for d, _, _ in self.segments.get(sid, [])}))
+                for sid, cls, _ in self.scenarios]
+
+    def prepare_one(self, session):
+        from App.AI.tools import fazd_v3_hybrid_eval as E
+        info = E.ctx()['info']
         base = self.baseline
         if base is None:                     # same pairing as the offline evaluation, else nearest healthy recording
-            base = E.ctx()['anyp'].get(self.session)
+            base = E.ctx()['anyp'].get(session)
         if base is None:
-            me = info[self.session]
-            cand = [s for s, i in info.items() if s != self.session and i['class'] == 'healthy']
+            me = info[session]
+            cand = [s for s, i in info.items() if s != session and i['class'] == 'healthy']
             cand.sort(key=lambda s: (info[s].get('setup') != me.get('setup'), info[s]['boot'] != me['boot'],
                                      abs(info[s]['start_us'] - me['start_us'])))
             base = cand[0]
@@ -134,8 +180,8 @@ class ReplayWorker(Worker):
             raise RuntimeError('kalibrasyon oturumu geçersiz: %s' % c['problems'])
         prior = json.loads(PRIOR.read_text())
         self.vs = E.ctx()['vs']
-        mon = v31.make_monitor('v31', E.rules_excluding((base, self.session)), self.vs, prior, state=c['state'])
-        samples, phases = E.session_samples(self.session)
+        mon = v31.make_monitor('v31', E.rules_excluding((base, session)), self.vs, prior, state=c['state'])
+        samples, phases = E.session_samples(session)
         frames, last = [], {}
         k = 0
         samples.sort(key=lambda s: s['timestamp_us'])
@@ -150,23 +196,65 @@ class ReplayWorker(Worker):
             d['vib_now'] = vib_ratio(mon, d['duty'])
             frames.append((d, {key: dict(v) for key, v in last.items()}))
         hybrid.feed(mon, samples, phases, True, on_decision=on_dec)
-        self.frames = frames
-        self.motor.update(state='replay', calibrated=True, calibration='kayıt: %s (referans %s)' % (self.session, base))
-        self.message = 'KAYIT OYNATMA: %s - gerçek motor yok, komutlar yalnız benzetimi etkiler' % self.session
+        return frames, base
 
     def submit(self, action, duty=None):
-        if action in ('stop', 'estop'):
-            self.paused = True
-            return True, 'kayıt oynatma: motor durdu (benzetim)'
-        if action in ('start', 'speed'):
-            d, err = core.validate_duty(40 if duty is None else duty)
-            if err:
-                return False, err
-            self.paused = d == 0
-            return True, 'kayıt oynatma: kayıttaki hız oynatılıyor (benzetim)'
-        if action == 'calibrate':
-            return False, 'kayıt oynatmada kalibrasyon yok'
-        return False, 'bilinmeyen komut'
+        with self.lock:
+            if action in ('stop', 'estop'):
+                self.cmd_duty = 0
+                self.changed = True
+                return True, 'sanal motor durdu' if action == 'stop' else 'ACİL DURDURMA: sanal motor durdu'
+            if action in ('start', 'speed'):
+                d, err = core.validate_duty(40 if duty is None else duty)
+                if err:
+                    return False, err
+                self.cmd_duty = d
+                self.changed = True
+                if d == 0:
+                    return True, 'hız 0: sanal motor durdu'
+                avail = sorted({x for x, _, _ in self.segments.get(self.scn, [])})
+                if d in avail:
+                    return True, 'sanal motor %%%d' % d
+                near = min(avail, key=lambda x: abs(x - d)) if avail else None
+                return True, 'sanal motor %%%d: bu hız kayıtta yok, en yakın kayıtlı hız %%%s verisi, AI izlemesi yok' \
+                    % (d, near)
+            if action == 'calibrate':
+                return False, 'sanal motorda kalibrasyon yok (her kayıt kendi referansıyla izleniyor)'
+            return False, 'bilinmeyen komut'
+
+    def set_scenario(self, sid):
+        with self.lock:
+            if sid not in self.segments:
+                return False, 'bilinmeyen senaryo'
+            self.scn = sid
+            self.changed = True
+            cls = next(c for s, c, _ in self.scenarios if s == sid)
+            return True, 'senaryo: %s (%s)' % (SCENARIO_TR.get(cls, cls), sid)
+
+    def _step(self):
+        """Next frame index for the commanded speed, or None while stopped."""
+        with self.lock:
+            if not self.cmd_duty:
+                self.pos = None
+                return None, 0
+            segs = self.segments.get(self.scn) or []
+            if not segs:
+                return None, 0
+            avail = sorted({d for d, _, _ in segs})
+            play = self.cmd_duty if self.cmd_duty in avail else min(avail, key=lambda x: abs(x - self.cmd_duty))
+            mine = [sg for sg in segs if sg[0] == play]
+            if self.changed or self.pos is None:
+                self.changed = False
+                self.seg_i = 0
+                self.pos = mine[0][1]
+            seg = mine[self.seg_i % len(mine)]
+            if self.pos >= seg[2]:                       # next recorded segment of this speed (loops)
+                self.seg_i += 1
+                seg = mine[self.seg_i % len(mine)]
+                self.pos = seg[1]
+            i = self.pos
+            self.pos += 1
+            return i, play
 
     def run(self):
         try:
@@ -176,18 +264,30 @@ class ReplayWorker(Worker):
             self.message = 'kayıt yüklenemedi: %s' % exc
             self.publish(True)
             return
-        i = 0
         while not self.stop_event.is_set():
-            if self.paused:
+            i, play = self._step()
+            sid = self.scn
+            cls = next(c for s, c, _ in self.scenarios if s == sid)
+            base = next(b for s, _, b in self.scenarios if s == sid)
+            self.motor.update(scenario=sid, scenario_name=SCENARIO_TR.get(cls, cls),
+                              calibration='kayıt: %s (referans %s)' % (sid, base))
+            if i is None:
+                idle = {k: dict(v) for k, v in self.last.items() if k in (3, 4)}
+                if 2 in self.last:
+                    idle[2] = dict(self.last[2], current_a=0.002, power_w=0.0)
+                self.last, self.dec = idle, None
                 self.motor.update(duty=0, monitored=False)
-                self.dec = None
-                self.publish(True)
+                self.message = 'SANAL MOTOR (%s): duruyor' % SCENARIO_TR.get(cls, cls)
             else:
-                d, last = self.frames[i % len(self.frames)]
-                i += 1
-                self.last, self.dec, self.dec_wall = last, d, time.monotonic()
-                self.motor.update(duty=d['duty'] or 0, monitored=d['duty'] in core.MONITORED_DUTIES)
-                self.publish(True)
+                d, last, _, _ = self.frames[i]
+                exact = play == self.cmd_duty
+                self.last = last
+                self.dec, self.dec_wall = (d if exact else None), time.monotonic()
+                self.motor.update(duty=self.cmd_duty, monitored=exact and play in core.MONITORED_DUTIES)
+                self.message = 'SANAL MOTOR (%s, kayıt %s): %%%d%s - gerçek motor yok' % (
+                    SCENARIO_TR.get(cls, cls), sid, self.cmd_duty,
+                    '' if exact else ', kayıtta yok: %%%d verisi gösteriliyor' % play)
+            self.publish(True)
             self.stop_event.wait(0.5 / self.speed)
 
 

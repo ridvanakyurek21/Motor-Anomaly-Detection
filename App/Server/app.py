@@ -7,6 +7,7 @@
   POST /api/control   {"token": t, "action": "start|speed|calibrate", "duty": 60}
   POST /api/stop, /api/estop              no PIN (safety)
 """
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -28,6 +29,12 @@ class Command(BaseModel):
     token: str = ''
     action: str
     duty: float | None = None
+    scenario: str | None = None
+
+
+def log_command(action, detail, ok, msg):
+    print('[%s] komut: %-9s %-14s -> %s %s' % (time.strftime('%H:%M:%S'), action, detail or '', 'OK ' if ok else 'RED',
+                                               msg), flush=True)
 
 
 def create_app(live, control, worker, mode='device'):
@@ -47,7 +54,8 @@ def create_app(live, control, worker, mode='device'):
 
     @app.get('/api/info')
     def info():
-        return dict(name='MotorScope', mode=mode, keepalive_s=core.KEEPALIVE_S, max_duty=core.MAX_DUTY,
+        sc = worker.scenario_list() if hasattr(worker, 'scenario_list') and worker.segments else []
+        return dict(name='MotorScope', mode=mode, scenarios=sc, keepalive_s=core.KEEPALIVE_S, max_duty=core.MAX_DUTY,
                     monitored_duties=list(core.MONITORED_DUTIES), point_hz=core.POINT_HZ, buffer_s=core.BUFFER_S)
 
     @app.post('/api/login')
@@ -61,10 +69,19 @@ def create_app(live, control, worker, mode='device'):
     def command(body: Command):
         if body.action in ('stop', 'estop'):
             ok, msg = worker.submit(body.action)
+            log_command(body.action, '', ok, msg)
             return dict(ok=ok, message=msg)
         if not control.check(body.token):
+            log_command(body.action, 'PIN yok', False, 'yetkisiz')
             raise HTTPException(401, 'kontrol için PIN gerekli')
-        ok, msg = worker.submit(body.action, body.duty)
+        if body.action == 'scenario':
+            ok, msg = worker.set_scenario(body.scenario) if hasattr(worker, 'set_scenario') else \
+                (False, 'senaryo yalnız sanal motorda')
+            detail = body.scenario
+        else:
+            ok, msg = worker.submit(body.action, body.duty)
+            detail = '' if body.duty is None else 'hız %%%g' % body.duty
+        log_command(body.action, detail, ok, msg)
         if not ok:
             return JSONResponse(dict(ok=False, message=msg), status_code=409)
         return dict(ok=True, message=msg)
@@ -72,11 +89,13 @@ def create_app(live, control, worker, mode='device'):
     @app.post('/api/stop')
     def stop():
         ok, msg = worker.submit('stop')
+        log_command('stop', '', ok, msg)
         return dict(ok=ok, message=msg)
 
     @app.post('/api/estop')
     def estop():
         ok, msg = worker.submit('estop')
+        log_command('estop', '', ok, msg)
         return dict(ok=ok, message=msg)
 
     if WEB.exists():

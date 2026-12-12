@@ -216,18 +216,53 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.api.get('/api/info').json()['monitored_duties'], [40, 60, 80])
 
 
-class TestReplay(unittest.TestCase):
-    def test_replay_imbalance_names_alarm(self):
+class TestVirtualMotor(unittest.TestCase):
+    """Replay = virtual motor: the commanded speed selects the recorded segment of that speed."""
+
+    def test_follows_commands(self):
         live = core.Live()
-        w = device.ReplayWorker(live, None, 'imbalance-05', speed=200)
+        w = device.ReplayWorker(live, None, 'healthy-10,overload-01', speed=100)
         w.start()
         try:
-            self.assertTrue(wait(lambda: any('DENGESİZLİK' in e['names'] for e in live.alarms.list()), 240))
-            cur = live.snapshot()['current']
-            self.assertEqual(cur['motor']['state'], 'replay')
-            self.assertIsNotNone(cur['sensors']['current_ma'])
-            self.assertTrue(w.submit('estop')[0])
-            self.assertTrue(wait(lambda: live.snapshot()['current']['motor']['duty'] == 0, 5))
+            self.assertTrue(wait(lambda: w.motor['state'] == 'replay' and w.scn, 300))
+            names = {x['id']: x for x in w.scenario_list()}
+            self.assertEqual(set(names), {'healthy-10', 'overload-01'})
+            self.assertEqual(names['healthy-10']['duties'], [40, 60, 80])
+            cur = lambda: live.snapshot()['current']
+            self.assertTrue(wait(lambda: cur()['motor']['duty'] == 40 and cur()['status'] != 'idle', 10))
+
+            def mean_current(n=10):
+                vals = []
+                end = time.monotonic() + 10
+                last = 0
+                while len(vals) < n and time.monotonic() < end:
+                    c = cur()
+                    if c['seq'] != last and c['sensors']['current_ma']:
+                        vals.append(c['sensors']['current_ma'])
+                        last = c['seq']
+                    time.sleep(0.004)
+                return sum(vals) / len(vals)
+            i40 = mean_current()
+            self.assertTrue(w.submit('speed', 80)[0])
+            time.sleep(0.3)                                    # past the speed-change transient
+            self.assertEqual(w.frames[w.pos - 1][0]['duty'], 80)  # playing the recorded 80 % segment
+            i80 = mean_current()
+            self.assertGreater(i80, i40 * 1.2)
+            self.assertTrue(cur()['motor']['monitored'])
+            ok, msg = w.submit('speed', 55)
+            self.assertTrue(ok)
+            self.assertIn('kayıtta yok', msg)
+            self.assertTrue(wait(lambda: cur()['motor']['duty'] == 55 and not cur()['motor']['monitored'], 5))
+            self.assertEqual(cur()['status'], 'idle')
+            w.submit('estop')
+            self.assertTrue(wait(lambda: cur()['motor']['duty'] == 0, 5))
+            self.assertTrue(wait(lambda: (cur()['sensors']['current_ma'] or 99) < 5, 5))
+            self.assertTrue(w.set_scenario('overload-01')[0])
+            self.assertFalse(w.set_scenario('nope')[0])
+            w.submit('speed', 60)
+            self.assertTrue(wait(lambda: cur()['motor'].get('scenario') == 'overload-01'
+                                 and cur()['motor']['duty'] == 60, 5))
+            self.assertFalse(w.submit('calibrate')[0])
         finally:
             w.shutdown()
 

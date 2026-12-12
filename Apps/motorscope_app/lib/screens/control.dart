@@ -106,6 +106,39 @@ class _ControlScreenState extends State<ControlScreen> {
         ),
         const SizedBox(height: 12),
         if (!ms.hasControl) _PinCard(ms: ms) else _UnlockedBar(ms: ms),
+        if (ms.virtual) ...[
+          const SectionTitle('Sanal motor: senaryo'),
+          Card(
+            color: Color.lerp(Pal.panel, Pal.accent, 0.08),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Gerçek motor yok: eski kayıtlardan sanal motor. Hız komutu o hızın gerçek kayıt parçasını '
+                    'oynatır; AI ve kurallar canlıdaki gibi karar verir.',
+                    style: TextStyle(color: Pal.dim, fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 10),
+                  if (ms.scenarios.isEmpty) const Text('kayıtlar hazırlanıyor…'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final sc in ms.scenarios)
+                        ChoiceChip(
+                          label: Text(sc.name),
+                          selected: m.scenario == sc.id,
+                          onSelected: canCmd ? (_) => run(() => ms.command('scenario', scenario: sc.id)) : null,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SectionTitle('Hız'),
         Card(
           child: Padding(
@@ -172,38 +205,39 @@ class _ControlScreenState extends State<ControlScreen> {
             ),
           ),
         ),
-        const SectionTitle('Kalibrasyon (AI normal davranışı öğrenir)'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  cal
-                      ? 'Kalibrasyon sürüyor (%${m.duty}) — motora dokunmayın'
-                      : m.calibrated
-                      ? 'Mevcut kalibrasyon: ${m.calibration}'
-                      : 'Kalibrasyon yok. İzleme için önce kalibre edin (~1,5 dk).',
-                  style: TextStyle(color: cal ? Pal.warn : Pal.text),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Ortam, montaj veya sensör yeri değiştiyse yeniden kalibre edin.',
-                  style: TextStyle(color: Pal.dim, fontSize: 12.5),
-                ),
-                const SizedBox(height: 10),
-                if (cal) const LinearProgressIndicator(),
-                if (!cal)
-                  OutlinedButton.icon(
-                    onPressed: canCmd ? calibrate : null,
-                    icon: const Icon(Icons.model_training),
-                    label: Text(m.calibrated ? 'Yeniden kalibre et' : 'Kalibre et'),
+        if (!ms.virtual) const SectionTitle('Kalibrasyon (AI normal davranışı öğrenir)'),
+        if (!ms.virtual)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    cal
+                        ? 'Kalibrasyon sürüyor (%${m.duty}) — motora dokunmayın'
+                        : m.calibrated
+                        ? 'Mevcut kalibrasyon: ${m.calibration}'
+                        : 'Kalibrasyon yok. İzleme için önce kalibre edin (~1,5 dk).',
+                    style: TextStyle(color: cal ? Pal.warn : Pal.text),
                   ),
-              ],
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Ortam, montaj veya sensör yeri değiştiyse yeniden kalibre edin.',
+                    style: TextStyle(color: Pal.dim, fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 10),
+                  if (cal) const LinearProgressIndicator(),
+                  if (!cal)
+                    OutlinedButton.icon(
+                      onPressed: canCmd ? calibrate : null,
+                      icon: const Icon(Icons.model_training),
+                      label: Text(m.calibrated ? 'Yeniden kalibre et' : 'Kalibre et'),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
         const SectionTitle('Güvenlik'),
         const Card(
           child: Padding(

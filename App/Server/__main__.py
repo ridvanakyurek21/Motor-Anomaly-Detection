@@ -19,7 +19,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--host', default='0.0.0.0')
     p.add_argument('--port', type=int, default=8800)
-    p.add_argument('--replay', help='kart yerine kayıtlı oturumu oynat (ör. imbalance-05, overload-01, healthy-10)')
+    p.add_argument("--replay", help="kart yerine kayıtlı oturum(lar)ı sırayla oynat, ör. healthy-10,overload-01,imbalance-06")
     p.add_argument('--baseline', help='--replay için kalibrasyon oturumu (varsayılan: en yakın sağlıklı)')
     p.add_argument('--port-uart', default='/dev/ttyUSB0')
     p.add_argument('--fresh-calibration', action='store_true', help='kayıtlı kalibrasyonu kullanma')
