@@ -536,6 +536,7 @@ class RealWorker(Worker):
                             if lost:
                                 self.message = 'kontrol eden uygulama bağlantısı koptu (%g s): motor güvenlik ' \
                                     'için durduruldu' % limit
+                                self.publish(True)
                         client.poll(0.01)                    # several loop rounds: queued frames go out too
                     except StopFailed as exc:
                         # the motor may still run: stop sending heartbeats at once (the board then faults the
