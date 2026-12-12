@@ -78,6 +78,10 @@ class Live:
             self.alarms.update(pkt)
             return pkt
 
+    def alarm_list(self):
+        with self.lock:
+            return self.alarms.list()
+
     def snapshot(self, since=0):
         with self.lock:
             pts = [p for p in self.points if p['seq'] > since] if since else list(self.points)
@@ -132,6 +136,7 @@ class Control:
         self.fails = 0
         self.locked_until = 0.0
         self.last_keepalive = None
+        self.owner = None                        # token that last started / changed the motor
         self.pin_file = pin_file
         self.generated_pin = None
         if pin:
@@ -180,9 +185,16 @@ class Control:
                 self.tokens.pop(token, None)
                 return False
             self.tokens[token] = now + TOKEN_S
-            if keepalive:
+            if keepalive and token == self.owner:
                 self.last_keepalive = now
             return True
+
+    def take_control(self, token):
+        """The client that commands the motor becomes the one whose polls keep it running (dead man)."""
+        with self.lock:
+            if token in self.tokens:
+                self.owner = token
+                self.last_keepalive = self.clock()
 
     def keepalive_lost(self):
         with self.lock:

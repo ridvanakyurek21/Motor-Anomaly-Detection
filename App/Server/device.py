@@ -7,6 +7,7 @@ polling with its token (dead man, core.KEEPALIVE_S), and is stopped on every err
 import json
 import queue
 import sqlite3
+import sys
 import threading
 import time
 from pathlib import Path
@@ -66,16 +67,39 @@ class Worker(threading.Thread):
         self.dec_wall = 0.0
         self.next_pub = 0.0
         self.vs = None
+        self.stop_gen = 0
+        self.stop_wall = -10.0
+        self.submit_lock = threading.RLock()
+        self.urgent = threading.Event()
+        self.urgent_estop = False
+        self.deferred = []                       # worker-owned: motion commands waiting for the next loop
 
     # ---- commands (called from HTTP threads) ----------------------------------
-    def submit(self, action, duty=None):
-        """Validate and queue a command.  Returns (ok, message)."""
+    def submit(self, action, duty=None, owner=None):
+        """Validate and queue a command.  Returns (ok, message).  Atomic against other submissions; `owner` (the
+        PIN token) becomes the dead-man owner only if the motion command is accepted."""
+        with self.submit_lock:
+            return self._submit(action, duty, owner)
+
+    def invalidate_motion(self):
+        """Every motion command queued so far is void (after any stop: user, safety, error, reboot)."""
+        with self.submit_lock:
+            self.stop_gen += 1
+
+    def _submit(self, action, duty, owner):
         st = self.motor['state']
         if action in ('stop', 'estop'):
+            self.stop_gen += 1                   # every motion command queued before this stop is void
+            if action == 'estop':
+                self.stop_wall = time.monotonic()   # and no new motion for 1 s after an emergency stop
             self.cmds.put((action, None))
+            self.urgent_estop = self.urgent_estop or action == 'estop'
+            self.urgent.set()                    # the heartbeat thread applies it even if the worker is busy
             return True, 'acil durdurma gönderildi' if action == 'estop' else 'durdurma gönderildi'
         if st in ('connecting', 'error'):
             return False, 'kart hazır değil (%s)' % core.MOTOR_TR.get(st, st)
+        if action in ('start', 'speed', 'calibrate') and time.monotonic() - self.stop_wall < 1.0:
+            return False, 'acil durdurmadan hemen sonra: 1 s bekleyip tekrar deneyin'
         if action in ('start', 'speed'):
             if st == 'calibrating':
                 return False, 'kalibrasyon sürüyor: hız değiştirilemez'
@@ -83,15 +107,18 @@ class Worker(threading.Thread):
             if err:
                 return False, err
             if d == 0:
-                self.cmds.put(('stop', None))
-                return True, 'hız 0: motor durduruluyor'
-            self.cmds.put(('speed', d))
+                return self._submit('stop', None, None)
+            if owner:
+                self.control.take_control(owner)
+            self.cmds.put(('speed', (d, self.stop_gen)))
             note = '' if d in core.MONITORED_DUTIES else ' (AI/kural izleme yalnız %40/60/80 hızlarında)'
             return True, 'motor %%%d%s' % (d, note)
         if action == 'calibrate':
             if st not in ('ready', 'running', 'replay'):
                 return False, 'kalibrasyon şimdi başlatılamaz'
-            self.cmds.put(('calibrate', None))
+            if owner:
+                self.control.take_control(owner)
+            self.cmds.put(('calibrate', (None, self.stop_gen)))
             return True, 'kalibrasyon başladı: 3 x %d s, motora dokunmayın' % CAL_S
         return False, 'bilinmeyen komut'
 
@@ -198,7 +225,9 @@ class ReplayWorker(Worker):
         hybrid.feed(mon, samples, phases, True, on_decision=on_dec)
         return frames, base
 
-    def submit(self, action, duty=None):
+    def submit(self, action, duty=None, owner=None):
+        if owner and action in ('start', 'speed'):
+            self.control.take_control(owner)
         with self.lock:
             if action in ('stop', 'estop'):
                 self.cmd_duty = 0
@@ -291,7 +320,20 @@ class ReplayWorker(Worker):
             self.stop_event.wait(0.5 / self.speed)
 
 
+def log_exc(what):
+    import traceback
+    print('[%s] %s:\n%s' % (time.strftime('%H:%M:%S'), what, traceback.format_exc()), file=sys.stderr, flush=True)
+
+
 class I2CLock(Exception):
+    pass
+
+
+class StopFailed(Exception):
+    pass
+
+
+class BoardRebooted(Exception):
     pass
 
 
@@ -306,6 +348,7 @@ class RealWorker(Worker):
         self.use_calibration = use_calibration
         self.cal_s = cal_s
         self.client_factory = client_factory
+        self.lock = threading.RLock()
         self.calibration_file = Path(calibration_file or CALIBRATION)
         self.rules = rules
         self.resets = 0
@@ -324,28 +367,35 @@ class RealWorker(Worker):
         return DeviceClient(self.port, str(self.db), 'motorscope-app', 'motor', 'bench:v2', discovery_timeout=10)
 
     def _set_duty(self, client, duty):
+        """Speed change while running = DUTY only (CLEAR would disarm the running motor); CLEAR only a FAULT."""
         from App.AI.tools.fazd_live_console import set_duty
-        if duty:
-            try:
-                client.request('clear')
-            except Exception:
-                pass
+        if duty and client.state == 3:
+            client.request('clear')
         if not set_duty(client, duty):
             raise RuntimeError('motor komutu kabul edilmedi')
 
-    def _stop_motor(self, client, estop=False):
-        try:
-            if estop:
-                client.request('estop')
-            else:
-                if client.owns_arm:
-                    client.request('duty', 0)
-                client.request('stop')
-        except Exception as exc:
-            self.message = 'durdurma hatası: %s' % exc
+    def _stop_motor(self, client, estop=False, invalidate=True):
+        """STOP (or ESTOP) must be confirmed; otherwise raise: the session ends, the client is closed, the
+        heartbeat stops and the firmware faults the motor within 500 ms."""
+        if invalidate:                           # user stops were already counted when submitted
+            self.invalidate_motion()
+            self.deferred.clear()
+        ok = False
+        for op in (('estop',) if estop else ()) + ('stop',):
+            for _ in range(2):
+                try:
+                    client.request(op, timeout=1)
+                    ok = True
+                    break
+                except Exception as exc:
+                    self.message = 'durdurma hatası (%s): %s' % (op, exc)
+            if ok:
+                break
         self.motor.update(duty=0, monitored=False, state='ready' if self.motor['state'] != 'error' else 'error')
         self.phase_on = False
         self.cal = None
+        if not ok:
+            raise StopFailed(self.message)
 
     def run(self):
         try:                                     # models first: the UART must be polled once acquisition runs
@@ -361,20 +411,37 @@ class RealWorker(Worker):
         while not self.stop_event.is_set():
             try:
                 with self._client() as client:
+                    hb_stop = self._start_heartbeat(client)
                     try:
-                        self.session(client)
+                        with self.lock:
+                            self.session(client)
                     finally:
+                        hb_stop.set()
+                        self.lock.acquire()
                         if getattr(self, 'con', None) is not None:
                             self.con.close()
                             self.con = None
-                        self._stop_motor(client)
                         try:
-                            client.request('stopacq')
+                            self._stop_motor(client)
+                        except StopFailed:
+                            pass                         # closing the client stops the heartbeat -> board FAULT
+                        try:
+                            client.request('stopacq', timeout=1)
                         except Exception:
                             pass
-            except (I2CLock, TimeoutError, OSError) as exc:
+                        finally:
+                            self.lock.release()
+            except BoardRebooted:
+                self.motor.update(state='connecting', duty=0, monitored=False)
+                self.message = 'kart yeniden başladı (motor durdu): yeniden bağlanılıyor'
+                self.publish(True)
+                self.stop_event.wait(1.0)
+            except (I2CLock, TimeoutError, OSError, StopFailed) as exc:
+                log_exc('kart oturumu bitti')
                 self.motor.update(state='error', duty=0, monitored=False)
-                what = 'I2C hattı kilitlendi (%s)' % exc if isinstance(exc, I2CLock) else 'kart cevap vermiyor: %s' % exc
+                what = ('I2C hattı kilitlendi (%s)' % exc if isinstance(exc, I2CLock) else
+                        'durdurma onaylanmadı: bağlantı kesildi, kart heartbeat yokluğunda motoru durdurur'
+                        if isinstance(exc, StopFailed) else 'kart cevap vermiyor: %s' % exc)
                 if isinstance(exc, I2CLock) and self.resets < 3:
                     from App.AI.tools.fazd_v3_live import stlink_reset
                     self.resets += 1
@@ -386,10 +453,62 @@ class RealWorker(Worker):
                     self.publish(True)
                 self.stop_event.wait(5.0)
             except Exception as exc:          # never leave the loop silently
+                log_exc('sunucu hatası')
                 self.motor.update(state='error', duty=0, monitored=False)
                 self.message = 'sunucu hatası: %s' % exc
                 self.publish(True)
                 self.stop_event.wait(5.0)
+
+    def _start_heartbeat(self, client):
+        """The board faults the motor if no heartbeat arrives for 500 ms.  The worker loop can be busy for a
+        while (monitor windows, HTTP load in the same process), so a small thread keeps polling the client
+        (= sends the heartbeat) whenever the worker has not polled for 50 ms.  All client access is under
+        self.lock; the worker releases it only while it processes samples."""
+        stop = threading.Event()
+        orig = client.poll
+        self.last_poll = time.monotonic()
+
+        def poll(seconds=0):
+            self.last_poll = time.monotonic()
+            return orig(seconds)
+        client.poll = poll
+
+        worker_ident = threading.get_ident()
+
+        def beat():
+            warned = 0.0
+            while not stop.wait(0.02):
+                gap = time.monotonic() - self.last_poll
+                if gap < 0.05:
+                    continue
+                if gap > 0.3 and time.monotonic() - warned > 5:      # diagnosis: what blocks the UART loop?
+                    import traceback
+                    warned = time.monotonic()
+                    frame = sys._current_frames().get(worker_ident)
+                    print('[%s] UYARI: %.0f ms poll yok; işçi şurada:\n%s' % (
+                        time.strftime('%H:%M:%S'), gap * 1e3, ''.join(traceback.format_stack(frame)[-4:])
+                        if frame else '?'), file=sys.stderr, flush=True)
+                if self.lock.acquire(timeout=0.05):
+                    try:
+                        if stop.is_set():
+                            continue
+                        lost = self.motor['duty'] > 0 and self.control.keepalive_lost()
+                        if self.urgent.is_set() or lost:     # worker busy: stop the board now (it catches up)
+                            estop, self.urgent_estop = self.urgent_estop, False
+                            self.urgent.clear()
+                            self._stop_motor(client, estop=estop)
+                            if lost:
+                                self.message = 'kontrol eden uygulama bağlantısı koptu (%g s): motor güvenlik ' \
+                                    'için durduruldu' % core.KEEPALIVE_S
+                        client.poll(0.01)                    # several loop rounds: queued frames go out too
+                    except Exception:
+                        if time.monotonic() - warned > 5:
+                            warned = time.monotonic()
+                            log_exc('heartbeat poll hatası')
+                    finally:
+                        self.lock.release()
+        threading.Thread(target=beat, daemon=True, name='board-heartbeat').start()
+        return stop
 
     def session(self, client):
         from App.AI.tools.fazd_live_console import pump
@@ -402,7 +521,11 @@ class RealWorker(Worker):
             client.configure('sensor_mask', 15)
         client.request('start')
         pump(client, 1.0)
-        con = self.con = sqlite3.connect(client.database)
+        try:                                             # live DB is throw-away: no fsync per sample
+            client.gateway.store.db.execute('PRAGMA synchronous=OFF')
+        except Exception:
+            pass
+        con = self.con = sqlite3.connect(client.database, timeout=0.1)
         boot = client.boot
         device = client.gateway.store.device_id
         last_rec = con.execute('select coalesce(max(record),0) from samples where device=? and boot=?',
@@ -417,19 +540,29 @@ class RealWorker(Worker):
         self.message = 'hazır' + ('' if self.mon else ': önce kalibrasyon yapın (3 x %d s)' % self.cal_s)
         while not self.stop_event.is_set():
             client.poll(0.02)                            # also sends the board heartbeat while armed
-            self._commands(client)
-            rows = con.execute('select record,sensor,flags,timestamp_us,sensor_sequence,status,v0,v1,v2 from samples '
-                               'where device=? and boot=? and record>? order by record limit 2000',
-                               (device, boot, last_rec)).fetchall()
+            try:                                         # bounded: the heartbeat must go out every <500 ms
+                rows = con.execute('select record,sensor,flags,timestamp_us,sensor_sequence,status,v0,v1,v2 from '
+                                   'samples where device=? and boot=? and record>? order by record limit 300',
+                                   (device, boot, last_rec)).fetchall()
+            except sqlite3.OperationalError:             # gateway holds the write lock: next round
+                rows = []
             now = time.monotonic()
-            for row in rows:
-                last_rec = row[0]
-                s = hybrid.sample_from_row(boot, row)
-                self.latest_t = max(self.latest_t, s['timestamp_us'])
-                if s['values'] and not s['status']:
-                    self.last[s['sensor']] = s['values']
-                    seen[s['sensor']] = now
-                self._feed(s)
+            self.lock.release()                          # heartbeat thread may poll while we compute
+            try:
+                for row in rows:
+                    last_rec = row[0]
+                    s = hybrid.sample_from_row(boot, row)
+                    self.latest_t = max(self.latest_t, s['timestamp_us'])
+                    if s['values'] and not s['status']:
+                        self.last[s['sensor']] = s['values']
+                        seen[s['sensor']] = now
+                    self._feed(s)
+            finally:
+                self.lock.acquire()
+            client.poll(0)
+            if client.boot != boot:                      # board restarted (power dip, watchdog, reset button)
+                raise BoardRebooted()
+            self._commands(client)                       # after the samples already received (phase boundary)
             if sum(now - seen[k] > 3.0 for k in I2C) >= 2:
                 raise I2CLock(', '.join(hybrid.SENSOR_NAMES[k] for k in I2C if now - seen[k] > 3.0))
             running = self.motor['duty'] > 0
@@ -437,6 +570,7 @@ class RealWorker(Worker):
                 self._stop_motor(client)
                 self.message = 'kontrol eden uygulama bağlantısı koptu (%g s): motor güvenlik için durduruldu' \
                     % core.KEEPALIVE_S
+                self.publish(True)
             if self.cal and now >= self.cal['until']:
                 self._calibration_step(client)
             if now >= next_status:
@@ -445,6 +579,7 @@ class RealWorker(Worker):
                 if st['state_name'] == 'FAULTED' and running:
                     self._stop_motor(client)
                     self.message = 'kart FAULT (%s): motor durduruldu; tekrar başlatabilirsiniz' % st['faults']
+                    self.publish(True)
             self.publish()
 
     # ---- monitor feeding ---------------------------------------------------------
@@ -470,38 +605,66 @@ class RealWorker(Worker):
         mon.next_tick = None
 
     def _commands(self, client):
+        """Stops first (all of them), then at most one motion command per loop; motion commands queued before a
+        stop are dropped; transitions are re-validated here (HTTP validation is only a first check)."""
+        items, self.deferred = self.deferred, []         # older deferred commands keep their place
         while True:
             try:
-                action, arg = self.cmds.get_nowait()
+                items.append(self.cmds.get_nowait())
             except queue.Empty:
+                break
+        if not items:
+            return
+        try:
+            self._run_commands(client, items)
+        finally:
+            self.publish(True)                           # the app sees the result at once
+
+    def _run_commands(self, client, items):
+        stops = [a for a, _ in items if a in ('stop', 'estop')]
+        motion = [(a, arg) for a, arg in items if a not in ('stop', 'estop') and arg[1] == self.stop_gen]
+        try:
+            if stops:
+                self.urgent.clear()
+                self._stop_motor(client, estop='estop' in stops, invalidate=False)
+                self.message = 'ACİL DURDURMA yapıldı' if 'estop' in stops else 'motor durduruldu'
+            if not motion:
                 return
-            try:
-                if action in ('stop', 'estop'):
-                    self._stop_motor(client, estop=action == 'estop')
-                    self.message = 'ACİL DURDURMA yapıldı' if action == 'estop' else 'motor durduruldu'
-                elif action == 'speed':
-                    if self.cal:
-                        continue
-                    self._set_duty(client, arg)
-                    self.motor.update(state='running', duty=arg)
-                    self.dec = None
-                    if self.mon is not None and arg in core.MONITORED_DUTIES:
-                        self._begin(self.mon, arg, True)
-                        self.phase_on = True
-                    else:
-                        self.phase_on = False
-                    self.motor['monitored'] = self.phase_on
-                    self.message = 'motor %%%d' % arg + ('' if self.phase_on else (
-                        ': izleme için önce kalibrasyon' if self.mon is None else ': bu hızda yalnız sensör değerleri'))
-                elif action == 'calibrate':
-                    mon = v31.make_monitor('v31', self.rules, self.vs, self.prior, use_encoder=False)
-                    self.cal = dict(mon=mon, steps=list(core.MONITORED_DUTIES), until=0.0)
+            self.deferred = motion[1:]                   # keep order: the rest waits for the next loop
+            action, (arg, gen) = motion[0]
+            if gen != self.stop_gen:                     # a stop arrived meanwhile
+                return
+            if self.control.keepalive_lost():            # the commanding app is already gone
+                self.message = 'komut uygulanmadı: kontrol eden uygulama bağlantısı yok'
+                return
+            if action == 'speed':
+                if self.cal:
+                    return
+                self._set_duty(client, arg)
+                self.motor.update(state='running', duty=arg)
+                self.dec = None
+                if self.mon is not None and arg in core.MONITORED_DUTIES:
+                    self._begin(self.mon, arg, True)
+                    self.phase_on = True
+                else:
                     self.phase_on = False
-                    self.dec = None
-                    self._calibration_step(client)
-            except Exception as exc:
-                self._stop_motor(client)
-                self.message = 'komut hatası (%s): motor durduruldu' % exc
+                self.motor['monitored'] = self.phase_on
+                self.message = 'motor %%%d' % arg + ('' if self.phase_on else (
+                    ': izleme için önce kalibrasyon' if self.mon is None else ': bu hızda yalnız sensör değerleri'))
+            elif action == 'calibrate':
+                if self.cal:
+                    return                               # already calibrating: ignore the duplicate
+                mon = v31.make_monitor('v31', self.rules, self.vs, self.prior, use_encoder=False)
+                self.cal = dict(mon=mon, steps=list(core.MONITORED_DUTIES), until=0.0)
+                self.phase_on = False
+                self.dec = None
+                self._calibration_step(client)
+        except StopFailed:
+            raise
+        except Exception as exc:
+            log_exc('komut hatası')
+            self.message = 'komut hatası (%s): motor durduruldu' % exc
+            self._stop_motor(client)
 
     def _calibration_step(self, client):
         cal = self.cal
@@ -513,9 +676,9 @@ class RealWorker(Worker):
             self.motor.update(state='calibrating', duty=d, monitored=False)
             self.message = 'KALİBRASYON %%%d (%d/3) - motora dokunmayın' % (d, 3 - len(cal['steps']))
             return
-        problems = cal['mon'].finish_commissioning()
         self.cal = None
-        self._stop_motor(client)
+        self._stop_motor(client)                         # first: the fit below takes a while
+        problems = cal['mon'].finish_commissioning()
         if problems:
             self.message = 'kalibrasyon geçersiz: %s' % '; '.join(problems)
             return

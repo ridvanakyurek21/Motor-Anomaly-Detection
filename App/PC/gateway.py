@@ -30,7 +30,7 @@ class Store:
         if not all((device_id, installation_id, motor_id, profile_id)):
             raise ValueError("installation mapping is required")
         self.device_id, self.installation = device_id.lower(), installation_id
-        self.db = sqlite3.connect(filename)
+        self.db = sqlite3.connect(filename, check_same_thread=False)  # callers serialise access
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.executescript("""

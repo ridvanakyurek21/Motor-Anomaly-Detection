@@ -7,12 +7,13 @@
   POST /api/control   {"token": t, "action": "start|speed|calibrate", "duty": 60}
   POST /api/stop, /api/estop              no PIN (safety)
 """
+import json
 import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -26,7 +27,7 @@ class Login(BaseModel):
 
 
 class Command(BaseModel):
-    token: str = ''
+    token: str | None = None
     action: str
     duty: float | None = None
     scenario: str | None = None
@@ -46,11 +47,11 @@ def create_app(live, control, worker, mode='device'):
     def get_live(since: int = 0, token: str = ''):
         snap = live.snapshot(since)
         snap['control'] = control.check(token) if token else False
-        return snap
+        return Response(json.dumps(snap, ensure_ascii=False, default=float), media_type='application/json')
 
     @app.get('/api/alarms')
     def get_alarms():
-        return dict(alarms=live.alarms.list())
+        return dict(alarms=live.alarm_list())
 
     @app.get('/api/info')
     def info():
@@ -79,7 +80,7 @@ def create_app(live, control, worker, mode='device'):
                 (False, 'senaryo yalnız sanal motorda')
             detail = body.scenario
         else:
-            ok, msg = worker.submit(body.action, body.duty)
+            ok, msg = worker.submit(body.action, body.duty, owner=body.token)  # owner: dead man, if accepted
             detail = '' if body.duty is None else 'hız %%%g' % body.duty
         log_command(body.action, detail, ok, msg)
         if not ok:

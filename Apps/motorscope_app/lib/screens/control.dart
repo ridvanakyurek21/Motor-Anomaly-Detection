@@ -106,6 +106,18 @@ class _ControlScreenState extends State<ControlScreen> {
         ),
         const SizedBox(height: 12),
         if (!ms.hasControl) _PinCard(ms: ms) else _UnlockedBar(ms: ms),
+        if (ms.mode == 'emulator')
+          Card(
+            color: Color.lerp(Pal.panel, Pal.accent, 0.08),
+            child: const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                'KART EMÜLATÖRÜ: gerçek kart yok. Gerçek firmware durum makinesi ve UART protokolü PC\'de '
+                'çalışıyor, sensör verisi kayıtlı oturumlardan. Kartsız prova içindir.',
+                style: TextStyle(color: Pal.dim, fontSize: 12.5),
+              ),
+            ),
+          ),
         if (ms.virtual) ...[
           const SectionTitle('Sanal motor: senaryo'),
           Card(

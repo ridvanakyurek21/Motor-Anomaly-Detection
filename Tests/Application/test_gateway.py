@@ -88,7 +88,8 @@ with tempfile.TemporaryDirectory() as temp:
     for byte in hello:
         gateway.feed(bytes([byte]), 5000)
     assert gateway.boot == 123 and gateway.endpoint.next_rx == 1
-    assert gateway.command(9, 5000) == 33
+    first_id = gateway.command(9, 5000)          # unique high ID, never below the device's last + 32
+    assert first_id >= 33 and first_id >= 0xE0000000
     outbound = []
     gateway.service(5000, lambda b: outbound.append(b) or True)
     decoded = [g.link.decode(w[1:-1]) for w in outbound]
@@ -127,7 +128,8 @@ with tempfile.TemporaryDirectory() as temp:
     struct.pack_into("<III", resume_info, 64, 500, 700, 1000)
     resumed.feed(discovery(124, bytes(resume_info)), 5005)
     assert resumed.endpoint.next_tx == 500 and resumed.endpoint.next_rx == 700
-    assert resumed.command(1, 5005) == 1033
+    rid = resumed.command(1, 5005)
+    assert rid >= 1033 and resumed.command(1, 5005) == rid + 1
     # Exactly bounded pending commands.
     for i in range(8):
         assert gateway.command(1, 5005) is not None

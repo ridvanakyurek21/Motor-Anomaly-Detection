@@ -2,6 +2,8 @@
 
   Backend/.venv/bin/python -m App.Server                       # real board on /dev/ttyUSB0
   Backend/.venv/bin/python -m App.Server --replay imbalance-05 # no board: recorded session (demo / development)
+  Backend/.venv/bin/python -m App.Server --emulator healthy-10 # no board: firmware core emulator on a PTY
+                                                               # (real DeviceClient/gateway/protocol; own data dir)
   MOTORSCOPE_PIN=4321 ... -m App.Server                        # set the control PIN (else stored / generated)
 """
 import argparse
@@ -24,9 +26,25 @@ def main():
     p.add_argument('--port-uart', default='/dev/ttyUSB0')
     p.add_argument('--fresh-calibration', action='store_true', help='kayıtlı kalibrasyonu kullanma')
     p.add_argument('--cal-s', type=float, default=device.CAL_S, help='kalibrasyon süresi / hız (s)')
+    p.add_argument('--emulator', metavar='OTURUM',
+                   help='kart yerine kart emülatörü (gerçek firmware çekirdeği + kayıtlı sensör verisi), ör. healthy-10; '
+                        'veriler App/Data/server-emulator/ altına yazılır')
     a = p.parse_args()
+    sys.setswitchinterval(0.001)                         # UART heartbeat thread gets the GIL quickly under load
+    board = None
+    if a.emulator:
+        from tools.board_emulator import RemoteBoard
+        device.DATA = device.DATA.parent / 'server-emulator'     # never touch the real board's calibration/PIN
+        device.CALIBRATION = device.DATA / 'calibration.json'
+        board = RemoteBoard(a.emulator)
+        a.port_uart = board.port
+        control_file = device.DATA / 'control.txt'
+        print('KART EMÜLATÖRÜ: %s, senaryo %s; arıza denemesi: echo "scenario overload-01" >> %s '
+              '(ayrıca "i2c off", "i2c on", "reboot")' % (board.port, a.emulator, control_file), flush=True)
     device.DATA.mkdir(parents=True, exist_ok=True)
-    control = core.Control(str(device.DATA / 'pin.json'), pin=os.environ.get('MOTORSCOPE_PIN'))
+    pin_file = (device.DATA.parent / 'server' if a.emulator else device.DATA) / 'pin.json'
+    pin_file.parent.mkdir(parents=True, exist_ok=True)
+    control = core.Control(str(pin_file), pin=os.environ.get('MOTORSCOPE_PIN'))
     if control.generated_pin:
         print('*** Yeni kontrol PIN\'i: %s  (App/Data/server/pin.json; değiştirmek için MOTORSCOPE_PIN=...) ***'
               % control.generated_pin, flush=True)
@@ -41,6 +59,29 @@ def main():
         worker = device.RealWorker(live, control, port=a.port_uart, use_calibration=not a.fresh_calibration,
                                    cal_s=a.cal_s)
     worker.start()
+    if board is not None:
+        import threading
+        import time
+
+        def control_loop():                              # same command file as tools/board_emulator.py --control
+            seen = len(control_file.read_text().splitlines()) if control_file.exists() else 0
+            while True:
+                time.sleep(0.5)
+                lines = control_file.read_text().splitlines() if control_file.exists() else []
+                for line in lines[seen:]:
+                    w = line.split()
+                    try:
+                        if w[:1] == ['scenario'] and len(w) == 2:
+                            board.set_scenario(w[1])
+                        elif w in (['i2c', 'off'], ['i2c', 'on']):
+                            board.i2c(w[1] == 'on')
+                        elif w == ['reboot']:
+                            board.reboot()
+                        print('emülatör: %s' % line, flush=True)
+                    except Exception as exc:
+                        print('emülatör komutu hatası (%s): %s' % (line, exc), flush=True)
+                seen = len(lines)
+        threading.Thread(target=control_loop, daemon=True).start()
 
     def on_signal(signum, frame):
         worker.submit('stop')
@@ -48,13 +89,15 @@ def main():
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, on_signal)
     signal.signal(signal.SIGHUP, on_signal)
-    app = create_app(live, control, worker, mode='replay' if a.replay else 'device')
+    app = create_app(live, control, worker, mode='replay' if a.replay else 'emulator' if a.emulator else 'device')
     try:
         uvicorn.run(app, host=a.host, port=a.port, log_level='warning')
     finally:
         worker.submit('stop')
         worker.shutdown()
         worker.join(timeout=5)
+        if board is not None:
+            board.close()
         print('sunucu kapandı, motor durduruldu', flush=True)
     return 0
 

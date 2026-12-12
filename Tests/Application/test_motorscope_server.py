@@ -56,7 +56,11 @@ class FakeBoard:
     def __exit__(self, *_):
         self.db.close()
 
-    def request(self, op, arg=None):
+    @property
+    def state(self):
+        return 2 if self.duty else (1 if self.owns_arm else 0)
+
+    def request(self, op, arg=None, timeout=3):
         self.log.append((op, arg))
         if op == 'arm':
             self.owns_arm = True
@@ -142,13 +146,20 @@ class TestControl(unittest.TestCase):
         with self.assertRaises(ValueError):
             core.Control(os.path.join(self.dir, 'bad.json'), pin='12a')
 
-    def test_keepalive(self):
-        tok, _ = self.c.login('2468')
+    def test_keepalive_only_from_the_controlling_client(self):
+        a, _ = self.c.login('2468')
+        b, _ = self.c.login('2468')
         self.assertTrue(self.c.keepalive_lost())
-        self.c.check(tok)
+        self.c.check(a)
+        self.assertTrue(self.c.keepalive_lost())          # nobody has taken control yet
+        self.c.take_control(a)
         self.assertFalse(self.c.keepalive_lost())
-        self.clock.t += core.KEEPALIVE_S + 0.1
+        self.clock.t += core.KEEPALIVE_S - 1
+        self.c.check(b)                                   # another viewer with a PIN does not keep it alive
+        self.clock.t += 1.1
         self.assertTrue(self.c.keepalive_lost())
+        self.c.check(a)
+        self.assertFalse(self.c.keepalive_lost())
 
     def test_duty_limits(self):
         self.assertEqual(core.validate_duty('60'), (60, None))
@@ -188,7 +199,7 @@ class FakeWorker:
     def __init__(self):
         self.calls = []
 
-    def submit(self, action, duty=None):
+    def submit(self, action, duty=None, owner=None):
         self.calls.append((action, duty))
         return (action != 'calibrate'), 'ok'
 
@@ -276,6 +287,7 @@ class BoardMixin:
         self.live = core.Live()
         self.control = core.Control(os.path.join(tmp, 'pin.json'), pin='2468')
         self.token = self.control.login('2468')[0]
+        self.control.take_control(self.token)
         w = device.RealWorker(self.live, self.control, client_factory=lambda: self.board, cal_s=cal_s,
                               calibration_file=calibration_file or os.path.join(tmp, 'cal.json'),
                               rules=types.SimpleNamespace() if self.rules is None else self.rules)
@@ -306,6 +318,44 @@ class TestRealWorkerWithFakeBoard(BoardMixin, unittest.TestCase):
         self.assertTrue(wait(lambda: ('estop', None) in self.board.log))
         self.assertEqual(self.board.duty, 0)
         self.assertFalse(w.submit('speed', 120)[0])
+
+    def test_motion_queued_before_a_stop_never_runs(self):
+        w = self.make()
+        self.control.check(self.token)
+        with w.lock:                                    # worker busy: both commands wait in the queue
+            self.assertTrue(w.submit('speed', 60)[0])
+            self.assertTrue(w.submit('stop')[0])
+        time.sleep(0.5)
+        self.assertNotIn(('duty', 6000), self.board.log)
+        self.assertEqual(self.board.duty, 0)
+        self.assertTrue(w.submit('speed', 40)[0])       # a fresh command after the stop works
+        self.assertTrue(wait(lambda: self.board.duty == 40))
+        w.submit('stop')
+
+    def test_deferred_commands_keep_their_order(self):
+        w = self.make()
+        self.control.check(self.token)
+        with w.lock:
+            for d in (40, 60, 80):
+                w.submit('speed', d)
+        self.assertTrue(wait(lambda: self.board.duty == 80))
+        duties = [a for op, a in self.board.log if op == 'duty' and a]
+        self.assertEqual(duties[-3:], [4000, 6000, 8000])
+        w.submit('stop')
+
+    def test_rejected_command_does_not_take_over_the_dead_man(self):
+        w = self.make()
+        other = self.control.login('2468')[0]
+        with mock.patch.object(core, 'KEEPALIVE_S', 1.0):
+            self.control.check(self.token)
+            w.submit('speed', 40, owner=self.token)
+            self.assertTrue(wait(lambda: self.board.duty == 40))
+            self.assertFalse(w.submit('speed', 300, owner=other)[0])   # rejected: no ownership
+            end = time.monotonic() + 3
+            while time.monotonic() < end and self.board.duty:
+                self.control.check(other)                # only the other app keeps polling
+                time.sleep(0.1)
+            self.assertEqual(self.board.duty, 0)
 
     def test_dead_man_stops_motor(self):
         w = self.make()
