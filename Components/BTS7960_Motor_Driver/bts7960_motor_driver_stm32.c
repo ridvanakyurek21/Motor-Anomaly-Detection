@@ -174,6 +174,20 @@ BTS7960_Status_t BTS7960_STM32_Init(BTS7960_STM32_Handle_t *h, const BTS7960_STM
     return BTS7960_Init(&h->motor, &io, c);
 }
 
+BTS7960_Status_t BTS7960_STM32_Check(BTS7960_STM32_Handle_t *h)
+{
+    if (!h)
+        return BTS7960_ERROR_NULL;
+    if (!h->attached)
+        return BTS7960_ERROR_NOT_INITIALIZED;
+    if (h->started != 3U || !healthy(h))
+    {
+        disable(h);
+        return BTS7960_ERROR_IO;
+    }
+    return BTS7960_OK;
+}
+
 BTS7960_Status_t BTS7960_STM32_Deinit(BTS7960_STM32_Handle_t *h)
 {
     if (!h)

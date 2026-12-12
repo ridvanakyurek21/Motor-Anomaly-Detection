@@ -245,6 +245,11 @@ int AppBoardMotor(void *context, unsigned op, int32_t value)
         break;
     case APP_MOTOR_SERVICE:
         r = BTS7960_Service(&motor.motor);
+        if (r == BTS7960_OK)
+        {
+            /* timer upset (e.g. lost MOE/CCER) is noticed here, not only at the next motor command */
+            r = BTS7960_STM32_Check(&motor);
+        }
         break;
     default:
         break;

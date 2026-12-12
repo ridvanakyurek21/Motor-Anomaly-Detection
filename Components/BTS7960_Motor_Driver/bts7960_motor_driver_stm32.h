@@ -40,6 +40,10 @@ extern "C"
     /* Always disable EN first; stop both PWM channels. If error, ownership may
      * remain for cleanup retry. Reinitialization only with physically stopped load. */
     BTS7960_Status_t BTS7960_STM32_Deinit(BTS7960_STM32_Handle_t *);
+    /* Periodic hardware check (call with Service): the timer configuration captured at Init (ARR, PSC, CCMR,
+     * CCER output enables, CEN, MOE) must be intact.  On a mismatch EN is forced LOW and BTS7960_ERROR_IO is
+     * returned, so a corrupted PWM output is noticed at once instead of at the next motor command. */
+    BTS7960_Status_t BTS7960_STM32_Check(BTS7960_STM32_Handle_t *);
 #ifdef __cplusplus
 }
 #endif

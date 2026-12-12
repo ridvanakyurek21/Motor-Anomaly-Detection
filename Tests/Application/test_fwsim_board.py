@@ -201,18 +201,19 @@ class FwSimBoard(unittest.TestCase):
         self.assertTrue(any(lbl for _, lbl in seen), seen[-3:])
 
     def test_6_driver_output_lost(self):
-        """FINDING check: TIM1 main output enable (MOE) lost while running at constant duty (EMI/ESD upset).
-        The BTS7960 driver's health check runs when a command touches the driver; this test records whether
-        the firmware notices without a new command."""
+        """TIM1 main output enable (MOE) lost while running at constant duty (EMI/ESD upset): since 12 Dec 2026 the
+        periodic driver service (BTS7960_STM32_Check) notices it at once: DRIVER fault, EN low; the server then
+        resets the board (STOP is refused by a stuck driver) and the motor is usable again."""
         self.run_at(40)
         time.sleep(1)
         b0 = self.board.boot
         self.board.fault(4)
-        noticed = wait(lambda: self.st()['state'] != RUNNING, 4)
+        noticed = wait(lambda: self.st()['state'] != RUNNING, 2)
         s = self.st()
         print('\nTIM1 MOE kaybı: firmware fark etti=%s durum=%s arıza=0x%x' % (noticed, s['state'], s['faults']),
               flush=True)
-        type(self).moe_noticed = noticed
+        self.assertTrue(noticed, s)
+        self.assertEqual(s['faults'] & 4, 4)
         # a new speed command must either work (driver re-initialised) or be refused, never silently "run"
         self.worker.submit('speed', 60, owner=self.token)
         time.sleep(2)

@@ -298,6 +298,28 @@ static void adapter(void)
     timer2.PSC++;
     assert(BTS7960_SetDuty(&h.motor, 5000) == BTS7960_ERROR_IO && !enabled());
     assert(BTS7960_STM32_Deinit(&h) == BTS7960_OK);
+    /* periodic check: intact timer OK while running; lost MOE / output enable / CEN -> EN low + IO */
+    assert(BTS7960_STM32_Check(NULL) == BTS7960_ERROR_NULL);
+    for (unsigned upset = 0; upset < 4U; upset++)
+    {
+        hw = setup(&t, &timer1); /* TIM1: advanced timer with MOE, as on the board */
+        memset(&h, 0, sizeof h);
+        assert(BTS7960_STM32_Check(&h) == BTS7960_ERROR_NOT_INITIALIZED);
+        assert(BTS7960_STM32_Init(&h, &hw, &c) == BTS7960_OK);
+        assert(BTS7960_STM32_Check(&h) == BTS7960_OK);
+        assert(BTS7960_Arm(&h.motor) == BTS7960_OK && BTS7960_SetDuty(&h.motor, 5000) == BTS7960_OK && enabled());
+        assert(BTS7960_STM32_Check(&h) == BTS7960_OK && enabled());
+        if (upset == 0U)
+            timer1.BDTR &= ~TIM_BDTR_MOE;
+        else if (upset == 1U)
+            timer1.CCER = 0U;
+        else if (upset == 2U)
+            timer1.CR1 &= ~TIM_CR1_CEN;
+        else
+            timer1.ARR++;
+        assert(BTS7960_STM32_Check(&h) == BTS7960_ERROR_IO && !enabled());
+        assert(BTS7960_STM32_Deinit(&h) == BTS7960_OK);
+    }
     puts("36 timer/channel mappings, preload commit, partial start cleanup and tamper detection: "
          "PASS");
 }
