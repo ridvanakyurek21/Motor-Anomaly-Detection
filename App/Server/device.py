@@ -1,0 +1,422 @@
+"""Workers feeding the live store.  RealWorker is the single UART owner (STM32 board); ReplayWorker plays a recorded
+session (no board, no motor) for development, tests and as a demo fallback.
+
+The motor only turns on an explicit start / speed / calibrate command, only while a controlling client keeps
+polling with its token (dead man, core.KEEPALIVE_S), and is stopped on every error, disconnect and shutdown.
+"""
+import json
+import queue
+import sqlite3
+import threading
+import time
+from pathlib import Path
+
+from App.AI import virtual_speed
+from App.AI.fazd_v3 import hybrid, v31
+from App.Server import core
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / 'App/Data/server'
+VS = ROOT / 'App/AI/work/virtual-speed/model.json'
+PRIOR = ROOT / 'App/AI/work/faz-d-v3/hybrid_prior.json'
+CALIBRATION = DATA / 'calibration.json'
+I2C = (1, 2, 4)
+CAL_S = 30.0
+
+
+def vib_ratio(mon, duty):
+    """Raw ADXL RMS of the last 2 s / calibration RMS of this duty (1.0 = like the calibration)."""
+    fb = mon.pipe.fast_base or {}
+    vb = (fb.get('vib') or {}).get(duty)
+    rms = mon.pipe.raw_vib_rms()
+    return rms / vb if vb and rms is not None else None
+
+
+def sensors_from(last, dec, duty, vs):
+    """Display values from the newest raw samples (+ vibration ratio from the newest decision)."""
+    ina, ntc, bme = last.get(2) or {}, last.get(3) or {}, last.get(4) or {}
+    cur = ina.get('current_a')
+    volt = ina.get('voltage_v')
+    rpm = None
+    if duty and vs and volt:
+        try:
+            rpm = virtual_speed.estimate(vs['coefficients'], duty, volt, cur)
+        except Exception:
+            rpm = None
+    snap = (dec or {}).get('snapshot') or {}
+    return dict(current_ma=core._r(cur * 1000 if cur is not None else None, 1), voltage_v=core._r(volt, 2),
+                motor_c=core._r(ntc.get('temperature_c'), 1), ambient_c=core._r(bme.get('temperature_c'), 1),
+                humidity=core._r(bme.get('humidity_percent'), 1),
+                pressure_hpa=core._r(bme['pressure_pa'] / 100 if bme.get('pressure_pa') else None, 1),
+                vibration=core._r((dec or {}).get('vib_now', snap.get('vib')), 2), rpm_est=core._r(rpm, 0))
+
+
+class Worker(threading.Thread):
+    daemon = True
+
+    def __init__(self, live, control):
+        super().__init__(name=type(self).__name__)
+        self.live, self.control = live, control
+        self.cmds = queue.Queue()
+        self.stop_event = threading.Event()
+        self.motor = dict(state='connecting', duty=0, monitored=False, calibrated=False, calibration=None)
+        self.message = 'karta bağlanılıyor'
+        self.last = {}
+        self.dec = None
+        self.dec_wall = 0.0
+        self.next_pub = 0.0
+        self.vs = None
+
+    # ---- commands (called from HTTP threads) ----------------------------------
+    def submit(self, action, duty=None):
+        """Validate and queue a command.  Returns (ok, message)."""
+        st = self.motor['state']
+        if action in ('stop', 'estop'):
+            self.cmds.put((action, None))
+            return True, 'acil durdurma gönderildi' if action == 'estop' else 'durdurma gönderildi'
+        if st in ('connecting', 'error'):
+            return False, 'kart hazır değil (%s)' % core.MOTOR_TR.get(st, st)
+        if action in ('start', 'speed'):
+            if st == 'calibrating':
+                return False, 'kalibrasyon sürüyor: hız değiştirilemez'
+            d, err = core.validate_duty(40 if duty is None else duty)
+            if err:
+                return False, err
+            if d == 0:
+                self.cmds.put(('stop', None))
+                return True, 'hız 0: motor durduruluyor'
+            self.cmds.put(('speed', d))
+            note = '' if d in core.MONITORED_DUTIES else ' (AI/kural izleme yalnız %40/60/80 hızlarında)'
+            return True, 'motor %%%d%s' % (d, note)
+        if action == 'calibrate':
+            if st not in ('ready', 'running', 'replay'):
+                return False, 'kalibrasyon şimdi başlatılamaz'
+            self.cmds.put(('calibrate', None))
+            return True, 'kalibrasyon başladı: 3 x %d s, motora dokunmayın' % CAL_S
+        return False, 'bilinmeyen komut'
+
+    def shutdown(self):
+        self.stop_event.set()
+
+    def publish(self, force=False):
+        now = time.monotonic()
+        if not force and now < self.next_pub:
+            return
+        self.next_pub = now + 1.0 / core.POINT_HZ
+        fresh = self.dec if time.monotonic() - self.dec_wall <= 1.5 else None
+        self.live.update(dict(self.motor), sensors_from(self.last, fresh, self.motor['duty'], self.vs), fresh,
+                         self.message)
+
+
+class ReplayWorker(Worker):
+    """Plays a recorded session in real time (looping).  Commands change only a simulated motor state."""
+
+    def __init__(self, live, control, session, baseline=None, speed=1.0):
+        super().__init__(live, control)
+        self.session, self.baseline, self.speed = session, baseline, speed
+        self.frames = []
+        self.paused = False
+
+    def prepare(self):
+        from App.AI.tools import fazd_v3_hybrid_eval as E
+        info = E.ctx()['info']
+        base = self.baseline
+        if base is None:                     # same pairing as the offline evaluation, else nearest healthy recording
+            base = E.ctx()['anyp'].get(self.session)
+        if base is None:
+            me = info[self.session]
+            cand = [s for s, i in info.items() if s != self.session and i['class'] == 'healthy']
+            cand.sort(key=lambda s: (info[s].get('setup') != me.get('setup'), info[s]['boot'] != me['boot'],
+                                     abs(info[s]['start_us'] - me['start_us'])))
+            base = cand[0]
+        c = E.commission(base)
+        if c['problems']:
+            raise RuntimeError('kalibrasyon oturumu geçersiz: %s' % c['problems'])
+        prior = json.loads(PRIOR.read_text())
+        self.vs = E.ctx()['vs']
+        mon = v31.make_monitor('v31', E.rules_excluding((base, self.session)), self.vs, prior, state=c['state'])
+        samples, phases = E.session_samples(self.session)
+        frames, last = [], {}
+        k = 0
+        samples.sort(key=lambda s: s['timestamp_us'])
+
+        def on_dec(d):
+            nonlocal k
+            while k < len(samples) and samples[k]['timestamp_us'] <= d['t_us']:
+                s = samples[k]
+                if s['values'] and not s['status']:
+                    last[s['sensor']] = s['values']
+                k += 1
+            d['vib_now'] = vib_ratio(mon, d['duty'])
+            frames.append((d, {key: dict(v) for key, v in last.items()}))
+        hybrid.feed(mon, samples, phases, True, on_decision=on_dec)
+        self.frames = frames
+        self.motor.update(state='replay', calibrated=True, calibration='kayıt: %s (referans %s)' % (self.session, base))
+        self.message = 'KAYIT OYNATMA: %s - gerçek motor yok, komutlar yalnız benzetimi etkiler' % self.session
+
+    def submit(self, action, duty=None):
+        if action in ('stop', 'estop'):
+            self.paused = True
+            return True, 'kayıt oynatma: motor durdu (benzetim)'
+        if action in ('start', 'speed'):
+            d, err = core.validate_duty(40 if duty is None else duty)
+            if err:
+                return False, err
+            self.paused = d == 0
+            return True, 'kayıt oynatma: kayıttaki hız oynatılıyor (benzetim)'
+        if action == 'calibrate':
+            return False, 'kayıt oynatmada kalibrasyon yok'
+        return False, 'bilinmeyen komut'
+
+    def run(self):
+        try:
+            self.prepare()
+        except Exception as exc:
+            self.motor['state'] = 'error'
+            self.message = 'kayıt yüklenemedi: %s' % exc
+            self.publish(True)
+            return
+        i = 0
+        while not self.stop_event.is_set():
+            if self.paused:
+                self.motor.update(duty=0, monitored=False)
+                self.dec = None
+                self.publish(True)
+            else:
+                d, last = self.frames[i % len(self.frames)]
+                i += 1
+                self.last, self.dec, self.dec_wall = last, d, time.monotonic()
+                self.motor.update(duty=d['duty'] or 0, monitored=d['duty'] in core.MONITORED_DUTIES)
+                self.publish(True)
+            self.stop_event.wait(0.5 / self.speed)
+
+
+class I2CLock(Exception):
+    pass
+
+
+class RealWorker(Worker):
+    """Single UART owner: acquisition, v3.1 monitor, calibration and motor commands (fazd_v3_live pattern)."""
+
+    def __init__(self, live, control, port='/dev/ttyUSB0', db=None, use_calibration=True, cal_s=CAL_S,
+                 client_factory=None, calibration_file=None, rules=None):
+        super().__init__(live, control)
+        self.port = port
+        self.db = Path(db or DATA / 'live.sqlite')
+        self.use_calibration = use_calibration
+        self.cal_s = cal_s
+        self.client_factory = client_factory
+        self.calibration_file = Path(calibration_file or CALIBRATION)
+        self.rules = rules
+        self.resets = 0
+        self.cal_state = None
+        if use_calibration and self.calibration_file.exists():
+            saved = json.loads(self.calibration_file.read_text())
+            self.cal_state = saved['state']
+            self.motor.update(calibrated=True, calibration=saved.get('saved'))
+
+    # ---- helpers ---------------------------------------------------------------
+    def _client(self):
+        if self.client_factory:
+            return self.client_factory()
+        from App.PC import DeviceClient
+        self.db.parent.mkdir(parents=True, exist_ok=True)
+        return DeviceClient(self.port, str(self.db), 'motorscope-app', 'motor', 'bench:v2', discovery_timeout=10)
+
+    def _set_duty(self, client, duty):
+        from App.AI.tools.fazd_live_console import set_duty
+        if duty:
+            try:
+                client.request('clear')
+            except Exception:
+                pass
+        if not set_duty(client, duty):
+            raise RuntimeError('motor komutu kabul edilmedi')
+
+    def _stop_motor(self, client, estop=False):
+        try:
+            if estop:
+                client.request('estop')
+            else:
+                if client.owns_arm:
+                    client.request('duty', 0)
+                client.request('stop')
+        except Exception as exc:
+            self.message = 'durdurma hatası: %s' % exc
+        self.motor.update(duty=0, monitored=False, state='ready' if self.motor['state'] != 'error' else 'error')
+        self.phase_on = False
+        self.cal = None
+
+    def run(self):
+        while not self.stop_event.is_set():
+            try:
+                with self._client() as client:
+                    try:
+                        self.session(client)
+                    finally:
+                        if getattr(self, 'con', None) is not None:
+                            self.con.close()
+                            self.con = None
+                        self._stop_motor(client)
+                        try:
+                            client.request('stopacq')
+                        except Exception:
+                            pass
+            except (I2CLock, TimeoutError, OSError) as exc:
+                self.motor.update(state='error', duty=0, monitored=False)
+                what = 'I2C hattı kilitlendi (%s)' % exc if isinstance(exc, I2CLock) else 'kart cevap vermiyor: %s' % exc
+                if isinstance(exc, I2CLock) and self.resets < 3:
+                    from App.AI.tools.fazd_v3_live import stlink_reset
+                    self.resets += 1
+                    self.message = '%s - motor durduruldu, kart resetleniyor (%d/3)' % (what, self.resets)
+                    self.publish(True)
+                    stlink_reset()
+                else:
+                    self.message = '%s - USB kablosunu ve sensör kablolarını kontrol edin; 5 s sonra tekrar' % what
+                    self.publish(True)
+                self.stop_event.wait(5.0)
+            except Exception as exc:          # never leave the loop silently
+                self.motor.update(state='error', duty=0, monitored=False)
+                self.message = 'sunucu hatası: %s' % exc
+                self.publish(True)
+                self.stop_event.wait(5.0)
+
+    def session(self, client):
+        from App.AI.tools.fazd_v3_live import fit_rules
+        from App.AI.tools.fazd_live_console import pump
+        client.request('clear')
+        try:
+            client.configure('sensor_mask', 15)          # broken encoder is not streamed
+        except Exception:
+            client.request('stopacq')
+            pump(client, 0.5)
+            client.configure('sensor_mask', 15)
+        client.request('start')
+        pump(client, 1.0)
+        self.vs = self.vs or virtual_speed.load(VS)
+        self.rules = self.rules or fit_rules()
+        self.prior = json.loads(PRIOR.read_text())
+        con = self.con = sqlite3.connect(client.database)
+        boot = client.boot
+        device = client.gateway.store.device_id
+        last_rec = con.execute('select coalesce(max(record),0) from samples where device=? and boot=?',
+                               (device, boot)).fetchone()[0]
+        self.mon = v31.make_monitor('v31', self.rules, self.vs, self.prior, use_encoder=False, state=self.cal_state) \
+            if self.cal_state else None
+        self.phase_on, self.cal = False, None
+        self.latest_t = 0
+        seen = {k: time.monotonic() for k in I2C}
+        next_status = 0.0
+        self.motor.update(state='ready', duty=0, monitored=False)
+        self.message = 'hazır' + ('' if self.mon else ': önce kalibrasyon yapın (3 x %d s)' % self.cal_s)
+        while not self.stop_event.is_set():
+            client.poll(0.02)                            # also sends the board heartbeat while armed
+            self._commands(client)
+            rows = con.execute('select record,sensor,flags,timestamp_us,sensor_sequence,status,v0,v1,v2 from samples '
+                               'where device=? and boot=? and record>? order by record limit 2000',
+                               (device, boot, last_rec)).fetchall()
+            now = time.monotonic()
+            for row in rows:
+                last_rec = row[0]
+                s = hybrid.sample_from_row(boot, row)
+                self.latest_t = max(self.latest_t, s['timestamp_us'])
+                if s['values'] and not s['status']:
+                    self.last[s['sensor']] = s['values']
+                    seen[s['sensor']] = now
+                self._feed(s)
+            if sum(now - seen[k] > 3.0 for k in I2C) >= 2:
+                raise I2CLock(', '.join(hybrid.SENSOR_NAMES[k] for k in I2C if now - seen[k] > 3.0))
+            running = self.motor['duty'] > 0
+            if running and self.control.keepalive_lost():
+                self._stop_motor(client)
+                self.message = 'kontrol eden uygulama bağlantısı koptu (%g s): motor güvenlik için durduruldu' \
+                    % core.KEEPALIVE_S
+            if self.cal and now >= self.cal['until']:
+                self._calibration_step(client)
+            if now >= next_status:
+                next_status = now + 0.5
+                st = client.status()
+                if st['state_name'] == 'FAULTED' and running:
+                    self._stop_motor(client)
+                    self.message = 'kart FAULT (%s): motor durduruldu; tekrar başlatabilirsiniz' % st['faults']
+            self.publish()
+
+    # ---- monitor feeding ---------------------------------------------------------
+    def _feed(self, s):
+        """Samples go to the calibration monitor, or to the monitor only while a monitored speed runs."""
+        mon = self.cal['mon'] if self.cal else (self.mon if self.phase_on else None)
+        if mon is None:
+            return
+        mon.push(s)
+        t = s['timestamp_us']
+        if mon.next_tick is None or t > mon.next_tick + 2_000_000:
+            mon.next_tick = t + hybrid.TICK_US
+        while t >= mon.next_tick:
+            mon.next_tick += hybrid.TICK_US
+            dec = mon.tick()
+            if dec is not None and not self.cal:
+                dec['vib_now'] = vib_ratio(mon, dec['duty'])
+                self.dec, self.dec_wall = dec, time.monotonic()
+
+    def _begin(self, mon, duty, monitoring):
+        """New phase at the board's newest sample time (not the monitor's last one, which is stale after a stop)."""
+        mon.begin_phase(duty, max(self.latest_t, mon.pipe.latest_us or 0), monitoring)
+        mon.next_tick = None
+
+    def _commands(self, client):
+        while True:
+            try:
+                action, arg = self.cmds.get_nowait()
+            except queue.Empty:
+                return
+            try:
+                if action in ('stop', 'estop'):
+                    self._stop_motor(client, estop=action == 'estop')
+                    self.message = 'ACİL DURDURMA yapıldı' if action == 'estop' else 'motor durduruldu'
+                elif action == 'speed':
+                    if self.cal:
+                        continue
+                    self._set_duty(client, arg)
+                    self.motor.update(state='running', duty=arg)
+                    self.dec = None
+                    if self.mon is not None and arg in core.MONITORED_DUTIES:
+                        self._begin(self.mon, arg, True)
+                        self.phase_on = True
+                    else:
+                        self.phase_on = False
+                    self.motor['monitored'] = self.phase_on
+                    self.message = 'motor %%%d' % arg + ('' if self.phase_on else (
+                        ': izleme için önce kalibrasyon' if self.mon is None else ': bu hızda yalnız sensör değerleri'))
+                elif action == 'calibrate':
+                    mon = v31.make_monitor('v31', self.rules, self.vs, self.prior, use_encoder=False)
+                    self.cal = dict(mon=mon, steps=list(core.MONITORED_DUTIES), until=0.0)
+                    self.phase_on = False
+                    self.dec = None
+                    self._calibration_step(client)
+            except Exception as exc:
+                self._stop_motor(client)
+                self.message = 'komut hatası (%s): motor durduruldu' % exc
+
+    def _calibration_step(self, client):
+        cal = self.cal
+        if cal['steps']:
+            d = cal['steps'].pop(0)
+            self._begin(cal['mon'], d, False)
+            self._set_duty(client, d)
+            cal['until'] = time.monotonic() + self.cal_s
+            self.motor.update(state='calibrating', duty=d, monitored=False)
+            self.message = 'KALİBRASYON %%%d (%d/3) - motora dokunmayın' % (d, 3 - len(cal['steps']))
+            return
+        problems = cal['mon'].finish_commissioning()
+        self.cal = None
+        self._stop_motor(client)
+        if problems:
+            self.message = 'kalibrasyon geçersiz: %s' % '; '.join(problems)
+            return
+        self.mon = cal['mon']
+        self.cal_state = self.mon.export_state()
+        saved = time.strftime('%Y-%m-%d %H:%M')
+        self.calibration_file.parent.mkdir(parents=True, exist_ok=True)
+        self.calibration_file.write_text(json.dumps(dict(saved=saved, state=self.cal_state), default=float))
+        self.motor.update(calibrated=True, calibration=saved)
+        self.message = 'kalibrasyon tamam (%s): motoru %%40/60/80 ile başlatın' % saved

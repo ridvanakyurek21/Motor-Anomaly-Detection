@@ -1,0 +1,350 @@
+"""MotorScope app server: PIN/token, safety rules, API, replay, and the board worker against a FAKE board.
+
+No test opens the UART or touches the motor.
+"""
+import math
+import os
+import random
+import sqlite3
+import tempfile
+import threading
+import time
+import types
+import unittest
+from unittest import mock
+
+from fastapi.testclient import TestClient
+
+from App.Server import core, device
+from App.Server.app import create_app
+
+
+class FakeClock:
+    def __init__(self):
+        self.t = 1000.0
+
+    def __call__(self):
+        return self.t
+
+
+class FakeBoard:
+    """Stands in for DeviceClient: writes synthetic sensor rows into the gateway schema on every poll."""
+
+    def __init__(self, path):
+        self.database = path
+        self.boot = 7
+        self.gateway = types.SimpleNamespace(store=types.SimpleNamespace(device_id='fake'), endpoint=None)
+        self.owns_arm = False
+        self.duty = 0.0
+        self.log = []
+        self.i2c_dead = False
+        self.lock = threading.Lock()
+        self.db = sqlite3.connect(path, check_same_thread=False)
+        self.db.execute('CREATE TABLE IF NOT EXISTS samples(device TEXT, boot INTEGER, record INTEGER, installation '
+                        'TEXT, sensor INTEGER, flags INTEGER, timestamp_us INTEGER, sensor_sequence INTEGER, status '
+                        'INTEGER, v0 INTEGER, v1 INTEGER, v2 INTEGER, raw BLOB, received_utc_ns INTEGER)')
+        self.db.commit()
+        self.t0 = time.monotonic()
+        self.next = {1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0}
+        self.rec = 0
+        self.seq = {1: 0, 2: 0, 3: 0, 4: 0}
+        self.rng = random.Random(1)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.db.close()
+
+    def request(self, op, arg=None):
+        self.log.append((op, arg))
+        if op == 'arm':
+            self.owns_arm = True
+        elif op == 'duty':
+            self.duty = arg / 100
+        elif op in ('stop', 'estop'):
+            self.duty, self.owns_arm = 0.0, False
+
+    def configure(self, key, value):
+        self.log.append(('configure', key))
+
+    def status(self):
+        return dict(state_name='RUNNING' if self.duty else 'DISARMED', faults=0)
+
+    def poll(self, timeout):
+        time.sleep(timeout)
+        now = time.monotonic() - self.t0
+        rows = []
+        periods = {1: 0.01, 2: 0.1, 3: 0.2, 4: 1.0}
+        for sen, per in periods.items():
+            if self.i2c_dead and sen in (1, 2, 4):
+                continue
+            while self.next[sen] <= now:
+                t = self.next[sen]
+                self.next[sen] += per
+                self.rec += 1
+                self.seq[sen] += 1
+                d = self.duty
+                if sen == 1:
+                    a = 4 + d * 0.3
+                    v = (int(self.rng.gauss(0, a) + 30 * math.sin(2 * math.pi * 1.5 * d / 40 * t)),
+                         int(self.rng.gauss(0, a)), int(250 + self.rng.gauss(0, a)))
+                elif sen == 2:
+                    cur = (0.05 + 0.0015 * d) * (1 + self.rng.gauss(0, 0.01)) if d else 0.002
+                    v = (int(cur * 1e6), 12650, int(cur * 12650))
+                elif sen == 3:
+                    v = (int(28000 + self.rng.gauss(0, 30)), 2100, 10000)
+                else:
+                    v = (27500, 89300, 33000)
+                rows.append(('fake', self.boot, self.rec, 'x', sen, 0, int(t * 1e6), self.seq[sen], 0, *v, b'', 0))
+        if rows:
+            self.db.executemany('insert into samples values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)', rows)
+            self.db.commit()
+
+
+def wait(cond, seconds=10.0):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if cond():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+class TestControl(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.clock = FakeClock()
+        self.c = core.Control(os.path.join(self.dir, 'pin.json'), pin='2468', clock=self.clock)
+
+    def test_pin_and_token(self):
+        tok, err = self.c.login('2468')
+        self.assertIsNone(err)
+        self.assertTrue(self.c.check(tok))
+        self.assertFalse(self.c.check('nope'))
+        self.clock.t += core.TOKEN_S + 1
+        self.assertFalse(self.c.check(tok))
+
+    def test_lockout(self):
+        for _ in range(core.PIN_TRIES):
+            self.assertEqual(self.c.login('0000')[1], 'PIN yanlış')
+        tok, err = self.c.login('2468')               # even the right PIN is refused while locked
+        self.assertIsNone(tok)
+        self.assertIn('bekleyin', err)
+        self.clock.t += core.PIN_LOCK_S + 1
+        self.assertIsNotNone(self.c.login('2468')[0])
+
+    def test_generated_pin_and_bad_pin(self):
+        c = core.Control(os.path.join(self.dir, 'gen.json'))
+        self.assertEqual(len(c.generated_pin), 6)
+        self.assertIsNotNone(c.login(c.generated_pin)[0])
+        self.assertIsNone(core.Control(os.path.join(self.dir, 'gen.json')).generated_pin)   # stored, not regenerated
+        with self.assertRaises(ValueError):
+            core.Control(os.path.join(self.dir, 'bad.json'), pin='12a')
+
+    def test_keepalive(self):
+        tok, _ = self.c.login('2468')
+        self.assertTrue(self.c.keepalive_lost())
+        self.c.check(tok)
+        self.assertFalse(self.c.keepalive_lost())
+        self.clock.t += core.KEEPALIVE_S + 0.1
+        self.assertTrue(self.c.keepalive_lost())
+
+    def test_duty_limits(self):
+        self.assertEqual(core.validate_duty('60'), (60, None))
+        for bad in (-10, 101, 'x', None):
+            self.assertIsNone(core.validate_duty(bad)[0])
+
+
+class TestLiveAndAlarms(unittest.TestCase):
+    def dec(self, status, labels=()):
+        return dict(status=status, labels=list(labels), ai_labels=[], reasons={k: 'neden ' + k for k in labels},
+                    hints={}, suspect=[], ai=dict(pct=50.0, partial=False, top=[]), quality=[])
+
+    def test_episode(self):
+        live = core.Live()
+        m = dict(state='running', duty=60, monitored=True)
+        t = 100.0
+        for st, lab in [('normal', ())] * 2 + [('anomaly', ('imbalance',))] * 4 + [('normal', ())] * 10:
+            pkt = live.update(m, {}, self.dec(st, lab), wall=t)
+            t += 0.5
+        eps = live.alarms.list()
+        self.assertEqual(len(eps), 1)
+        self.assertEqual(eps[0]['names'], ['DENGESİZLİK'])
+        self.assertFalse(eps[0]['active'])
+        self.assertEqual(eps[0]['reason'], 'neden imbalance')
+        self.assertEqual(pkt['status_tr'], 'NORMAL')
+        snap = live.snapshot(since=pkt['seq'] - 3)
+        self.assertEqual(len(snap['points']), 3)
+
+    def test_unmonitored_is_idle(self):
+        live = core.Live()
+        pkt = live.update(dict(state='running', duty=55, monitored=False), {}, self.dec('anomaly', ('overload',)))
+        self.assertEqual(pkt['status'], 'idle')
+        self.assertEqual(live.alarms.list(), [])
+
+
+class FakeWorker:
+    def __init__(self):
+        self.calls = []
+
+    def submit(self, action, duty=None):
+        self.calls.append((action, duty))
+        return (action != 'calibrate'), 'ok'
+
+
+class TestApi(unittest.TestCase):
+    def setUp(self):
+        self.control = core.Control(os.path.join(tempfile.mkdtemp(), 'pin.json'), pin='2468')
+        self.worker = FakeWorker()
+        self.api = TestClient(create_app(core.Live(), self.control, self.worker))
+
+    def test_control_needs_pin_but_stop_does_not(self):
+        self.assertEqual(self.api.post('/api/control', json=dict(action='speed', duty=60)).status_code, 401)
+        self.assertEqual(self.api.post('/api/login', json=dict(pin='1111')).status_code, 401)
+        self.assertEqual(self.api.post('/api/estop').json()['ok'], True)
+        self.assertEqual(self.api.post('/api/stop').json()['ok'], True)
+        self.assertEqual(self.api.post('/api/control', json=dict(action='stop')).status_code, 200)
+        tok = self.api.post('/api/login', json=dict(pin='2468')).json()['token']
+        self.assertEqual(self.api.post('/api/control', json=dict(token=tok, action='speed', duty=60)).status_code, 200)
+        self.assertEqual(self.api.post('/api/control', json=dict(token=tok, action='calibrate')).status_code, 409)
+        self.assertEqual(self.worker.calls, [('estop', None), ('stop', None), ('stop', None), ('speed', 60),
+                                             ('calibrate', None)])
+        live = self.api.get('/api/live', params=dict(token=tok)).json()
+        self.assertTrue(live['control'])
+        self.assertIn('current', live)
+        self.assertEqual(self.api.get('/api/info').json()['monitored_duties'], [40, 60, 80])
+
+
+class TestReplay(unittest.TestCase):
+    def test_replay_imbalance_names_alarm(self):
+        live = core.Live()
+        w = device.ReplayWorker(live, None, 'imbalance-05', speed=200)
+        w.start()
+        try:
+            self.assertTrue(wait(lambda: any('DENGESİZLİK' in e['names'] for e in live.alarms.list()), 240))
+            cur = live.snapshot()['current']
+            self.assertEqual(cur['motor']['state'], 'replay')
+            self.assertIsNotNone(cur['sensors']['current_ma'])
+            self.assertTrue(w.submit('estop')[0])
+            self.assertTrue(wait(lambda: live.snapshot()['current']['motor']['duty'] == 0, 5))
+        finally:
+            w.shutdown()
+
+
+class BoardMixin:
+    rules = None
+
+    def make(self, cal_s=1.0, calibration_file=None):
+        tmp = tempfile.mkdtemp()
+        self.board = FakeBoard(os.path.join(tmp, 'live.sqlite'))
+        self.live = core.Live()
+        self.control = core.Control(os.path.join(tmp, 'pin.json'), pin='2468')
+        self.token = self.control.login('2468')[0]
+        w = device.RealWorker(self.live, self.control, client_factory=lambda: self.board, cal_s=cal_s,
+                              calibration_file=calibration_file or os.path.join(tmp, 'cal.json'),
+                              rules=types.SimpleNamespace() if self.rules is None else self.rules)
+        w.vs = {'coefficients': [0, 0, 0]}
+        self.worker = w
+        self.addCleanup(w.shutdown)
+        w.start()
+        self.assertTrue(wait(lambda: w.motor['state'] == 'ready'))
+        return w
+
+    def keep(self, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            self.control.check(self.token)
+            time.sleep(0.2)
+
+
+
+class TestRealWorkerWithFakeBoard(BoardMixin, unittest.TestCase):
+    def test_start_stop_estop_without_calibration(self):
+        w = self.make()
+        self.control.check(self.token)
+        self.assertTrue(w.submit('start', 60)[0])
+        self.assertTrue(wait(lambda: self.board.duty == 60))
+        self.assertEqual(w.motor['state'], 'running')
+        self.assertFalse(w.motor['monitored'])                     # no calibration yet: values only
+        self.assertTrue(w.submit('estop')[0])
+        self.assertTrue(wait(lambda: ('estop', None) in self.board.log))
+        self.assertEqual(self.board.duty, 0)
+        self.assertFalse(w.submit('speed', 120)[0])
+
+    def test_dead_man_stops_motor(self):
+        w = self.make()
+        with mock.patch.object(core, 'KEEPALIVE_S', 1.0):
+            self.control.check(self.token)
+            w.submit('speed', 40)
+            self.assertTrue(wait(lambda: self.board.duty == 40))
+            self.assertTrue(wait(lambda: self.board.duty == 0, 5))
+        self.assertIn('koptu', w.message)
+        self.assertEqual(w.motor['duty'], 0)
+
+    def test_calibration_blocks_speed_and_rejects_short_run(self):
+        w = self.make(cal_s=1.0)
+        self.control.check(self.token)
+        with mock.patch.object(device.v31, 'make_monitor') as mk:
+            mon = mock.MagicMock()
+            mon.pipe.latest_us = 0
+            mon.next_tick = None
+            mon.tick.return_value = None
+            mon.finish_commissioning.return_value = ['%40: yalnız 0 pencere']
+            mk.return_value = mon
+            self.assertTrue(w.submit('calibrate')[0])
+            self.assertTrue(wait(lambda: w.motor['state'] == 'calibrating'))
+            self.assertFalse(w.submit('speed', 60)[0])
+            duties = set()
+            self.assertTrue(wait(lambda: duties.add(self.board.duty) or w.motor['state'] == 'ready', 8))
+        self.assertTrue({40, 60, 80} <= duties)
+        self.assertIn('kalibrasyon geçersiz', w.message)
+        self.assertEqual(self.board.duty, 0)
+        phases = [c.args[0] for c in mon.begin_phase.call_args_list]
+        self.assertEqual(phases, [40, 60, 80])
+        self.assertTrue(all(c.args[1] > 0 for c in mon.begin_phase.call_args_list))   # board time, not 0
+
+    def test_i2c_lock_stops_motor(self):
+        w = self.make()
+        with mock.patch('App.AI.tools.fazd_v3_live.stlink_reset', return_value=True) as reset:
+            self.control.check(self.token)
+            w.submit('speed', 40)
+            self.assertTrue(wait(lambda: self.board.duty == 40))
+            self.board.i2c_dead = True
+            self.keep(0.1)
+            self.assertTrue(wait(lambda: w.motor['state'] == 'error', 8))
+            self.assertEqual(self.board.duty, 0)
+            self.assertTrue(wait(lambda: reset.called, 3))
+        self.assertIn('I2C', w.message)
+
+
+class TestRealWorkerMonitoring(BoardMixin, unittest.TestCase):
+    """Real v3.1 monitor with a calibration from a recorded healthy session, fed by the fake board."""
+
+    def test_monitored_decisions(self):
+        from App.AI.tools import fazd_v3_hybrid_eval as E
+        import json
+        c = E.commission('healthy-06')
+        tmp = tempfile.mkdtemp()
+        cal = os.path.join(tmp, 'cal.json')
+        with open(cal, 'w') as f:
+            json.dump(dict(saved='test', state=c['state']), f, default=float)
+        self.rules = E.rules_excluding(('healthy-06',))
+        t = self
+        w = t.make(calibration_file=cal)
+        w.vs = E.ctx()['vs']
+        self.assertTrue(w.motor['calibrated'])
+        t.control.check(t.token)
+        w.submit('speed', 40)
+        self.assertTrue(wait(lambda: w.motor['monitored'], 5))
+        t.keep(6)
+        cur = t.live.snapshot()['current']
+        self.assertIn(cur['status'], ('normal', 'suspect', 'anomaly'))
+        self.assertEqual(cur['motor']['duty'], 40)
+        self.assertIsNotNone(cur['sensors']['current_ma'])
+        w.submit('stop')
+        self.assertTrue(wait(lambda: t.board.duty == 0))
+
+
+if __name__ == '__main__':
+    unittest.main()

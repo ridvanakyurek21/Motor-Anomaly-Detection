@@ -1,0 +1,368 @@
+// MotorScope API client and live state (polling, 2 Hz).
+//
+// The server (App/Server) owns the board.  No accounts: monitoring is open, motor control needs the PIN, and
+// stop / emergency stop never need it.  While a control token is held, every poll is also the motor keep-alive:
+// if this app stops polling (closed, backgrounded, network lost) the server stops the motor within a few seconds.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+double? _d(Object? v) => v == null ? null : (v as num).toDouble();
+
+class Sensors {
+  final double? currentMa, voltageV, motorC, ambientC, humidity, pressureHpa, vibration, rpmEst;
+  const Sensors({
+    this.currentMa,
+    this.voltageV,
+    this.motorC,
+    this.ambientC,
+    this.humidity,
+    this.pressureHpa,
+    this.vibration,
+    this.rpmEst,
+  });
+
+  factory Sensors.fromJson(Map<String, dynamic> j) => Sensors(
+    currentMa: _d(j['current_ma']),
+    voltageV: _d(j['voltage_v']),
+    motorC: _d(j['motor_c']),
+    ambientC: _d(j['ambient_c']),
+    humidity: _d(j['humidity']),
+    pressureHpa: _d(j['pressure_hpa']),
+    vibration: _d(j['vibration']),
+    rpmEst: _d(j['rpm_est']),
+  );
+}
+
+class Motor {
+  final String state, stateTr;
+  final int duty;
+  final bool monitored, calibrated;
+  final String? calibration;
+  const Motor({
+    this.state = 'connecting',
+    this.stateTr = 'BAĞLANIYOR',
+    this.duty = 0,
+    this.monitored = false,
+    this.calibrated = false,
+    this.calibration,
+  });
+
+  factory Motor.fromJson(Map<String, dynamic> j) => Motor(
+    state: j['state'] ?? 'connecting',
+    stateTr: j['state_tr'] ?? '',
+    duty: ((j['duty'] ?? 0) as num).round(),
+    monitored: j['monitored'] == true,
+    calibrated: j['calibrated'] == true,
+    calibration: j['calibration'] as String?,
+  );
+
+  bool get running => duty > 0;
+}
+
+class Finding {
+  final String code, name, text;
+  const Finding(this.code, this.name, this.text);
+}
+
+class LivePacket {
+  final int seq, t;
+  final String status, statusTr;
+  final Motor motor;
+  final Sensors sensors;
+  final List<Finding> labels, hints, suspect, quality;
+  final Map<String, String> reasons;
+  final double? aiPct;
+  final bool aiPartial;
+  final List<String> aiTop;
+  final String? message;
+
+  const LivePacket({
+    this.seq = 0,
+    this.t = 0,
+    this.status = 'idle',
+    this.statusTr = 'BAĞLANTI YOK',
+    this.motor = const Motor(),
+    this.sensors = const Sensors(),
+    this.labels = const [],
+    this.hints = const [],
+    this.suspect = const [],
+    this.quality = const [],
+    this.reasons = const {},
+    this.aiPct,
+    this.aiPartial = false,
+    this.aiTop = const [],
+    this.message,
+  });
+
+  factory LivePacket.fromJson(Map<String, dynamic> j) {
+    List<Finding> list(String key) => [
+      for (final e in (j[key] as List? ?? const [])) Finding(e['code'] ?? '', e['name'] ?? '', e['text'] ?? ''),
+    ];
+    final ai = j['ai'] as Map<String, dynamic>?;
+    return LivePacket(
+      seq: j['seq'] ?? 0,
+      t: j['t'] ?? 0,
+      status: j['status'] ?? 'idle',
+      statusTr: j['status_tr'] ?? '',
+      motor: Motor.fromJson((j['motor'] as Map).cast<String, dynamic>()),
+      sensors: Sensors.fromJson((j['sensors'] as Map? ?? const {}).cast<String, dynamic>()),
+      labels: list('labels'),
+      hints: list('hints'),
+      suspect: list('suspect'),
+      quality: list('quality'),
+      reasons: {for (final r in (j['reasons'] as List? ?? const [])) r['code'] as String: r['text'] as String},
+      aiPct: ai == null ? null : _d(ai['pct']),
+      aiPartial: ai?['partial'] == true,
+      aiTop: [for (final s in (ai?['top'] as List? ?? const [])) s as String],
+      message: j['message'] as String?,
+    );
+  }
+}
+
+class Point {
+  final int seq, t, duty;
+  final String status;
+  final double? ai, currentMa, voltageV, motorC, ambientC, humidity, vibration, rpmEst;
+  Point(Map<String, dynamic> j)
+    : seq = j['seq'],
+      t = j['t'],
+      duty = ((j['duty'] ?? 0) as num).round(),
+      status = j['status'] ?? 'idle',
+      ai = _d(j['ai']),
+      currentMa = _d(j['current_ma']),
+      voltageV = _d(j['voltage_v']),
+      motorC = _d(j['motor_c']),
+      ambientC = _d(j['ambient_c']),
+      humidity = _d(j['humidity']),
+      vibration = _d(j['vibration']),
+      rpmEst = _d(j['rpm_est']);
+}
+
+class Alarm {
+  final int id, start;
+  final int? end;
+  final List<String> names;
+  final String? reason;
+  final int? duty;
+  final double? maxAi;
+  final bool active;
+  Alarm(Map<String, dynamic> j)
+    : id = j['id'],
+      start = j['start'],
+      end = j['end'],
+      names = [for (final n in j['names'] as List) n as String],
+      reason = j['reason'],
+      duty = (j['duty'] as num?)?.round(),
+      maxAi = _d(j['max_ai']),
+      active = j['active'] == true;
+}
+
+class CommandResult {
+  final bool ok;
+  final String message;
+  const CommandResult(this.ok, this.message);
+}
+
+/// Live state of one server.  Polls /api/live every 500 ms and /api/alarms every 3 s.
+class MotorScope extends ChangeNotifier {
+  static const maxPoints = 1200; // 10 min at 2 Hz
+  static const _prefKey = 'server_url';
+
+  String server = '';
+  String? token;
+  LivePacket live = const LivePacket();
+  final List<Point> points = [];
+  List<Alarm> alarms = const [];
+  bool connected = false;
+  String? error;
+  int _since = 0;
+  int _lastAlarmId = 0;
+  Timer? _timer, _alarmTimer;
+  bool _busy = false;
+  final _newAlarm = StreamController<Alarm>.broadcast();
+  final http.Client _http;
+
+  MotorScope({http.Client? client}) : _http = client ?? http.Client();
+
+  Stream<Alarm> get newAlarms => _newAlarm.stream;
+  bool get hasControl => token != null;
+
+  /// Web build served by the server: same origin.  Android: the saved address (tunnel or LAN).
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_prefKey);
+    if (saved != null && saved.isNotEmpty) {
+      server = saved;
+    } else if (kIsWeb) {
+      server = Uri.base.origin;
+    }
+    if (server.isNotEmpty) start();
+  }
+
+  static String normalize(String url) {
+    var u = url.trim();
+    if (u.isEmpty) return u;
+    if (!u.startsWith('http://') && !u.startsWith('https://')) u = 'https://$u';
+    while (u.endsWith('/')) {
+      u = u.substring(0, u.length - 1);
+    }
+    return u;
+  }
+
+  Future<String?> testServer(String url) async {
+    try {
+      final r = await _http.get(Uri.parse('${normalize(url)}/api/info')).timeout(const Duration(seconds: 6));
+      if (r.statusCode != 200) return 'sunucu cevabı ${r.statusCode}';
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      return j['name'] == 'MotorScope' ? null : 'bu bir MotorScope sunucusu değil';
+    } catch (e) {
+      return 'bağlanılamadı: $e';
+    }
+  }
+
+  Future<void> setServer(String url) async {
+    server = normalize(url);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefKey, server);
+    token = null;
+    points.clear();
+    alarms = const [];
+    _since = 0;
+    _lastAlarmId = 0;
+    connected = false;
+    start();
+    notifyListeners();
+  }
+
+  void start() {
+    _timer?.cancel();
+    _alarmTimer?.cancel();
+    _timer = Timer.periodic(const Duration(milliseconds: 500), (_) => poll());
+    _alarmTimer = Timer.periodic(const Duration(seconds: 3), (_) => pollAlarms());
+    poll();
+    pollAlarms();
+  }
+
+  void stopPolling() {
+    _timer?.cancel();
+    _alarmTimer?.cancel();
+  }
+
+  Uri _u(String path, [Map<String, String>? q]) => Uri.parse('$server$path').replace(queryParameters: q);
+
+  Future<void> poll() async {
+    if (_busy || server.isEmpty) return;
+    _busy = true;
+    try {
+      final q = {'since': '$_since', 'token': ?token};
+      final r = await _http.get(_u('/api/live', q)).timeout(const Duration(seconds: 4));
+      if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
+      ingest(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+      connected = true;
+      error = null;
+    } catch (e) {
+      connected = false;
+      error = '$e';
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  @visibleForTesting
+  void ingest(Map<String, dynamic> j) {
+    live = LivePacket.fromJson((j['current'] as Map).cast<String, dynamic>());
+    final pts = [for (final p in j['points'] as List) Point((p as Map).cast<String, dynamic>())];
+    if (live.seq < _since) points.clear(); // server restarted: its sequence starts again
+    final lastSeq = points.isEmpty ? 0 : points.last.seq;
+    points.addAll(pts.where((p) => p.seq > lastSeq));
+    if (points.length > maxPoints) points.removeRange(0, points.length - maxPoints);
+    _since = points.isEmpty ? 0 : points.last.seq;
+    if (token != null && j['control'] == false) token = null; // expired / server restarted
+  }
+
+  Future<void> pollAlarms() async {
+    if (server.isEmpty) return;
+    try {
+      final r = await _http.get(_u('/api/alarms')).timeout(const Duration(seconds: 4));
+      if (r.statusCode != 200) return;
+      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      alarms = [for (final a in j['alarms'] as List) Alarm((a as Map).cast<String, dynamic>())];
+      if (alarms.isNotEmpty && alarms.first.id > _lastAlarmId) {
+        if (_lastAlarmId != 0 || alarms.first.active) _newAlarm.add(alarms.first);
+        _lastAlarmId = alarms.first.id;
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<String?> login(String pin) async {
+    try {
+      final r = await _http
+          .post(_u('/api/login'), headers: {'content-type': 'application/json'}, body: jsonEncode({'pin': pin}))
+          .timeout(const Duration(seconds: 6));
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      if (r.statusCode != 200) return (j['detail'] ?? 'giriş başarısız').toString();
+      token = j['token'];
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return 'bağlanılamadı: $e';
+    }
+  }
+
+  void lock() {
+    token = null;
+    notifyListeners();
+  }
+
+  Future<CommandResult> command(String action, {int? duty}) async {
+    try {
+      final r = await _http
+          .post(
+            _u('/api/control'),
+            headers: {'content-type': 'application/json'},
+            body: jsonEncode({'token': token ?? '', 'action': action, 'duty': ?duty}),
+          )
+          .timeout(const Duration(seconds: 6));
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      if (r.statusCode == 401) {
+        token = null;
+        notifyListeners();
+      }
+      poll();
+      return CommandResult(r.statusCode == 200 && j['ok'] == true, (j['message'] ?? j['detail'] ?? '').toString());
+    } catch (e) {
+      return CommandResult(false, 'bağlanılamadı: $e');
+    }
+  }
+
+  /// No PIN needed.  Retried a few times: this is the safety path.
+  Future<CommandResult> emergencyStop() async {
+    for (var i = 0; i < 3; i++) {
+      try {
+        final r = await _http.post(_u('/api/estop')).timeout(const Duration(seconds: 3));
+        if (r.statusCode == 200) {
+          poll();
+          return const CommandResult(true, 'ACİL DURDURMA gönderildi');
+        }
+      } catch (_) {}
+    }
+    return const CommandResult(
+      false,
+      'ACİL DURDURMA gönderilemedi: bağlantı yok (motor, bağlantı koptuğunda zaten '
+      'birkaç saniye içinde kendiliğinden durur)',
+    );
+  }
+
+  @override
+  void dispose() {
+    stopPolling();
+    _newAlarm.close();
+    super.dispose();
+  }
+}
