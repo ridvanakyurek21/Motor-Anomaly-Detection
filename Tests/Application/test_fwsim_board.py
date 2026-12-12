@@ -203,6 +203,7 @@ class FwSimBoard(unittest.TestCase):
         the firmware notices without a new command."""
         self.run_at(40)
         time.sleep(1)
+        b0 = self.board.boot
         self.board.fault(4)
         noticed = wait(lambda: self.st()['state'] != RUNNING, 4)
         s = self.st()
@@ -218,7 +219,10 @@ class FwSimBoard(unittest.TestCase):
         self.assertEqual(s['motor_duty'], 0)            # EN pins low: the motor is physically stopped
         if s['state'] == RUNNING:
             self.fail('firmware RUNNING but the PWM output is dead: %s' % s)
-        self.board.reboot()                             # only a reset re-initialises TIM1
+        # only a reset re-initialises TIM1: the server resets the board itself and the motor is usable again
+        self.assertTrue(wait(lambda: self.board.boot != b0, 30), self.worker.message)
+        self.assertTrue(wait(lambda: self.worker.motor['state'] == 'ready', 40), self.worker.message)
+        self.run_at(40)
 
 
 if __name__ == '__main__':

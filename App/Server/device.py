@@ -459,15 +459,10 @@ class RealWorker(Worker):
                     self.resets = 0                  # the last reset helped: a new lock hours later gets 3 again
                 # the firmware has no I2C bus recovery: a stuck I2C1 (BUSY after a timeout) is cleared only by an
                 # MCU reset.  3 quick resets, then one every SLOW_RESET_S (the cable may have been fixed since)
-                slow = time.monotonic() - getattr(self, 'last_reset', 0.0) > SLOW_RESET_S
-                if isinstance(exc, I2CLock) and (self.resets < 3 or slow):
-                    from App.AI.tools.fazd_v3_live import stlink_reset
-                    self.resets += 1
-                    self.last_reset = time.monotonic()
-                    self.message = '%s - motor durduruldu, kart resetleniyor (%d%s)' % (
-                        what, self.resets, '/3' if self.resets <= 3 else ', 60 s arayla')
-                    self.publish(True)
-                    (self.board_reset or stlink_reset)()
+                driver = 'DRIVER_ERROR' in str(exc)
+                if (isinstance(exc, I2CLock) or driver) and self._may_reset():
+                    self._reset_board('motor sürücüsü hata durumunda kaldı (STOP bile reddedildi)' if driver
+                                      else what)
                 else:
                     self.message = '%s - USB kablosunu ve sensör kablolarını kontrol edin; 5 s sonra tekrar' % what
                     self.publish(True)
@@ -475,9 +470,26 @@ class RealWorker(Worker):
             except Exception as exc:          # never leave the loop silently
                 log_exc('sunucu hatası')
                 self.motor.update(state='error', duty=0, monitored=False)
-                self.message = 'sunucu hatası: %s' % exc
-                self.publish(True)
+                if 'DRIVER_ERROR' in str(exc) and self._may_reset():
+                    # the board refuses even STOP: its driver is stuck (EN pins are already low, the motor is
+                    # stopped); only a board reset re-initialises TIM1/BTS7960
+                    self._reset_board('motor sürücüsü hata durumunda kaldı (STOP bile reddedildi)')
+                else:
+                    self.message = 'sunucu hatası: %s' % exc
+                    self.publish(True)
                 self.stop_event.wait(5.0)
+
+    def _may_reset(self):
+        return self.resets < 3 or time.monotonic() - getattr(self, 'last_reset', 0.0) > SLOW_RESET_S
+
+    def _reset_board(self, what):
+        from App.AI.tools.fazd_v3_live import stlink_reset
+        self.resets += 1
+        self.last_reset = time.monotonic()
+        self.message = '%s - motor durduruldu, kart resetleniyor (%d%s)' % (
+            what, self.resets, '/3' if self.resets <= 3 else ', 60 s arayla')
+        self.publish(True)
+        (self.board_reset or stlink_reset)()
 
     def _keepalive_limit(self):
         return core.CAL_KEEPALIVE_S if self.cal else core.KEEPALIVE_S

@@ -93,7 +93,8 @@ def ensure_ready(seconds=60):
     return True
 
 
-# make sure the monitor is calibrated
+# make sure the monitor is calibrated (after the server has connected to the board)
+ensure_ready(90)
 c = cur()
 if not c['motor']['calibrated']:
     print('kalibrasyon...', flush=True)

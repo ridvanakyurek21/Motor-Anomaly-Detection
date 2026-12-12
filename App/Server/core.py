@@ -50,7 +50,8 @@ class Live:
         self.points = deque(maxlen=int(buffer_s * POINT_HZ))
         self.seq = 0
         self.current = dict(seq=0, status='idle', status_tr=STATUS_TR['idle'], motor=dict(state='connecting',
-                            state_tr=MOTOR_TR['connecting'], duty=0, monitored=False), sensors={}, labels=[],
+                            state_tr=MOTOR_TR['connecting'], duty=0, monitored=False, calibrated=False,
+                            calibration=None), sensors={}, labels=[],
                             reasons=[], hints=[], ai=None, quality=[], message='sunucu başlıyor')
         self.alarms = Alarms()
 
