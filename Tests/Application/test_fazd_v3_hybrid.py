@@ -1,6 +1,8 @@
 import math
 import random
+import sys
 import unittest
+from pathlib import Path
 
 from App.AI.fazd_v3 import hybrid
 
@@ -397,6 +399,20 @@ class LateSamples(unittest.TestCase):
         pipe.push(s)
         self.assertLess(pipe.latest_us, before)
         self.assertEqual(pipe.first_us, s['timestamp_us'])
+
+
+class LiveToolHeartbeat(unittest.TestCase):
+    """The live tool polls the UART (= board heartbeat, 500 ms) only between drains: nothing slow may happen
+    inside one.  scipy.ndimage was imported lazily by the first order-1x result during the calibration (330-430 ms
+    without a poll, FAULT(2) on the board); warm_up() loads it before the motor is armed."""
+
+    def test_warm_up_loads_scipy_before_the_motor_runs(self):
+        import subprocess
+        code = ('import sys; from App.AI.tools import fazd_v3_live as L; '
+                'assert "scipy.ndimage" not in sys.modules; L.warm_up(); assert "scipy.ndimage" in sys.modules')
+        r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=300,
+                           cwd=str(Path(__file__).resolve().parents[2]))
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
 
 
 if __name__ == '__main__':
