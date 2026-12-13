@@ -208,9 +208,11 @@ class Control:
 
 def validate_duty(duty):
     """-> (int duty, None) or (None, error)."""
+    if isinstance(duty, bool):
+        return None, 'hız sayı olmalı'
     try:
         d = int(round(float(duty)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):     # None, 'abc', NaN, +-Infinity
         return None, 'hız sayı olmalı'
     if not 0 <= d <= MAX_DUTY:
         return None, 'hız 0-%d %% olmalı' % MAX_DUTY

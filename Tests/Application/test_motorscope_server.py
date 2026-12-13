@@ -2,6 +2,7 @@
 
 No test opens the UART or touches the motor.
 """
+import json
 import math
 import os
 import random
@@ -225,6 +226,56 @@ class TestApi(unittest.TestCase):
         self.assertTrue(live['control'])
         self.assertIn('current', live)
         self.assertEqual(self.api.get('/api/info').json()['monitored_duties'], [40, 60, 80])
+
+
+class TestApiFuzz(unittest.TestCase):
+    """Malformed and hostile requests against the real command validation (Worker.submit, not started: nothing
+    reaches a board).  The API must never answer 5xx, never queue an out-of-range speed, and stop/estop must
+    always be accepted."""
+
+    def test_validate_duty_edges(self):
+        for bad in (float('inf'), float('-inf'), float('nan'), 'abc', None, [], {}, True, -1, 101, 1e308, '1e999'):
+            self.assertIsNone(core.validate_duty(bad)[0], bad)
+        self.assertEqual(core.validate_duty('60')[0], 60)
+        self.assertEqual(core.validate_duty(59.6)[0], 60)
+
+    def test_random_requests(self):
+        control = core.Control(os.path.join(tempfile.mkdtemp(), 'pin.json'), pin='246813')
+        worker = device.Worker(core.Live(), control)
+        worker.motor['state'] = 'ready'
+        api = TestClient(create_app(core.Live(), control, worker), raise_server_exceptions=False)
+        tok = api.post('/api/login', json=dict(pin='246813')).json()['token']
+        rng = random.Random(7)
+        duties = [0, 40, 100, -5, 101, 1e9, -1e9, 'NaN', 'Infinity', '-Infinity', '60', 'x', None, True, [], {}, 1e308]
+        actions = ['start', 'speed', 'calibrate', 'stop', 'estop', 'scenario', '', 'DROP TABLE', 'x' * 5000, None, 3]
+        raw = ['{', 'null', '[]', '{"action": "speed", "duty": Infinity, "token": "%s"}' % tok,
+               '{"action": "speed", "duty": NaN, "token": "%s"}' % tok, '{"action": "speed", "duty": 1e999, '
+               '"token": "%s"}' % tok, '\xff\xfe', '{"action": {"a": 1}}']
+        for i in range(1500):
+            k = rng.random()
+            if k < 0.15:
+                r = api.post('/api/control', content=rng.choice(raw), headers={'content-type': 'application/json'})
+            elif k < 0.25:
+                r = api.get('/api/live', params=dict(since=rng.choice(['-1', '9' * 30, 'x', '0']),
+                                                      token=rng.choice([tok, '', 'x' * 3000, '\u0000'])))
+            elif k < 0.32:
+                r = api.post('/api/login', json=dict(pin=rng.choice(['', '0' * 10000, '246813', '\u00e7', 1, None])))
+            else:
+                body = dict(action=rng.choice(actions), duty=rng.choice(duties),
+                            token=rng.choice([tok, tok, '', 'bad', None]))
+                r = api.post('/api/control', content=json.dumps(body, allow_nan=True),
+                             headers={'content-type': 'application/json'})
+            self.assertLess(r.status_code, 500, (i, r.status_code, r.text[:200]))
+            if worker.motor['state'] == 'ready' and time.monotonic() - worker.stop_wall < 1.0:
+                worker.stop_wall = -10.0                    # keep motion commands reachable
+        queued = []
+        while not worker.cmds.empty():
+            queued.append(worker.cmds.get_nowait())
+        speeds = [arg[0] for a, arg in queued if a == 'speed']
+        self.assertTrue(speeds and all(isinstance(d, int) and 1 <= d <= core.MAX_DUTY for d in speeds), speeds[:20])
+        self.assertTrue(any(a == 'estop' for a, _ in queued))
+        self.assertEqual(api.post('/api/estop').status_code, 200)
+        self.assertEqual(api.post('/api/stop').status_code, 200)
 
 
 class TestVirtualMotor(unittest.TestCase):
