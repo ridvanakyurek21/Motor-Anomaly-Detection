@@ -233,5 +233,12 @@ class DeviceClient:
     def __enter__(self):
         return self
 
-    def __exit__(self, *_):
-        self.close()
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            self.close()                 # best-effort STOP + STOPACQ; the port and DB are closed in any case
+        except Exception:
+            if exc_type is None:
+                raise
+            # an exception is already on its way (board rebooted, link lost, ...): the STOP that close() could not
+            # get confirmed must not replace it - the caller decides by the original cause
+        return False

@@ -228,6 +228,40 @@ class TestApi(unittest.TestCase):
         self.assertEqual(self.api.get('/api/info').json()['monitored_duties'], [40, 60, 80])
 
 
+class TestClientExit(unittest.TestCase):
+    """DeviceClient as a context manager: a failing STOP in close() must not replace the exception that ended the
+    session (the server picks its recovery by that cause), and the port is closed in every case."""
+
+    def client(self, fail):
+        from App.PC.device_client import DeviceClient
+        c = DeviceClient.__new__(DeviceClient)
+        c.closed = False
+        closed = []
+        c.port = types.SimpleNamespace(close=lambda: closed.append('port'))
+        c.gateway = types.SimpleNamespace(store=types.SimpleNamespace(db=types.SimpleNamespace(
+            close=lambda: closed.append('db'))))
+
+        def request(op, timeout=3):
+            if fail:
+                raise ConnectionError('Device rebooted')
+        c.request = request
+        return c, closed
+
+    def test_original_exception_kept(self):
+        c, closed = self.client(fail=True)
+        with self.assertRaises(device.BoardRebooted):
+            with c:
+                raise device.BoardRebooted()
+        self.assertEqual(closed, ['db', 'port'])
+
+    def test_close_error_raised_when_nothing_else(self):
+        c, closed = self.client(fail=True)
+        with self.assertRaises(ConnectionError):
+            with c:
+                pass
+        self.assertEqual(closed, ['db', 'port'])
+
+
 class TestApiFuzz(unittest.TestCase):
     """Malformed and hostile requests against the real command validation (Worker.submit, not started: nothing
     reaches a board).  The API must never answer 5xx, never queue an out-of-range speed, and stop/estop must
