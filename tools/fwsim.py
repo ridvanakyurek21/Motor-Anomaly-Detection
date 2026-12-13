@@ -160,6 +160,8 @@ class FwSimBoard:
         self.resets[reason] += 1
         init = ['plant %s' % ('model' if self.plant else 'feed'), 'enc %s' % self.encoder]
         init += self._i2c_cmds()
+        if self.player is not None:
+            init.append(self._adxl_clock())
         self._ctl_send(init)
         self._say('BOOT %s (%d)' % (reason, len(self.boots)))
 
@@ -438,7 +440,21 @@ class FwSimBoard:
             raise ValueError('--plant modunda senaryo yok')
         self.player.set_scenario(sid)
         self.scenario = sid
+        with self.lock:
+            self._ctl_send([self._adxl_clock()])
         self._say('senaryo %s' % sid)
+
+    def _adxl_clock(self):
+        """The virtual ADXL345 samples at the recording's own rate (a real chip's ODR is ~96.5-96.8 Hz, fixed per
+        chip): feeder and sensor clock then agree and no recorded value is skipped or repeated."""
+        n, span = 0, 0
+        for seg in self.player.data.values():
+            ts = [r[0] for r in seg if r[1] == 1 and r[3] == 0]
+            if len(ts) > 100:
+                n += len(ts) - 1
+                span += ts[-1] - ts[0]
+        rate = n * 1e6 / span if span else 96.5
+        return 'adxl_tol %.6f' % (rate / 100.0 - 1.0)
 
     def reboot(self, timeout=10.0):
         """NRST (ST-Link reset): returns when the new firmware has logged its boot session."""

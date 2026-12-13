@@ -127,6 +127,7 @@ static struct
     double tol;
     int16_t q[1024][3];
     int qh, qt;
+    unsigned feed_skips; /* feed mode: recorded values skipped because the feeder ran ahead */
     int16_t last_in[3];
     bool have_in, frozen;
     Fault f;
@@ -155,8 +156,11 @@ static void adxl_input(double out[3], uint64_t now)
 {
     if (feed_mode)
     {
-        if (ax.qh - ax.qt > 24) /* feeder ahead of the sensor clock: resynchronise */
-            ax.qt = ax.qh - 4;
+        if (ax.qh - ax.qt > 24) /* feeder ahead of the sensor clock (feeder stall): skip ONE value, not a burst */
+        {
+            ax.qt++;
+            ++ax.feed_skips;
+        }
         if (ax.qt != ax.qh)
         {
             memcpy(ax.last_in, ax.q[ax.qt % 1024], sizeof ax.last_in);
@@ -323,8 +327,62 @@ static void ina_start(uint64_t now)
     in.done_ns = now + ina_conv_ns();
 }
 
+/* Feed mode: recorded INA values stamped on arrival; a conversion takes the value interpolated at a CONSTANT
+ * delay behind it.  Using simply the newest value would add an age of 0..100 ms that drifts with the beat of the
+ * recorded and the simulated 10 Hz clocks: a varying current/vibration timing error that smears the order-1x
+ * (imbalance) test, which a real board does not have. */
+#define INA_FEED_DELAY_NS 150000000ULL
+static struct
+{
+    uint64_t t[64];
+    double ua[64], mv[64];
+    unsigned n; /* total pushed */
+} inq;
+static uint64_t ina_now_ns;
+
+static void ina_feed(double ua, double mv)
+{
+    unsigned k = inq.n % 64U;
+    inq.t[k] = sim_now_ns();
+    inq.ua[k] = ua;
+    inq.mv[k] = mv;
+    inq.n++;
+}
+
+static bool ina_feed_value(uint64_t now, double *ua, double *mv)
+{
+    if (!inq.n)
+        return false;
+    uint64_t target = now > INA_FEED_DELAY_NS ? now - INA_FEED_DELAY_NS : 0;
+    unsigned first = inq.n > 64U ? inq.n - 64U : 0U;
+    unsigned newest = inq.n - 1U;
+    if (target >= inq.t[newest % 64U]) /* feeder late: hold the newest */
+    {
+        *ua = inq.ua[newest % 64U];
+        *mv = inq.mv[newest % 64U];
+        return true;
+    }
+    for (unsigned i = newest; i > first; --i)
+    {
+        unsigned b = i % 64U, a = (i - 1U) % 64U;
+        if (inq.t[a] <= target)
+        {
+            double span = (double)(inq.t[b] - inq.t[a]);
+            double f = span > 0 ? (double)(target - inq.t[a]) / span : 1.0;
+            *ua = inq.ua[a] + (inq.ua[b] - inq.ua[a]) * f;
+            *mv = inq.mv[a] + (inq.mv[b] - inq.mv[a]) * f;
+            return true;
+        }
+    }
+    *ua = inq.ua[first % 64U];
+    *mv = inq.mv[first % 64U];
+    return true;
+}
+
 static void ina_inputs(double *ua, double *mv)
 {
+    if (feed_mode && ina_feed_value(ina_now_ns, ua, mv))
+        return;
     if (feed_mode && in.have_in)
     {
         *ua = in.ua;
@@ -870,6 +928,7 @@ void dev_tick(uint64_t now)
     }
     if (in.converting && now >= in.done_ns)
     {
+        ina_now_ns = now;
         ina_complete();
         unsigned mode = in.config & 7U;
         if (mode >= 5)
@@ -929,6 +988,7 @@ bool dev_control(const char *line)
         in.ua = x;
         in.mv = y;
         in.have_in = true;
+        ina_feed(x, y);
     }
     else if (line[0] == 'N' && line[1] == ' ' && sscanf(line + 2, "%lf", &x) == 1)
         ntc_code_in = x;
@@ -979,9 +1039,9 @@ bool dev_control(const char *line)
         m_amb_c = x;
     else if (!strcmp(line, "devstats"))
     {
-        mcu_report("DEV adxl produced=%lu lost=%lu fifo=%d nacks=%lu corrupt=%lu | ina conv=%lu nacks=%lu | bme "
-                   "meas=%lu nacks=%lu | speed=%.1f temp=%.2f",
-                   ax.produced, ax.lost, ax.count, ax.f.nacks, ax.f.corrupted, in.conversions, in.f.nacks,
+        mcu_report("DEV adxl produced=%lu lost=%lu fifo=%d nacks=%lu corrupt=%lu skips=%u queue=%d | ina conv=%lu "
+                   "nacks=%lu | bme meas=%lu nacks=%lu | speed=%.1f temp=%.2f",
+                   ax.produced, ax.lost, ax.count, ax.f.nacks, ax.f.corrupted, ax.feed_skips, ax.qh - ax.qt, in.conversions, in.f.nacks,
                    bm.measurements, bm.f.nacks, m_speed, m_temp_c);
     }
     else
