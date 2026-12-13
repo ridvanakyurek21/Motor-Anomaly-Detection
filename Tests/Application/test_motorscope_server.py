@@ -262,6 +262,25 @@ class TestClientExit(unittest.TestCase):
         self.assertEqual(closed, ['db', 'port'])
 
 
+class TestFeedRace(unittest.TestCase):
+    """The worker feeds samples without the lock; the heartbeat thread may stop the motor meanwhile and clear
+    self.cal (emergency stop during calibration).  _feed must not crash the session."""
+
+    def test_cal_cleared_during_feed(self):
+        w = device.RealWorker.__new__(device.RealWorker)
+        fed = []
+        mon = types.SimpleNamespace(push=fed.append, next_tick=None, tick=lambda: None)
+
+        class Racy(dict):
+            def __bool__(self):
+                w.cal = None                     # the other thread wins right after the check
+                return True
+        w.cal = Racy(mon=mon)
+        w.mon, w.phase_on = None, False
+        w._feed({'timestamp_us': 1_000_000, 'sensor': 2})
+        self.assertEqual(len(fed), 1)
+
+
 class TestApiFuzz(unittest.TestCase):
     """Malformed and hostile requests against the real command validation (Worker.submit, not started: nothing
     reaches a board).  The API must never answer 5xx, never queue an out-of-range speed, and stop/estop must

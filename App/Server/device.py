@@ -633,7 +633,9 @@ class RealWorker(Worker):
     # ---- monitor feeding ---------------------------------------------------------
     def _feed(self, s):
         """Samples go to the calibration monitor, or to the monitor only while a monitored speed runs."""
-        mon = self.cal['mon'] if self.cal else (self.mon if self.phase_on else None)
+        # runs WITHOUT the lock: the heartbeat thread may stop the motor meanwhile (self.cal -> None); read once
+        cal = self.cal
+        mon = cal['mon'] if cal else (self.mon if self.phase_on else None)
         if mon is None:
             return
         mon.push(s)
@@ -643,7 +645,7 @@ class RealWorker(Worker):
         while t >= mon.next_tick:
             mon.next_tick += hybrid.TICK_US
             dec = mon.tick()
-            if dec is not None and not self.cal:
+            if dec is not None and not cal:
                 dec['vib_now'] = vib_ratio(mon, dec['duty'])
                 if t - getattr(self, 'phase_t', 0) < 15_000_000 and dec.get('quality'):
                     # the first 10 s window of a new speed phase does not exist yet: not a data-stream problem
