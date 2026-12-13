@@ -674,5 +674,17 @@ class TestRealWorkerMonitoring(BoardMixin, unittest.TestCase):
         self.assertTrue(wait(lambda: t.board.duty == 0))
 
 
+class TestSerialPort(unittest.TestCase):
+    def test_default_port_falls_back_to_the_only_usb_serial_adapter(self):
+        with mock.patch.object(device.Path, 'exists', return_value=False):
+            self.assertEqual(device.serial_port(device.DEFAULT_PORT, ['/dev/ttyUSB1']), '/dev/ttyUSB1')
+            self.assertEqual(device.serial_port(device.DEFAULT_PORT, []), device.DEFAULT_PORT)
+            self.assertEqual(device.serial_port(device.DEFAULT_PORT, ['/dev/ttyUSB1', '/dev/ttyUSB2']),
+                             device.DEFAULT_PORT)              # ambiguous: no guessing
+            self.assertEqual(device.serial_port('/dev/ttyUSB3', ['/dev/ttyUSB1']), '/dev/ttyUSB3')
+        with mock.patch.object(device.Path, 'exists', return_value=True):
+            self.assertEqual(device.serial_port(device.DEFAULT_PORT, ['/dev/ttyUSB1']), device.DEFAULT_PORT)
+
+
 if __name__ == '__main__':
     unittest.main()

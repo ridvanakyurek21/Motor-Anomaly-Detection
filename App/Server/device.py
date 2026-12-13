@@ -345,10 +345,24 @@ SLOW_RESET_S = 60.0                                      # after 3 failed resets
 RESET_BUDGET_S = 120.0                                   # a session this long resets the I2C-lock reset budget
 
 
+DEFAULT_PORT = '/dev/ttyUSB0'
+
+
+def serial_port(port, candidates=None):
+    """The USB-UART adapter is /dev/ttyUSB0 on the bench, but enumerates as ttyUSB1.. when another USB serial
+    device came first: with the default port missing and exactly one /dev/ttyUSB* present, that one is used.
+    An explicit --port-uart is never changed (ttyACM = ST-Link is never picked)."""
+    if port != DEFAULT_PORT or Path(port).exists():
+        return port
+    import glob
+    found = sorted(glob.glob('/dev/ttyUSB*') if candidates is None else candidates)
+    return found[0] if len(found) == 1 else port
+
+
 class RealWorker(Worker):
     """Single UART owner: acquisition, v3.1 monitor, calibration and motor commands (fazd_v3_live pattern)."""
 
-    def __init__(self, live, control, port='/dev/ttyUSB0', db=None, use_calibration=True, cal_s=CAL_S,
+    def __init__(self, live, control, port=DEFAULT_PORT, db=None, use_calibration=True, cal_s=CAL_S,
                  client_factory=None, calibration_file=None, rules=None, board_reset=None):
         super().__init__(live, control)
         self.port = port
@@ -375,7 +389,8 @@ class RealWorker(Worker):
             return self.client_factory()
         from App.PC import DeviceClient
         self.db.parent.mkdir(parents=True, exist_ok=True)
-        return DeviceClient(self.port, str(self.db), 'motorscope-app', 'motor', 'bench:v2', discovery_timeout=10)
+        return DeviceClient(serial_port(self.port), str(self.db), 'motorscope-app', 'motor', 'bench:v2',
+                            discovery_timeout=10)
 
     def _set_duty(self, client, duty):
         """Speed change while running = DUTY only (CLEAR would disarm the running motor); CLEAR only a FAULT."""
