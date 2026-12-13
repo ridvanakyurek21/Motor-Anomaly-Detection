@@ -235,7 +235,10 @@ class EndToEnd(unittest.TestCase):
         # 8. dead man: the controlling app stops polling -> motor stopped within KEEPALIVE_S (+ margin)
         self.polling.clear()
         self.assertTrue(self.board_is(DISARMED, 0, core.KEEPALIVE_S + 3), b.state())
-        self.assertIn('koptu', self.cur()['message'])
+        # the board shows the STOP before the server has its confirmation (and only then writes the message)
+        seen = []
+        self.assertTrue(wait(lambda: seen.append(self.cur()['message']) or 'koptu' in seen[-1], 3, step=0.05),
+                        seen[-5:])
         self.polling.set()
 
         # 9. I2C lock while running: motor stopped, error shown, reconnects when the bus is back
