@@ -168,6 +168,11 @@ while time.time() < t_end:
         keep(3)
         code, r = ctl('speed', 40)
         if code != 200:
+            # the real firmware (--engine fwsim) keeps a lost TIM1 output as a driver fault until the board is
+            # reset; the server then resets it: allowed, but the motor must be startable once it is ready again
+            ensure_ready(90)
+            code, r = ctl('speed', 40)
+        if code != 200:
             bad('restart after driver fault refused: %s' % r)
         keep(5)
     elif act == 'reboot':
