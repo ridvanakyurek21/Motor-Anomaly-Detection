@@ -382,7 +382,10 @@ class RealWorker(Worker):
         from App.AI.tools.fazd_live_console import set_duty
         if duty and client.state == 3:
             client.request('clear')
-        if not set_duty(client, duty):
+        gen = self.stop_gen
+        # a stop submitted meanwhile (or the commanding app gone) ends the retries: the caller then stops the motor
+        if not set_duty(client, duty, abort=lambda: self.urgent.is_set() or self.stop_gen != gen or
+                        self.control.keepalive_lost(self._keepalive_limit())):
             raise RuntimeError('motor komutu kabul edilmedi')
 
     def _stop_motor(self, client, estop=False, invalidate=True):

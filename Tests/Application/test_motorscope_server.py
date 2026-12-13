@@ -436,6 +436,28 @@ class TestRealWorkerWithFakeBoard(BoardMixin, unittest.TestCase):
         self.assertTrue(wait(lambda: self.board.duty == 40))
         w.submit('stop')
 
+    def test_stop_is_not_held_up_by_an_unanswered_speed_command(self):
+        # the board stops answering DUTY (link half-broken): set_duty retries, but a user stop must take effect
+        # after the current attempt, not after all retries (5 x timeout, ~15-30 s with a real link)
+        w = self.make()
+        self.control.check(self.token)
+        orig = self.board.request
+
+        def request(op, arg=None, timeout=3):
+            if op == 'duty' and arg:
+                self.board.log.append(('duty-timeout', arg))
+                time.sleep(0.4)
+                raise TimeoutError('No command result')
+            return orig(op, arg, timeout)
+        self.board.request = request
+        self.assertTrue(w.submit('speed', 60)[0])
+        self.assertTrue(wait(lambda: ('duty-timeout', 6000) in self.board.log))
+        t0 = time.monotonic()
+        self.assertTrue(w.submit('stop')[0])
+        self.assertTrue(wait(lambda: ('stop', None) in self.board.log, 5))
+        self.assertLess(time.monotonic() - t0, 1.0)
+        self.assertLessEqual(sum(1 for e in self.board.log if e[0] == 'duty-timeout'), 2)
+
     def test_deferred_commands_keep_their_order(self):
         w = self.make()
         self.control.check(self.token)
