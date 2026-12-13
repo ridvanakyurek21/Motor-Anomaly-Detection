@@ -123,7 +123,7 @@ class Worker(threading.Thread):
                 self.control.take_control(owner)
             self.cal_pending = self.stop_gen          # until the worker takes it: speed commands are refused
             self.cmds.put(('calibrate', (None, self.stop_gen)))
-            return True, 'kalibrasyon başladı: 3 x %d s, motora dokunmayın' % CAL_S
+            return True, 'kalibrasyon başladı: 3 x %d s, motora dokunmayın' % getattr(self, 'cal_s', CAL_S)
         return False, 'bilinmeyen komut'
 
     def shutdown(self):
@@ -428,10 +428,11 @@ class RealWorker(Worker):
 
     def run(self):
         try:                                     # models first: the UART must be polled once acquisition runs
-            from App.AI.tools.fazd_v3_live import fit_rules
+            from App.AI.tools.fazd_v3_live import fit_rules, warm_up
             self.vs = self.vs or virtual_speed.load(VS)
             self.rules = self.rules or fit_rules()
             self.prior = json.loads(PRIOR.read_text())
+            warm_up()                            # scipy is imported now, not in the middle of a calibration
         except Exception as exc:
             self.motor.update(state='error')
             self.message = 'model yüklenemedi: %s' % exc
@@ -658,13 +659,9 @@ class RealWorker(Worker):
         if mon is None:
             return
         mon.push(s)
-        t = s['timestamp_us']
-        if mon.next_tick is None or t > mon.next_tick + 2_000_000:
-            mon.next_tick = t + hybrid.TICK_US
-        while t >= mon.next_tick:
-            mon.next_tick += hybrid.TICK_US
-            dec = mon.tick()
-            if dec is not None and not cal:
+        t = mon.pipe.latest_us
+        for dec in hybrid.advance(mon):                  # same tick clock as the offline evaluation
+            if not cal:
                 dec['vib_now'] = vib_ratio(mon, dec['duty'])
                 if t - getattr(self, 'phase_t', 0) < 15_000_000 and dec.get('quality'):
                     # the first 10 s window of a new speed phase does not exist yet: not a data-stream problem

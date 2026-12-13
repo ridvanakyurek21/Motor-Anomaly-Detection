@@ -269,7 +269,8 @@ class TestFeedRace(unittest.TestCase):
     def test_cal_cleared_during_feed(self):
         w = device.RealWorker.__new__(device.RealWorker)
         fed = []
-        mon = types.SimpleNamespace(push=fed.append, next_tick=None, tick=lambda: None)
+        mon = types.SimpleNamespace(push=fed.append, next_tick=None, tick=lambda: None,
+                                    pipe=types.SimpleNamespace(latest_us=1_000_000))
 
         class Racy(dict):
             def __bool__(self):
@@ -279,6 +280,35 @@ class TestFeedRace(unittest.TestCase):
         w.mon, w.phase_on = None, False
         w._feed({'timestamp_us': 1_000_000, 'sensor': 2})
         self.assertEqual(len(fed), 1)
+
+
+class TestFeedClock(unittest.TestCase):
+    """The server ticks on the monitor's stream clock exactly like the offline evaluation (hybrid.advance): after
+    the stream was reset to an earlier time (pipeline restart) the decisions must not freeze until the old tick
+    time comes round again."""
+
+    def test_ticks_resume_after_stream_reset(self):
+        w = device.RealWorker.__new__(device.RealWorker)
+        ticks = []
+
+        class Mon:
+            pipe = types.SimpleNamespace(latest_us=0)
+            next_tick = None
+
+            def push(self, s):
+                self.pipe.latest_us = s['timestamp_us']      # a reset pipeline restarts at the sample time
+
+            def tick(self):
+                ticks.append(self.pipe.latest_us)
+
+        w.cal, w.mon, w.phase_on = None, Mon(), True
+        for k in range(100):                                  # 0 .. 9.9 s
+            w._feed({'timestamp_us': k * 100_000, 'sensor': 2})
+        before = len(ticks)
+        for k in range(30):                                   # stream restarts at 1 s
+            w._feed({'timestamp_us': 1_000_000 + k * 100_000, 'sensor': 2})
+        self.assertGreaterEqual(before, 18)
+        self.assertGreaterEqual(len(ticks) - before, 5)
 
 
 class TestApiFuzz(unittest.TestCase):

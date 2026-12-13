@@ -33,6 +33,10 @@ def main():
                    help='--emulator motoru: twin = firmware ikizi; fwsim = GERÇEK firmware sanal STM32F407 üzerinde '
                         '(Tests/FirmwareSim, tools/fwsim.py)')
     a = p.parse_args()
+    if a.cal_s < device.CAL_S:
+        # each speed needs >= 5 ten-second windows after the spin-up: 15 s gives 1, 30 s is the tested minimum
+        print('UYARI: --cal-s %g < %g s: kalibrasyon "yalnız N pencere" diye geçersiz sayılabilir'
+              % (a.cal_s, device.CAL_S), flush=True)
     sys.setswitchinterval(0.001)                         # UART heartbeat thread gets the GIL quickly under load
     board = None
     if a.emulator:

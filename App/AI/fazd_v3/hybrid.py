@@ -981,16 +981,25 @@ def feed(monitor, samples, phases, monitoring, on_decision=None, walls=None):
             monitor.begin_phase(0, phases[-1][2], flag(phases[-1]))
             stopped = True
         monitor.push(s)
-        t = monitor.pipe.latest_us             # stream time: a late sample (lagging ADXL) neither ticks nor rewinds
-        if monitor.next_tick is None or t < monitor.next_tick - 10 * TICK_US or t > monitor.next_tick + 2_000_000:
-            monitor.next_tick = t + TICK_US    # start, new boot, or a gap without samples
-        while t >= monitor.next_tick:
-            monitor.next_tick += TICK_US
-            dec = monitor.tick()
-            if dec is not None:
-                if walls is not None:
-                    dec['wall'] = walls[i]
-                out.append(dec)
-                if on_decision:
-                    on_decision(dec)
+        for dec in advance(monitor):
+            if walls is not None:
+                dec['wall'] = walls[i]
+            out.append(dec)
+            if on_decision:
+                on_decision(dec)
     return out
+
+
+def advance(monitor):
+    """The 0.5 s ticks due after a push, on the stream clock (pipe.latest_us): a late sample (lagging ADXL)
+    neither ticks nor rewinds; a start, a reset of the stream (new boot, earlier recording) or a gap without
+    samples restarts the tick clock.  Yields every decision right after its tick.  Shared by the offline
+    feed, the live tool and the app server, so all three tick alike."""
+    t = monitor.pipe.latest_us
+    if monitor.next_tick is None or t < monitor.next_tick - 10 * TICK_US or t > monitor.next_tick + 2_000_000:
+        monitor.next_tick = t + TICK_US
+    while t >= monitor.next_tick:
+        monitor.next_tick += TICK_US
+        dec = monitor.tick()
+        if dec is not None:
+            yield dec
