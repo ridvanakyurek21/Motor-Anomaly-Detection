@@ -73,6 +73,16 @@ void main() {
     expect(ms.points.map((p) => p.seq), [1, 2]);
   });
 
+  test('a restarted server is noticed by its run id even when its sequence is already higher', () {
+    final ms = MotorScope();
+    ms.ingest(livePayload(1, 3)..['run'] = 'aaaa');
+    ms.ingest(livePayload(100, 2)..['run'] = 'bbbb'); // new run: points filtered by our old cursor are dropped
+    expect(ms.points, isEmpty);
+    ms.ingest(livePayload(1, 101)..['run'] = 'bbbb'); // next poll (since=0): the whole buffer of the new run
+    expect(ms.points.first.seq, 1);
+    expect(ms.points.length, 101);
+  });
+
   Map<String, dynamic> alarm(int id) => {
     'id': id, 'start': 1797065451322, 'end': null, 'names': ['AŞIRI YÜK'], 'reason': 'akım ×1,3',
     'duty': 60, 'max_ai': 90.0, 'active': true, 'last': 1797065451322,

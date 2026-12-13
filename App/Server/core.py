@@ -47,6 +47,7 @@ class Live:
 
     def __init__(self, buffer_s=BUFFER_S):
         self.lock = threading.Lock()
+        self.run = secrets.token_hex(4)          # per server run: the app notices a restart even if seq grew past it
         self.points = deque(maxlen=int(buffer_s * POINT_HZ))
         self.seq = 0
         self.current = dict(seq=0, status='idle', status_tr=STATUS_TR['idle'], motor=dict(state='connecting',
@@ -90,7 +91,7 @@ class Live:
     def snapshot(self, since=0):
         with self.lock:
             pts = [p for p in self.points if p['seq'] > since] if since else list(self.points)
-            return dict(current=self.current, points=pts, alarm_active=self.alarms.active_brief())
+            return dict(run=self.run, current=self.current, points=pts, alarm_active=self.alarms.active_brief())
 
 
 class Alarms:

@@ -196,6 +196,7 @@ class MotorScope extends ChangeNotifier {
   List<Scenario> scenarios = const [];
   String? error;
   int _since = 0;
+  String? _run;
   int _lastAlarmId = 0;
   Timer? _timer, _alarmTimer, _infoRetry;
   bool _busy = false;
@@ -257,6 +258,7 @@ class MotorScope extends ChangeNotifier {
     points.clear();
     alarms = const [];
     _since = 0;
+    _run = null;
     _lastAlarmId = 0;
     connected = false;
     start();
@@ -333,11 +335,18 @@ class MotorScope extends ChangeNotifier {
   @visibleForTesting
   void ingest(Map<String, dynamic> j, {String? sentToken, bool fromPoll = false}) {
     live = LivePacket.fromJson((j['current'] as Map).cast<String, dynamic>());
-    final pts = [for (final p in j['points'] as List) Point((p as Map).cast<String, dynamic>())];
-    if (live.seq < _since) {
-      points.clear(); // server restarted: its sequence (and its alarm ids) start again
+    var pts = [for (final p in j['points'] as List) Point((p as Map).cast<String, dynamic>())];
+    final run = j['run'] as String?;
+    final newRun = run != null && _run != null && run != _run;
+    if (run != null) _run = run;
+    if (live.seq < _since || newRun) {
+      // server restarted: its sequence (and its alarm ids) start again.  The run id also catches a restarted server
+      // whose sequence already grew past ours (app in the background meanwhile); its points of this answer were
+      // filtered by our old cursor, so they are dropped and the next poll fetches the whole buffer.
+      points.clear();
       _lastAlarmId = 0;
       alarms = const [];
+      if (newRun) pts = const [];
     }
     final lastSeq = points.isEmpty ? 0 : points.last.seq;
     points.addAll(pts.where((p) => p.seq > lastSeq));
