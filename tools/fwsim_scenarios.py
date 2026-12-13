@@ -55,6 +55,7 @@ def run_pair(name, cal_sid, sid, expected, seconds, sequence=False):
         return dict(name=name, error='calibration invalid: %s' % st['problems'])
     json.dump(dict(saved='test ' + cal_sid, state=st['state']), open(cal, 'w'), default=float)
     duties = sorted(load_scenario(sid))
+    log0 = BOARD_LOG.stat().st_size if BOARD_LOG.exists() else 0
     board = RemoteBoard(sid, engine='fwsim')
     live = core.Live()
     control = core.Control(os.path.join(tmp, 'pin.json'), pin='2468')
@@ -82,7 +83,7 @@ def run_pair(name, cal_sid, sid, expected, seconds, sequence=False):
             if not ok:
                 out['duties'][d] = dict(error=msg)
                 continue
-            t0, seen, ticks = time.time(), None, Counter()
+            t0, ticks = time.time(), Counter()
             first_ok, wrong, quality = None, Counter(), Counter()
             last = None
             while time.time() - t0 < seconds:
@@ -118,6 +119,7 @@ def run_pair(name, cal_sid, sid, expected, seconds, sequence=False):
         dev = [x for t, x in list(board.reports) if t >= t1 and x.startswith('DEV')]
         if dev:
             out['board']['adxl_feed_skips'] = int(dev[-1].split('skips=')[1].split()[0])
+        out['board']['sim_ticks_lost_pct'] = sim_ticks_lost(log0)
     finally:
         alive[0] = False
         worker.submit('estop')
@@ -140,7 +142,6 @@ def offline(cal_sid, sid, expected):
     samples, phases = E.session_samples(sid)
     decs = hybrid.feed(mon, samples, phases, monitoring=True)
     t0 = phases[0][1]
-    red = [((d['t_us'] if 't_us' in d else d.get('t', 0)) , d) for d in decs if d and d['status'] == 'anomaly']
     first = None
     stat = Counter(d['status'] for d in decs if d)
     for d in decs:
@@ -152,9 +153,35 @@ def offline(cal_sid, sid, expected):
                 t0_us=t0)
 
 
+BOARD_LOG = ROOT / 'App/Data/fwsim/server-board.log'
+MAX_TICKS_LOST_PCT = 1.0
+
+
+def sim_ticks_lost(offset):
+    """Worst share of SysTicks the simulator could not deliver on time (its periodic stats lines in the board
+    log since `offset`).  The simulated MCU runs on the host's wall clock: a host overloaded by other work starves
+    it, and then UART DMA / task deadlines fail in ways a real STM32 never shows (a dedicated CPU)."""
+    worst = 0.0
+    try:
+        with open(BOARD_LOG, 'rb') as f:
+            f.seek(offset)
+            for line in f.read().decode('utf-8', 'replace').splitlines():
+                if '[FWSIM] stats' in line and ' ticks=' in line:
+                    ticks = int(line.split(' ticks=')[1].split()[0])
+                    lost = int(line.split(' lost=')[1].split()[0])
+                    if ticks > 1000:
+                        worst = max(worst, 100.0 * lost / (ticks + lost))
+    except OSError:
+        return None
+    return round(worst, 2)
+
+
 def verdict(r, expected):
     if 'error' in r:
         return 'HATA'
+    lost = (r.get('board') or {}).get('sim_ticks_lost_pct')
+    if lost is not None and lost > MAX_TICKS_LOST_PCT:
+        return 'GEÇERSİZ: simülatör gerçek zamanı tutamadı (SysTick kaybı %%%.1f; host aşırı yüklü)' % lost
     reds = [v for v in r['duties'].values() if 'ticks' in v]
     wrong = sum(sum(v['wrong_red'].values()) for v in reds)
     hit = [v['first_expected_s'] for v in reds if v['first_expected_s'] is not None]
