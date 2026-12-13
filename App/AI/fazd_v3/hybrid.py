@@ -250,6 +250,9 @@ class Pipeline:
         self.latest_us = 0
         self.first_us = None
         self._n = 0
+        self.boot = None
+        self.last_t = {}                       # sensor -> its newest sample time (each sensor's stream is in order)
+        self.seen_at = {}                      # sensor -> stream time (latest_us) when its newest sample arrived
 
     def begin_phase(self, duty, t_us):
         if self.phases and self.phases[-1][2] == OPEN_END:
@@ -261,13 +264,28 @@ class Pipeline:
 
     def push(self, s):
         t = s['timestamp_us']
-        if self.first_us is None or t - self.latest_us > 3_000_000 or t < self.latest_us - 3_000_000:
-            self.first_us = t                  # start, a gap without samples, or a new boot: no sensor history
+        sen = s['sensor']
+        boot = s.get('boot')
+        prev = self.last_t.get(sen)
+        # A LATE sample: older than the stream by > 3 s but in order within its own sensor (the ADXL queue lagging
+        # behind the slow sensors on a congested UART, or fast-queue leftovers after a stop/start).  It is not a new
+        # boot: the stream time must not jump back (that blinded the lag report and raised false sensor faults).
+        late = (self.first_us is not None and t < self.latest_us - 3_000_000 and prev is not None and t >= prev
+                and boot == self.boot)
+        if not late and (self.first_us is None or boot != self.boot or t < self.latest_us - 3_000_000):
+            self.first_us = t                  # start or a new boot (or an earlier recording): no sensor history
             for h in self.health.values():
                 h.clear()
-        self.latest_us = max(self.latest_us, t) if t >= self.latest_us - 3_000_000 else t
+            self.last_t, self.seen_at, self.boot = {}, {}, boot
+            self.latest_us = t
+        elif t - self.latest_us > 3_000_000:
+            self.first_us = t                  # a gap without samples: no sensor history
+            for h in self.health.values():
+                h.clear()
+        self.latest_us = max(self.latest_us, t)
+        self.last_t[sen] = t
+        self.seen_at[sen] = self.latest_us
         ok = s['status'] == 0 and bool(s['values'])
-        sen = s['sensor']
         h = self.health.get(sen)
         if h is not None:
             h.append((t, ok))
@@ -367,7 +385,11 @@ class Pipeline:
         if self.first_us is None or self.latest_us - self.first_us < 3_500_000:
             return out                         # a fresh stream (start / after a reset) has no history yet
         for k in (1, 2, 3, 4):
-            recent = [ok for t, ok in self.health[k] if t >= self.latest_us - 3_000_000]
+            # a sensor still arriving but late (UART congestion) is judged on its own newest 3 s, its lag is a
+            # data-stream problem (quality), not a sensor fault; a silent sensor stops arriving -> fault
+            arriving = self.latest_us - self.seen_at.get(k, -STALE_US - 1) <= STALE_US
+            ref = min(self.latest_us, self.last_t[k]) if arriving and k in self.last_t else self.latest_us
+            recent = [ok for t, ok in self.health[k] if t >= ref - 3_000_000]
             if not recent or sum(recent) < 0.5 * len(recent):
                 out.append(k)
         return out
@@ -384,7 +406,7 @@ class Pipeline:
     def quality(self):
         """Data-stream problems that blind part of the analysis (not motor anomalies): [(code, text)]."""
         out = []
-        if self.adxl and self.latest_us - self.adxl[-1][0] <= STALE_US:
+        if self.adxl and self.latest_us - self.seen_at.get(1, -STALE_US - 1) <= STALE_US:   # ADXL still arriving
             ta = self.adxl[-1][0]
             q = [x for x in self.adxl_q if x[0] >= ta - 3_000_000]
             if len(q) >= 20:
@@ -959,6 +981,7 @@ def feed(monitor, samples, phases, monitoring, on_decision=None, walls=None):
             monitor.begin_phase(0, phases[-1][2], flag(phases[-1]))
             stopped = True
         monitor.push(s)
+        t = monitor.pipe.latest_us             # stream time: a late sample (lagging ADXL) neither ticks nor rewinds
         if monitor.next_tick is None or t < monitor.next_tick - 10 * TICK_US or t > monitor.next_tick + 2_000_000:
             monitor.next_tick = t + TICK_US    # start, new boot, or a gap without samples
         while t >= monitor.next_tick:

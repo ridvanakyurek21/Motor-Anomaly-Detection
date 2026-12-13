@@ -344,5 +344,60 @@ class LiveDisplay(unittest.TestCase):
         self.assertIn('normale döndü', text)
 
 
+class LateSamples(unittest.TestCase):
+    """Record order != time order: the ADXL queue lagging the slow sensors (congested UART, 26 Nov: ~4 s) or
+    fast-queue leftovers after stop/start (20 Nov: 170 s).  Not a new boot: no stream-time rewind, the lag is
+    reported, the arriving ADXL is not a sensor fault."""
+
+    @staticmethod
+    def stream(lag_us, boot=7):
+        out = []
+        for t in range(0, 30_000_000, 100_000):
+            out.append((t, dict(sensor=2, values=dict(current_a=0.1, voltage_v=12.6, power_w=1.2))))
+            if t % 1_000_000 == 0:
+                out.append((t, dict(sensor=4, values=dict(temperature_c=24.0, pressure_pa=90000,
+                                                           humidity_percent=40.0))))
+            if t % 200_000 == 0:
+                out.append((t, dict(sensor=3, values=dict(temperature_c=30.0, adc_code=2000, resistance_ohm=9000))))
+        last = 0
+        for t in range(0, 30_000_000, 10_000):
+            arrive = last = max(last, t + (lag_us if t >= 10_000_000 else 0))
+            out.append((arrive, dict(sensor=1, values=dict(x_raw=1, y_raw=2, z_raw=250), t=t)))
+        out.sort(key=lambda x: x[0])
+        return [dict(boot=boot, record=i, sensor=v['sensor'], flags=1, timestamp_us=v.get('t', a), sequence=i,
+                     status=0, values={k: x for k, x in v['values'].items()}) for i, (a, v) in enumerate(out)]
+
+    def run_pipe(self, samples):
+        pipe = hybrid.Pipeline(None, None, use_encoder=False)
+        latest, faults, quality = [], [], []
+        for s in samples:
+            pipe.push(s)
+            latest.append(pipe.latest_us)
+            if s['sensor'] == 2 and s['timestamp_us'] >= 20_000_000:
+                faults.append(tuple(pipe.sensor_faults()))
+                quality.append(tuple(c for c, _ in pipe.quality()))
+        return pipe, latest, faults, quality
+
+    def test_lagging_adxl_is_reported_not_a_fault(self):
+        pipe, latest, faults, quality = self.run_pipe(self.stream(4_000_000))
+        self.assertEqual(latest, sorted(latest))                 # stream time never rewinds
+        self.assertTrue(faults and all(f == () for f in faults), set(faults))
+        self.assertTrue(all('adxl_lag' in q for q in quality), set(quality))
+
+    def test_in_order_stream_unchanged(self):
+        _, latest, faults, quality = self.run_pipe(self.stream(0))
+        self.assertTrue(all(f == () for f in faults) and all('adxl_lag' not in q for q in quality))
+
+    def test_new_boot_still_resets(self):
+        pipe = hybrid.Pipeline(None, None, use_encoder=False)
+        for s in self.stream(0)[:2000]:
+            pipe.push(s)
+        before = pipe.latest_us
+        s = dict(self.stream(0, boot=8)[0])
+        pipe.push(s)
+        self.assertLess(pipe.latest_us, before)
+        self.assertEqual(pipe.first_us, s['timestamp_us'])
+
+
 if __name__ == '__main__':
     unittest.main()
