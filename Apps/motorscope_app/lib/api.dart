@@ -185,6 +185,9 @@ class CommandResult {
 class MotorScope extends ChangeNotifier {
   static const maxPoints = 1200; // 10 min at 2 Hz
   static const _prefKey = 'server_url';
+  // Web: the page is served by the server itself and a quick tunnel gets a new address on every start, so an address
+  // saved under an earlier (dead) tunnel must not override the page's own origin: saved addresses are per origin.
+  static String get _key => kIsWeb ? '$_prefKey@${Uri.base.origin}' : _prefKey;
 
   String server = '';
   String? token;
@@ -218,7 +221,7 @@ class MotorScope extends ChangeNotifier {
   /// Web build served by the server: same origin.  Android: the saved address (tunnel or LAN).
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_prefKey);
+    final saved = prefs.getString(_key);
     if (saved != null && saved.isNotEmpty) {
       server = saved;
     } else if (kIsWeb) {
@@ -251,7 +254,7 @@ class MotorScope extends ChangeNotifier {
   Future<void> setServer(String url) async {
     server = normalize(url);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefKey, server);
+    await prefs.setString(_key, server);
     _gen++;
     _busy = false;
     token = null;
