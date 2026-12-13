@@ -32,10 +32,19 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+UP=""
 for _ in $(seq 1 90); do
-  curl -sf "http://localhost:$PORT/api/info" >/dev/null && break
+  if curl -sf "http://localhost:$PORT/api/info" >/dev/null; then UP=1; break; fi
+  if ! kill -0 "$SERVER" 2>/dev/null; then
+    echo "sunucu başlamadı (port $PORT kullanımda olabilir: başka bir App.Server açık mı?); yukarıdaki hatalara bakın" >&2
+    exit 1
+  fi
   sleep 1
 done
+if [ -z "$UP" ]; then
+  echo "sunucu 90 s içinde yanıt vermedi" >&2
+  exit 1
+fi
 IP=$(hostname -I 2>/dev/null | awk '{print $1}')
 echo "yerel:      http://localhost:$PORT   ·   aynı ağ: http://$IP:$PORT"
 
