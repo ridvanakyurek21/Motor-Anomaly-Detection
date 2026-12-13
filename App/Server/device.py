@@ -460,8 +460,9 @@ class RealWorker(Worker):
                         if isinstance(exc, StopFailed) else 'kart cevap vermiyor: %s' % exc)
                 if time.monotonic() - getattr(self, 'session_started', 0.0) > RESET_BUDGET_S:
                     self.resets = 0                  # the last reset helped: a new lock hours later gets 3 again
-                # the firmware has no I2C bus recovery: a stuck I2C1 (BUSY after a timeout) is cleared only by an
-                # MCU reset.  3 quick resets, then one every SLOW_RESET_S (the cable may have been fixed since)
+                # the firmware recovers a stuck I2C1 itself (AppBoardBusService: 9 SCL clocks + STOP + re-init);
+                # a lock that outlives it (or the November fallback firmware, which has no recovery) is cleared by
+                # an MCU reset: 3 quick resets, then one every SLOW_RESET_S (the cable may have been fixed since)
                 driver = 'DRIVER_ERROR' in str(exc)
                 if (isinstance(exc, I2CLock) or driver) and self._may_reset():
                     self._reset_board('motor sürücüsü hata durumunda kaldı (STOP bile reddedildi)' if driver
