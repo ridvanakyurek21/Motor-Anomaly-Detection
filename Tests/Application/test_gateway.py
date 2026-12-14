@@ -1,3 +1,8 @@
+import unittest
+
+if __name__ != '__main__':
+    raise unittest.SkipTest('compiled C bridge harness: run sh Tests/Application/run.sh')
+
 import importlib.util
 from pathlib import Path
 import sqlite3

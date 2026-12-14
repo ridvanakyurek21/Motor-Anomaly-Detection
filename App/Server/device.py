@@ -12,7 +12,7 @@ import threading
 import time
 from pathlib import Path
 
-from App.AI import virtual_speed
+from App.AI import virtual_speed, calibration_store
 from App.AI.fazd_v3 import hybrid, v31
 from App.Server import core
 
@@ -378,10 +378,14 @@ class RealWorker(Worker):
         self.rules = rules
         self.resets = 0
         self.cal_state = None
+        self.calibration_error = None
         if use_calibration and self.calibration_file.exists():
-            saved = json.loads(self.calibration_file.read_text())
-            self.cal_state = saved['state']
-            self.motor.update(calibrated=True, calibration=saved.get('saved'))
+            try:
+                saved = calibration_store.load(self.calibration_file)
+                self.cal_state = saved['state']
+                self.motor.update(calibrated=True, calibration=saved.get('saved'))
+            except (OSError, ValueError) as exc:
+                self.calibration_error = 'kayıtlı kalibrasyon geçersiz: yeniden kalibre edin (%s)' % exc
 
     # ---- helpers ---------------------------------------------------------------
     def _client(self):
@@ -600,7 +604,7 @@ class RealWorker(Worker):
         seen = {k: time.monotonic() for k in I2C}
         next_status = 0.0
         self.motor.update(state='ready', duty=0, monitored=False)
-        self.message = 'hazır' + ('' if self.mon else ': önce kalibrasyon yapın (3 x %d s)' % self.cal_s)
+        self.message = self.calibration_error or ('hazır' + ('' if self.mon else ': önce kalibrasyon yapın (3 x %d s)' % self.cal_s))
         while not self.stop_event.is_set():
             if self.stop_failed:                         # heartbeat thread could not confirm a stop: no more polls
                 raise StopFailed(self.stop_failed)
@@ -766,6 +770,7 @@ class RealWorker(Worker):
         self.cal_state = self.mon.export_state()
         saved = time.strftime('%Y-%m-%d %H:%M')
         self.calibration_file.parent.mkdir(parents=True, exist_ok=True)
-        self.calibration_file.write_text(json.dumps(dict(saved=saved, state=self.cal_state), default=float))
+        calibration_store.save(self.calibration_file, dict(saved=saved, state=self.cal_state))
+        self.calibration_error = None
         self.motor.update(calibrated=True, calibration=saved)
         self.message = 'kalibrasyon tamam (%s): motoru %%40/60/80 ile başlatın' % saved

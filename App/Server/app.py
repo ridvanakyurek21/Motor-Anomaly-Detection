@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from App.Server import core
 
@@ -31,6 +31,14 @@ class Command(BaseModel):
     action: str
     duty: float | None = None
     scenario: str | None = None
+
+    @field_validator('duty', mode='before')
+    @classmethod
+    def duty_is_not_boolean(cls, value):
+        # Pydantic otherwise turns JSON true into 1.0 before validate_duty sees it.
+        if isinstance(value, bool):
+            raise ValueError('hız sayı olmalı; boolean kabul edilmez')
+        return value
 
 
 def log_command(action, detail, ok, msg):

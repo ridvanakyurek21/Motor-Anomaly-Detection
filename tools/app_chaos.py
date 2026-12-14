@@ -9,8 +9,8 @@ Never against a real board: it starts and stops the motor at random."""
 import os
 import json, random, sys, time, urllib.request, collections
 
-B = 'http://localhost:8800'
-CF = 'App/Data/server-emulator/control.txt'
+B = os.environ.get('MOTORSCOPE_TEST_URL', 'http://localhost:8800').rstrip('/')
+CF = os.environ.get('MOTORSCOPE_TEST_CONTROL', 'App/Data/server-emulator/control.txt')
 PIN = os.environ.get('MOTORSCOPE_PIN', '')
 MINUTES = float(sys.argv[1]) if len(sys.argv) > 1 else 25
 rng = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
@@ -234,3 +234,6 @@ print('yavaş istekler (>1 s):', len(slow), sorted(slow, reverse=True)[:5])
 print('İHLALLER:', len(violations))
 for v in violations:
     print('  ', v)
+
+# A failed invariant must fail automation as well as the printed report.
+sys.exit(1 if violations else 0)

@@ -1,5 +1,10 @@
 """Run the real serial CLI over a PTY against the C application state machine."""
 
+import unittest
+
+if __name__ != '__main__':
+    raise unittest.SkipTest('compiled C bridge harness: run sh Tests/Application/run.sh')
+
 import ctypes
 import os
 import pty
