@@ -23,7 +23,7 @@ fi
 echo -e "${G}firmware: $ELF ($(stat -c%s "$ELF") bayt)${N}"
 
 echo -e "${B}[2/3] ST-Link ile yükleniyor...${N}"
-if "$PROG" -c port=SWD mode=UR -w "$ELF" -v -rst | tee /tmp/demo_flash.log | sed "s/\x1b\[[0-9;]*m//g" | grep -q "Download verified successfully"; then
+if "$PROG" -c port=SWD mode=UR -w "$ELF" -v -rst | tee /tmp/demo_flash.log | sed "s/\x1b\[[0-9;]*m//g" | grep -F "Download verified successfully" >/dev/null; then
   echo -e "${G}yüklendi ve doğrulandı, kart resetlendi${N}"
 else
   echo -e "${R}yükleme başarısız (ST-Link USB kablosunu kontrol et). Log: /tmp/demo_flash.log${N}"; exit 1
