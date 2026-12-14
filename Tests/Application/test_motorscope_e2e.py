@@ -149,7 +149,7 @@ class EndToEnd(unittest.TestCase):
                                            (round(t - t0, 2), n, e) for t, n, e in HB_FAIL][-15:] + '\nPC durum değişimleri %s' % [
                                            (round(r[0] - t0, 2),) + r[1:] for r in REPLY_LOG][-12:] + '\npoll %s' % [
                                            (round(p[0] - t0, 3), round(p[1] * 1e3), p[2], p[3], p[4], p[5], p[6])
-                                           for p in POLL_LOG if pgaps and pgaps[0][1] - 0.2 < p[0] < pgaps[0][1] + 1.0][:60]
+                                           for p in list(POLL_LOG) if pgaps and pgaps[0][1] - 0.2 < p[0] < pgaps[0][1] + 1.0][:60]
 
     def window(self, seconds):
         t0 = time.monotonic()
@@ -195,7 +195,7 @@ class EndToEnd(unittest.TestCase):
         self.cmd('speed', 60, code=409)                               # refused while calibrating
         self.cmd('calibrate', code=409)
         self.assertTrue(wait(lambda: self.cur()['motor']['calibrated'] and self.cur()['motor']['state'] == 'ready',
-                             110), self.cur()['message'] + '\n' + self.diagnose())
+                             3 * (self.worker.cal_s + device.commissioning.EXTRA_SECONDS) + 20), self.cur()['message'] + '\n' + self.diagnose())
         self.assertIn('kalibrasyon tamam', self.cur()['message'])
         self.assertTrue(self.board_is(DISARMED, 0))
 

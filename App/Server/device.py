@@ -12,7 +12,7 @@ import threading
 import time
 from pathlib import Path
 
-from App.AI import virtual_speed, calibration_store
+from App.AI import virtual_speed, calibration_store, commissioning
 from App.AI.fazd_v3 import hybrid, v31
 from App.Server import core
 
@@ -644,7 +644,12 @@ class RealWorker(Worker):
                     % limit
                 self.publish(True)
             if self.cal and now >= self.cal['until']:
-                self._calibration_step(client)
+                if commissioning.wait_for_phase(self.cal['mon'], self.motor['duty'], now,
+                                                self.cal['until'], self.cal_s):
+                    self.message = 'KALİBRASYON %%%d: ölçüm pencereleri tamamlanıyor (en fazla %g s ek)' % (
+                        self.motor['duty'], commissioning.EXTRA_SECONDS)
+                else:
+                    self._calibration_step(client)
             if now >= next_status:
                 next_status = now + 0.5
                 st = client.status()

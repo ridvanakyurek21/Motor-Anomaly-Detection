@@ -25,6 +25,11 @@ sys.modules[_spec.name] = link
 _spec.loader.exec_module(link)
 
 
+# PC commands include 100 ms heartbeats. Two 250 ms retries exhaust the board's
+# 500 ms watchdog; 100 ms leaves recovery margin without changing firmware.
+COMMAND_RETRY_MS = 100
+
+
 class Store:
     def __init__(self, filename, device_id, installation_id, motor_id, profile_id):
         if not all((device_id, installation_id, motor_id, profile_id)):
@@ -179,7 +184,7 @@ class Gateway:
                             if self.boot is not None:
                                 self.retired.add(self.boot)
                             self.boot = boot
-                            self.endpoint = link.Endpoint(boot ^ 0xA5A5A5A5, boot)
+                            self.endpoint = link.Endpoint(boot ^ 0xA5A5A5A5, boot, retry_ms=COMMAND_RETRY_MS)
                             self.endpoint.next_tx = next_tx
                             self.endpoint.highest_sent = next_tx - 1
                             self.endpoint.next_rx = next_rx
