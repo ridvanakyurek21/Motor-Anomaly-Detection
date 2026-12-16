@@ -32,7 +32,14 @@ def main():
     p.add_argument('--engine', choices=('twin', 'fwsim'), default='twin',
                    help='--emulator motoru: twin = firmware ikizi; fwsim = GERÇEK firmware sanal STM32F407 üzerinde '
                         '(Tests/FirmwareSim, tools/fwsim.py)')
+    p.add_argument('--virtual-adxl', action='store_true', help='yerel sanal ADXL paneli, motor kilitli')
     a = p.parse_args()
+    if a.virtual_adxl:
+        if a.emulator or a.replay:
+            p.error('Sanal ADXL gerçek STM32 içindir')
+        a.host = '127.0.0.1'
+        device.DATA = device.DATA.parent / 'server-virtual-adxl'
+        device.CALIBRATION = device.DATA / 'calibration.json'
     if a.cal_s < device.CAL_S:
         # each speed needs >= 5 ten-second windows after the spin-up: 15 s gives 1, 30 s is the tested minimum
         print('UYARI: --cal-s %g < %g s: kalibrasyon "yalnız N pencere" diye geçersiz sayılabilir'
@@ -59,12 +66,16 @@ def main():
     if a.replay:
         worker = device.ReplayWorker(live, control, a.replay, a.baseline)
     else:
-        for suffix in ('', '-wal', '-shm'):             # no history: the acquisition DB starts empty every run
+        for suffix in (() if a.virtual_adxl else ('', '-wal', '-shm')):  # preserve virtual UART ACK history
             f = device.DATA / ('live.sqlite' + suffix)
             if f.exists():
                 f.unlink()
         worker = device.RealWorker(live, control, port=a.port_uart, use_calibration=not a.fresh_calibration,
                                    cal_s=a.cal_s, board_reset=board.reboot if board is not None else None)
+    if a.virtual_adxl:
+        from App.Server.virtual_adxl import Source
+        worker.virtual = Source()
+        print(f'Sanal ADXL · http://127.0.0.1:{a.port}/adxl', flush=True)
     worker.start()
     if board is not None:
         import threading

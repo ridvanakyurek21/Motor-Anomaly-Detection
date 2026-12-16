@@ -13,7 +13,10 @@ cc = os.environ.get("ARM_CC") or next(
     "arm-none-eabi-gcc",
 )
 out = root / "Firmware"
-out.mkdir(exist_ok=True)
+virtual = os.environ.get("VIRTUAL_ADXL") == "1"
+if virtual:
+    out = out / "virtual-adxl"
+out.mkdir(parents=True, exist_ok=True)
 rtos = root / "Middlewares/Third_Party/FreeRTOS/Source"
 includes = [
     "Core/Inc",
@@ -29,7 +32,7 @@ includes = [
     "Middlewares/Third_Party/FreeRTOS/Source/include",
     "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F",
 ]
-flags = [
+flags = (["-DVIRTUAL_ADXL"] if virtual else []) + [
     "-fdebug-prefix-map=" + str(root) + "=" + os.environ.get("DEBUG_SOURCE_ROOT", str(root)),
     "-mcpu=cortex-m4",
     "-mthumb",

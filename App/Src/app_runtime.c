@@ -17,6 +17,10 @@ static AppSpool spool;
 static uint32_t boot_id, progress[4], pause_count[2], epoch, outstanding, rejected;
 static uint32_t pending_faults;
 static bool acquisition;
+#ifdef VIRTUAL_ADXL
+#include "virtual_adxl.h"
+static VirtualAdxl virtual_sensor;
+#endif
 static uint32_t published_state, published_faults, published_last_id;
 static uint32_t sensor_idle_mask, published_spool_count, reset_flags;
 static bool stream_busy;
@@ -271,6 +275,10 @@ static void acquisition_task(void *arg)
         bool enabled;
         taskENTER_CRITICAL();
         enabled = acquisition;
+#ifdef VIRTUAL_ADXL
+        if (fast && !enabled)
+            VirtualFlush(&virtual_sensor);
+#endif
         taskEXIT_CRITICAL();
         if (held)
         {
@@ -297,8 +305,20 @@ static void acquisition_task(void *arg)
             {
                 AppPanic();
             }
+#ifdef VIRTUAL_ADXL
+            int read;
+            if (fast) {
+                uint64_t stamp = now_us();
+                taskENTER_CRITICAL();
+                read = (control.api.config.value[0] & 1U) ? VirtualRead(&virtual_sensor, stamp, &sample) : 0;
+                taskEXIT_CRITICAL();
+            } else {
+                read = AppBoardSlowRead(now, now_us(), &sample);
+            }
+#else
             int read = fast ? AppBoardFastRead(now, now_us(), &sample)
                             : AppBoardSlowRead(now, now_us(), &sample);
+#endif
             if (read)
             {
                 AppBoardObserve(&sample);
@@ -446,6 +466,15 @@ static void communication_task(void *arg)
                 }
                 continue;
             }
+#ifdef VIRTUAL_ADXL
+            if (m.size >= 2 && m.data[1] == 3U) {
+                taskENTER_CRITICAL();
+                if (!acquisition || !VirtualInput(&virtual_sensor, m.data, m.size, boot_id))
+                    ++rejected;
+                taskEXIT_CRITICAL();
+                continue;
+            }
+#endif
             QueuedCommand item;
             if (!AppDecodeCommand(m.data, m.size, &item.command) || item.command.boot != boot_id)
             {

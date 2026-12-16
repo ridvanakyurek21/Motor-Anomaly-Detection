@@ -49,7 +49,12 @@ def log_command(action, detail, ok, msg):
 def create_app(live, control, worker, mode='device'):
     app = FastAPI(title='MotorScope', docs_url=None, redoc_url=None)
     # the Android app and a browser on another origin (development) call the API directly; no cookies are used
-    app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['GET', 'POST'], allow_headers=['*'])
+    if not getattr(worker, 'virtual', None):
+        app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['GET', 'POST'], allow_headers=['*'])
+
+    if getattr(worker, 'virtual', None):
+        from App.Server.virtual_adxl import mount
+        mount(app, worker)
 
     @app.get('/api/live')
     def get_live(since: int = 0, token: str = ''):

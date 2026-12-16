@@ -149,11 +149,13 @@ void AppBoardInit(I2C_HandleTypeDef *f, I2C_HandleTypeDef *s, TIM_HandleTypeDef 
     {
         bme_address = 0x77U;
     }
+#ifndef VIRTUAL_ADXL
     if (HAL_I2C_IsDeviceReady(f, (uint16_t)(APP_ADXL_ADDRESS << 1U), 1, 10) != HAL_OK &&
         HAL_I2C_IsDeviceReady(f, 0x1dU << 1U, 1, 10) == HAL_OK)
     {
         adxl_address = 0x1dU;
     }
+#endif
     AppLog("I2C", "I2C1 PB6/PB9 100kHz ADXL=0x%02x BME=0x%02x INA=0x%02x", adxl_address,
            bme_address, APP_INA_ADDRESS);
     __HAL_RCC_GPIOB_CLK_ENABLE();
@@ -267,7 +269,11 @@ int AppBoardMotor(void *context, unsigned op, int32_t value)
 
 void AppBoardFastInit(void)
 {
+#ifdef VIRTUAL_ADXL
+    AppLog("INIT", "ADXL345 VIRTUAL UART");
+#else
     init_status[APP_SENSOR_ADXL] = (int)ADXL345_STM32_Init(&adxl, fast_bus, adxl_address);
+#endif
     ME_Config c = {65535, APP_ENCODER_COUNTS, 20000, 500, 0};
     init_status[APP_SENSOR_ENCODER] = (int)ME_STM32_Start(&encoder, &htim3, &c);
     AppLog("INIT", "ADXL345 addr=0x%02x rc=%d; encoder PC6/PB5 rc=%d counts/rev=%u", adxl_address,

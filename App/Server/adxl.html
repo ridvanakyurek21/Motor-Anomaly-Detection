@@ -1,0 +1,83 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MotorScope · Sanal ADXL345</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#172e42;font:15px system-ui,sans-serif}main,header>div{width:min(1220px,93%);margin:auto}
+header{background:white;border-bottom:1px solid #d8e1e9}header>div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}header>div{height:72px}strong{font-size:21px;letter-spacing:-.8px;display:flex;align-items:center;gap:10px}
+small,p,footer{color:#587085;font-size:14px;line-height:1.55}h1{font-size:clamp(26px,3vw,38px);letter-spacing:-1.4px;margin:0}h2{font-size:18px;margin:0;letter-spacing:-.4px}p{margin:6px 0 0}
+.intro{margin:32px 0 23px}.tag,#link{font-size:13px;font-weight:650;background:#e7e6ff;color:#5543b5;padding:7px 12px;border-radius:7px}#link{color:#89511a;background:#fff0ce}#link.ok{background:#d6f5eb;color:#09684d}
+.grid{display:grid;grid-template-columns:1fr 335px;gap:20px}article,aside,section{border-radius:18px;padding:24px;background:white;box-shadow:0 3px 10px #132b4107;border:1px solid #dce4ec}
+article{min-width:0;color:#f6fafc;background:#10293d;border:none;display:flex;flex-direction:column;justify-content:space-between}article small{color:#abc2d3}
+canvas{width:100%;height:285px;display:block;margin:15px 0 8px}.num,output{font:600 17px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:23px;flex-wrap:wrap;margin-top:22px}.legend label{cursor:pointer}.legend input{accent-color:currentColor;width:15px;height:15px;vertical-align:middle;margin:0 6px 3px 0}
+nav{margin-top:22px;gap:6px}button{font:600 14px system-ui;color:#25415a;cursor:pointer;padding:11px 12px;border-radius:9px;border:1px solid #cedae5;background:#fff;flex:1}button:hover{background:#edf5ff}button.on,.primary{background:#215fc6;color:white;border-color:#215fc6}.primary:hover{background:#134da7}button:disabled{opacity:.55;cursor:wait}
+aside .row{margin:24px 0 8px;font-weight:550}output{color:#225ab0}input[type=range]{width:100%;accent-color:#2462cf}aside>button{width:100%;margin-top:22px}
+section{margin:20px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px}section div+div{border-left:1px solid #dfe6ef;padding-left:24px}section b{font-size:24px;display:block;margin-top:6px;letter-spacing:-.6px}footer{margin:0 0 30px}.bottom{padding-top:14px;border-top:1px solid #314a60}
+@media(max-width:900px){.grid{grid-template-columns:1fr}section{grid-template-columns:1fr 1fr}section div+div{border:none;padding:0}.intro,.bottom{align-items:flex-start;flex-direction:column}article,aside,section{padding:17px}canvas{height:245px}.legend{gap:10px}.num{font-size:14px}header small{display:none}strong{font-size:17px}#link{font-size:12px}}
+</style>
+<header><div><strong><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#215fc6"/><path d="M5 19h6l4-11 6 20 4-13 2 4h4" stroke="white" stroke-width="2.3" fill="none" stroke-linejoin="round"/></svg>MotorScope</strong><small>STM32F407 &nbsp; / &nbsp; UART &nbsp; / &nbsp; 115200 baud</small><span id="link">● Bağlanıyor</span></div></header>
+<main>
+<div class="row intro"><div><h1>Sanal ADXL345</h1><p>Üç eksenli ivme sinyalini oluştur ve karttan dönen veriyi izle.</p></div><span class="tag">Simülasyon &nbsp;·&nbsp; Motor kilitli</span></div>
+<div class="grid">
+<article><div class="row"><h2>STM32 dönüş sinyali</h2><small id="rate">— Hz</small></div>
+<div class="legend" id="legend"></div>
+<canvas id="plot" aria-label="Son dört saniyenin üç eksenli ivme grafiği"></canvas>
+<div class="row bottom"><small id="counts">Örnek bekleniyor</small><small>Ham sayım · Z ofseti grafikte −256</small></div></article>
+<aside><h2>Titreşim kontrolü</h2><nav><button data-a="6" data-f="12">Normal</button><button data-a="45" data-f="18">Orta</button><button data-a="120" data-f="24">Güçlü</button></nav>
+<label class="row" for="amp">X genliği <output id="av"></output></label><input type="range" id="amp" min="0" max="180" value="6">
+<label class="row" for="freq">Frekans <output id="fv"></output></label><input type="range" id="freq" min="1" max="40" value="12">
+<button class="primary" id="kick">Tek darbe gönder &nbsp; ↗</button>
+<p id="feedback" role="status">Bu kontroller yalnız sanal titreşimi değiştirir.</p></aside>
+</div>
+<section><div><small>INA226 · Akım</small><b id="cur">—</b></div><div><small>INA226 · Besleme</small><b id="volt">—</b></div><div><small>NTC · Motor</small><b id="ntc">—</b></div><div><small>BME280 · Ortam</small><b id="bme">—</b></div></section>
+<footer>Akım, besleme ve sıcaklıklar kartın fiziksel sensörlerinden gelir. Sanal ivme motorun hareketiyle eş zamanlı değildir ve mekanik arızayı doğrulamaz.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), colors=['#5de2c6','#ffb766','#adadff'], amp=$('amp'),freq=$('freq'),canvas=$('plot')
+colors.forEach((c,i)=>$('legend').insertAdjacentHTML('beforeend','<label style="color:'+c+'"><input type="checkbox" checked id="axis'+i+'">'+'XYZ'[i]+' <span class="num" id="n'+i+'">—</span></label>'))
+let init=false, timer,busy=false,queued=false
+function labels(){
+ $('av').value=amp.value+' sayım';$('fv').value=freq.value+' Hz'
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a===amp.value&&b.dataset.f===freq.value))
+}
+async function apply(impulse=false){
+ clearTimeout(timer);init=true
+ if(busy){queued=true;return}
+ busy=true;$('kick').disabled=true
+ try{
+ const r=await fetch('/api/adxl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amplitude:+amp.value,frequency:+freq.value,impulse}),signal:AbortSignal.timeout(1800)})
+ if(!r.ok)throw Error()
+ $('feedback').textContent=impulse?'Darbe üreticiye iletildi.':'Sanal sinyal ayarları güncellendi.'
+ }catch{$('feedback').textContent='İstek başarısız. Bağlantıyı kontrol et.'}
+ finally{busy=false;$('kick').disabled=false;if(queued){queued=false;apply()}}
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{amp.value=b.dataset.a;freq.value=b.dataset.f;labels();apply()})
+amp.oninput=freq.oninput=()=>{init=true;labels();clearTimeout(timer);timer=setTimeout(apply,110)}
+$('kick').onclick=()=>apply(true)
+function draw(rows){
+ const d=devicePixelRatio,w=canvas.clientWidth,h=canvas.clientHeight,x=canvas.getContext('2d')
+ canvas.width=w*d;canvas.height=h*d;x.scale(d,d)
+ const end=rows.at(-1)?.[0]||0, X=t=>39+(w-52)*(1+(t-end)/4e6)
+ let peak=0;for(const r of rows)peak=Math.max(peak,Math.abs(r[1]),Math.abs(r[2]),Math.abs(r[3]-256))
+ const lim=[16,32,64,128,256,512].find(v=>v>=peak)||2048,Y=v=>12+(h-40)*(1-v/lim)/2
+ x.strokeStyle='#29465c';x.fillStyle='#aac1d2';x.font='12px monospace'
+ for(let i=0;i<=8;i++){let y=Y(lim*(1-i/4)),u=X(end-(8-i)*5e5);x.beginPath();x.moveTo(39,y);x.lineTo(w-13,y);x.moveTo(u,12);x.lineTo(u,h-28);x.stroke()
+ if(!(i%2)){x.fillText(lim*(1-i/4),0,y+4);x.fillText((i/2-4)+'s',u-10,h-5)}}
+ colors.forEach((c,i)=>{const a=rows.at(-1);$('n'+i).textContent=a?a[i+1]:'—'
+ if(!$('axis'+i).checked)return
+ x.beginPath();x.strokeStyle=c;x.lineWidth=1.55;let last=0
+ for(const r of rows){const u=X(r[0]),v=Y(r[i+1]-(i===2?256:0));if(r[0]-last>20000)x.moveTo(u,v);else x.lineTo(u,v);last=r[0]}x.stroke()})
+}
+function show(data){
+ const ok=data?.online,r=ok?data.samples:[]
+ $('link').className=ok?'ok':'';$('link').textContent=ok?'● Kart bağlı':'● Akış yok'
+ $('counts').textContent=ok?'Gönderilen '+data.sent+'   /   Dönen '+data.received:(data?.message||'Sunucuya ulaşılamıyor')
+ $('rate').textContent=r.length>1?((r.length-1)*1e6/(r.at(-1)[0]-r[0][0])).toFixed(1)+' Hz':'— Hz'
+ const s=data?.real||{}
+ function unit(id,v,u){$(id).textContent=Number.isFinite(v)?v.toFixed(2).replace('.',',')+' '+u:'—'}
+ unit('cur',s[2]?.current_a*1000,'mA');unit('volt',s[2]?.voltage_v,'V');unit('ntc',s[3]?.temperature_c,'°C');unit('bme',s[4]?.temperature_c,'°C')
+ if(data&&!init){init=true;amp.value=data.amplitude;freq.value=data.frequency;labels()}
+ draw(r)
+}
+async function poll(){try{show(await(await fetch('/api/adxl',{cache:'no-store',signal:AbortSignal.timeout(1400)})).json())}catch{show(null)}setTimeout(poll,140)}
+labels();poll()
+</script></html>

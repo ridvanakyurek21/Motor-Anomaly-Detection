@@ -89,6 +89,8 @@ class Worker(threading.Thread):
             self.stop_gen += 1
 
     def _submit(self, action, duty, owner):
+        if getattr(self, 'virtual', None) and action not in ('stop', 'estop'):
+            return False, 'Sanal ADXL panelinde motor kilitli'
         st = self.motor['state']
         if action in ('stop', 'estop'):
             self.stop_gen += 1                   # every motion command queued before this stop is void
@@ -136,7 +138,7 @@ class Worker(threading.Thread):
         self.next_pub = now + 1.0 / core.POINT_HZ
         fresh = self.dec if time.monotonic() - self.dec_wall <= 1.5 else None
         self.live.update(dict(self.motor), sensors_from(self.last, fresh, self.motor['duty'], self.vs), fresh,
-                         self.message)
+                         ('ADXL SANAL · ' if getattr(self, 'virtual', None) else '') + self.message)
 
 
 SCENARIO_TR = dict(healthy='Sağlıklı motor', overload='Aşırı yük', imbalance='Dengesizlik', encoder='Enkoder arızası')
@@ -504,6 +506,8 @@ class RealWorker(Worker):
                 self.stop_event.wait(5.0)
 
     def _may_reset(self):
+        if getattr(self, 'virtual', None):
+            return False
         return self.resets < 3 or time.monotonic() - getattr(self, 'last_reset', 0.0) > SLOW_RESET_S
 
     def _reset_board(self, what):
@@ -579,7 +583,11 @@ class RealWorker(Worker):
 
     def session(self, client):
         from App.AI.tools.fazd_live_console import pump
-        client.request('clear')
+        virtual = getattr(self, 'virtual', None)
+        if virtual:
+            virtual.reset()
+        else:
+            client.request('clear')
         try:
             client.configure('sensor_mask', 15)          # broken encoder is not streamed
         except Exception:
@@ -589,7 +597,8 @@ class RealWorker(Worker):
         client.request('start')
         pump(client, 1.0)
         try:                                             # live DB is throw-away: no fsync per sample
-            client.gateway.store.db.execute('PRAGMA synchronous=OFF')
+            if not virtual:
+                client.gateway.store.db.execute('PRAGMA synchronous=OFF')
         except Exception:
             pass
         con = self.con = sqlite3.connect(client.database, timeout=0.1)
@@ -605,9 +614,13 @@ class RealWorker(Worker):
         next_status = 0.0
         self.motor.update(state='ready', duty=0, monitored=False)
         self.message = self.calibration_error or ('hazır' + ('' if self.mon else ': önce kalibrasyon yapın (3 x %d s)' % self.cal_s))
+        if virtual:
+            self.message = 'Sanal ADXL • motor kilitli'
         while not self.stop_event.is_set():
             if self.stop_failed:                         # heartbeat thread could not confirm a stop: no more polls
                 raise StopFailed(self.stop_failed)
+            if virtual:
+                virtual.pump(client)
             client.poll(0.02)                            # also sends the board heartbeat while armed
             try:                                         # bounded: the heartbeat must go out every <500 ms
                 rows = con.execute('select record,sensor,flags,timestamp_us,sensor_sequence,status,v0,v1,v2 from '
@@ -621,6 +634,8 @@ class RealWorker(Worker):
                 for row in rows:
                     last_rec = row[0]
                     s = hybrid.sample_from_row(boot, row)
+                    if virtual:
+                        virtual.observe(s)
                     self.latest_t = max(self.latest_t, s['timestamp_us'])
                     if s['values'] and not s['status']:
                         self.last[s['sensor']] = s['values']
