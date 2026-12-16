@@ -438,6 +438,7 @@ class RealWorker(Worker):
         self.phase_on = False
         self.cal = None
         self.ramp = None
+        self.low_current_since = None
         if not ok:
             raise StopFailed(self.message)
 
@@ -566,10 +567,15 @@ class RealWorker(Worker):
                             continue
                         limit = self._keepalive_limit()
                         lost = self.motor['duty'] > 0 and self.control.keepalive_lost(limit)
-                        if self.urgent.is_set() or lost:     # worker busy: stop the board now (it catches up)
+                        stale = (self.motor['duty'] > 0 and getattr(self, 'mixed', None)
+                                 and self.virtual.issue())
+                        if self.urgent.is_set() or lost or stale:
                             estop, self.urgent_estop = self.urgent_estop, False
                             self.urgent.clear()
                             self._stop_motor(client, estop=estop)
+                            if stale:
+                                self.message = stale + ' • motor durduruldu'
+                                self.publish(True)
                             if lost:
                                 self.message = 'kontrol eden uygulama bağlantısı koptu (%g s): motor güvenlik ' \
                                     'için durduruldu' % limit
@@ -625,6 +631,7 @@ class RealWorker(Worker):
         self.message = self.calibration_error or ('hazır' + ('' if self.mon else ': önce kalibrasyon yapın (3 x %d s)' % self.cal_s))
         if virtual:
             self.ramp = None
+            self.low_current_since = None
             self.message = ('Gerçek motor • hazır' if self.mon else 'Gerçek motor • önce kalibrasyon') if self.mixed else 'Sanal ADXL • motor kilitli'
         while not self.stop_event.is_set():
             if self.stop_failed:                         # heartbeat thread could not confirm a stop: no more polls
@@ -663,13 +670,23 @@ class RealWorker(Worker):
                 raise BoardRebooted()
             if virtual and self.mixed:
                 failure = failure or virtual.issue()
+                if self.motor['duty'] >= 40 and not virtual.motor_current_present():
+                    if self.low_current_since is None:
+                        self.low_current_since = now
+                    elif now - self.low_current_since >= 1.2:
+                        failure = failure or 'Motor akımı 15 mA altında, bağlantıyı kontrol edin'
+                else:
+                    self.low_current_since = None
                 if failure and (self.motor['duty'] or self.ramp):
                     self._stop_motor(client)
                     self.message = failure + ' • motor durduruldu'
+                if self.ramp and now >= self.ramp[0] and not virtual.motor_current_present():
+                    self._stop_motor(client)
+                    self.message = 'Hız geçişinde motor akımı yok'
                 if self.ramp and now >= self.ramp[0]:
                     _, target, generation = self.ramp
                     self.ramp = None
-                    if generation == self.stop_gen:
+                    if generation == self.stop_gen and self.cmds.empty() and not self.deferred:
                         self.deferred.append(('speed', (target, generation)))
             self._commands(client)                       # after the samples already received (phase boundary)
             if sum(now - seen[k] > 3.0 for k in I2C) >= 2:
@@ -682,8 +699,8 @@ class RealWorker(Worker):
                     % limit
                 self.publish(True)
             if self.cal and now >= self.cal['until']:
-                if commissioning.wait_for_phase(self.cal['mon'], self.motor['duty'], now,
-                                                self.cal['until'], self.cal_s):
+                if not self.cal.get('transition') and commissioning.wait_for_phase(
+                        self.cal['mon'], self.motor['duty'], now, self.cal['until'], self.cal_s):
                     self.message = 'KALİBRASYON %%%d: ölçüm pencereleri tamamlanıyor (en fazla %g s ek)' % (
                         self.motor['duty'], commissioning.EXTRA_SECONDS)
                 else:
@@ -705,6 +722,14 @@ class RealWorker(Worker):
         mon = cal['mon'] if cal else (self.mon if self.phase_on else None)
         if mon is None:
             return
+        if cal and cal.get('transition'):
+            return  # intermediate ramp speeds must never enter a reference
+        if getattr(self, 'mixed', None) and s['sensor'] == 1:
+            # Strip only the UART source bit on the AI copy. Keep GAP, error,
+            # unknown flags and the original persisted sample unchanged.
+            if not s['flags'] & 8:
+                return
+            s = dict(s, flags=s['flags'] & ~8)
         mon.push(s)
         t = mon.pipe.latest_us
         for dec in hybrid.advance(mon):                  # same tick clock as the offline evaluation
@@ -783,6 +808,7 @@ class RealWorker(Worker):
                         self.message = 'Durduruldu, kalibrasyonu tekrar seçin'
                         return
                     from App.Server.virtual_adxl import Settings
+                    self.motor['state'] = 'calibrating'
                     self.virtual.set(Settings())
             if action == 'speed':
                 if self.cal:
@@ -802,7 +828,7 @@ class RealWorker(Worker):
                 if self.cal:
                     return                               # already calibrating: ignore the duplicate
                 mon = v31.make_monitor('v31', self.rules, self.vs, self.prior, use_encoder=False)
-                self.cal = dict(mon=mon, steps=list(core.MONITORED_DUTIES), until=0.0)
+                self.cal = dict(mon=mon, steps=list(core.MONITORED_DUTIES), until=0.0, generation=gen)
                 self.phase_on = False
                 self.dec = None
                 self._calibration_step(client)
@@ -816,7 +842,25 @@ class RealWorker(Worker):
     def _calibration_step(self, client):
         cal = self.cal
         if cal['steps']:
-            d = cal['steps'].pop(0)
+            d = cal['steps'][0]
+            if getattr(self, 'mixed', None):
+                problem = self.virtual.issue()
+                current = self.motor['duty']
+                if current and not self.virtual.motor_current_present():
+                    problem = 'Kalibrasyon sırasında motor akımı yok'
+                if problem or self.urgent.is_set() or self.stop_gen != cal['generation']:
+                    self._stop_motor(client)
+                    self.message = problem or 'Kalibrasyon iptal edildi'
+                    return
+                if current and d > current + 10:
+                    step = current + 10
+                    self._set_duty(client, step)
+                    cal.update(transition=True, until=time.monotonic()+1.0)
+                    self.motor.update(state='calibrating', duty=step, monitored=False)
+                    self.message = 'Kalibrasyon geçişi %%%d' % step
+                    return
+                cal['transition'] = False
+            cal['steps'].pop(0)
             self._begin(cal['mon'], d, False)
             self._set_duty(client, d)
             cal['until'] = time.monotonic() + self.cal_s
@@ -829,11 +873,16 @@ class RealWorker(Worker):
         if problems:
             self.message = 'kalibrasyon geçersiz: %s' % '; '.join(problems)
             return
-        self.mon = cal['mon']
-        self.cal_state = self.mon.export_state()
+        state = cal['mon'].export_state()
         saved = time.strftime('%Y-%m-%d %H:%M')
         self.calibration_file.parent.mkdir(parents=True, exist_ok=True)
-        calibration_store.save(self.calibration_file, dict(saved=saved, state=self.cal_state))
+        document = dict(saved=saved, state=state)
+        if getattr(self, 'mixed', None):
+            document['source'] = 'virtual-adxl'
+            document['windows'] = {str(d): sum(r['pwm_percent'] == d for r in cal['mon'].comm_recs)
+                                   for d in core.MONITORED_DUTIES}
+        calibration_store.save(self.calibration_file, document)
+        self.mon, self.cal_state = cal['mon'], state
         self.calibration_error = None
         self.motor.update(calibrated=True, calibration=saved)
         self.message = 'kalibrasyon tamam (%s): motoru %%40/60/80 ile başlatın' % saved

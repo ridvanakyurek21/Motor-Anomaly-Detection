@@ -37,3 +37,15 @@ class VirtualTests(unittest.TestCase):
         self.assertEqual(client.get('/api/adxl').json()['frequency'], 20)
         for action in ('start', 'speed', 'calibrate'):
             self.assertFalse(device.RealWorker._submit(worker, action, 40, None)[0])
+
+    def test_mixed_panel_requires_local_peer_and_blocks_calibration_edits(self):
+        worker = SimpleNamespace(virtual=Source(), mixed='10.0.0.1', message='', motor=dict(duty=0))
+        app = create_app(core.Live(), None, worker)
+        url = 'http://127.0.0.1:8815'
+        def change(peer):
+            client = TestClient(app, base_url=url, client=(peer, 50000))
+            return client.post('/api/adxl', json={'frequency':21}, headers={'Origin':url}).status_code
+        self.assertEqual(change('10.0.0.2'),403)
+        self.assertEqual(change('127.0.0.1'),200)
+        worker.motor['state']='calibrating'
+        self.assertEqual(change('127.0.0.1'),403)

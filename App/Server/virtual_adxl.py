@@ -37,8 +37,7 @@ class Source:
     def set(self, settings):
         with self.lock:
             self.settings = settings
-            if settings.impulse:
-                self.kick = 30
+            self.kick = 30 if settings.impulse else 0
 
     def batch(self, boot):
         raw = []
@@ -75,6 +74,11 @@ class Source:
                 self.last = time.monotonic()
                 self.received += 1
                 self.gaps += bool(s['flags'] & 2)
+
+    def motor_current_present(self):
+        with self.lock:
+            _, ina = self.real.get(2, (0, None))
+            return bool(ina and ina['current_a'] >= .015)
 
     def issue(self):
         with self.lock:
@@ -118,6 +122,8 @@ def mount(app, worker):
 
     @app.post('/api/adxl')
     def change(request: Request, settings: Settings):
+        if mixed and (not request.client or request.client.host not in ('127.0.0.1', '::1')):
+            raise HTTPException(403, 'Sanal ivme yalnız yerel bilgisayardan ayarlanır')
         if request.url.hostname not in hosts or worker.motor.get('state') == 'calibrating':
             raise HTTPException(403, 'Yalnız PC ve kalibrasyon dışında')
         if request.headers.get('origin') != str(request.base_url).rstrip('/'):
