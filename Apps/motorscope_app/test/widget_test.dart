@@ -164,6 +164,7 @@ void main() {
       }
       if (req.url.path == '/api/control') {
         final b = jsonDecode(req.body);
+        if (b['action'] == 'calibrate') expect(b['cal_seconds'], 60);
         if (b['token'] != 'T') return res(jsonEncode({'detail': 'kontrol için PIN gerekli'}), 401);
         return res(jsonEncode({'ok': true, 'message': 'motor %${b['duty']}'}), 200);
       }
@@ -178,6 +179,7 @@ void main() {
     final r = await ms.command('speed', duty: 60);
     expect(r.ok, isTrue);
     expect(r.message, 'motor %60');
+    expect((await ms.command('calibrate', calSeconds: 60)).ok, isTrue);
     ms.lock();
     expect((await ms.emergencyStop()).ok, isTrue);
     expect(calls, contains('POST /api/estop'));

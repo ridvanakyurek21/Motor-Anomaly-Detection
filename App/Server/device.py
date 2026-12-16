@@ -77,18 +77,20 @@ class Worker(threading.Thread):
         self.deferred = []                       # worker-owned: motion commands waiting for the next loop
 
     # ---- commands (called from HTTP threads) ----------------------------------
-    def submit(self, action, duty=None, owner=None):
+    def submit(self, action, duty=None, owner=None, cal_seconds=None):
         """Validate and queue a command.  Returns (ok, message).  Atomic against other submissions; `owner` (the
         PIN token) becomes the dead-man owner only if the motion command is accepted."""
         with self.submit_lock:
-            return self._submit(action, duty, owner)
+            return self._submit(action, duty, owner, cal_seconds)
 
     def invalidate_motion(self):
         """Every motion command queued so far is void (after any stop: user, safety, error, reboot)."""
         with self.submit_lock:
             self.stop_gen += 1
 
-    def _submit(self, action, duty, owner):
+    def _submit(self, action, duty, owner, cal_seconds=None):
+        if cal_seconds is not None and (type(cal_seconds) is not int or cal_seconds not in (30, 40, 60)):
+            return False, 'Geçersiz kalibrasyon süresi'
         if getattr(self, 'virtual', None) and action not in ('stop', 'estop'):
             if not getattr(self, 'mixed', None):
                 return False, 'Sanal ADXL panelinde motor kilitli'
@@ -132,8 +134,9 @@ class Worker(threading.Thread):
             if owner:
                 self.control.take_control(owner)
             self.cal_pending = self.stop_gen          # until the worker takes it: speed commands are refused
-            self.cmds.put(('calibrate', (None, self.stop_gen)))
-            return True, 'kalibrasyon başladı: 3 x %d s, motora dokunmayın' % getattr(self, 'cal_s', CAL_S)
+            seconds = cal_seconds if cal_seconds is not None else getattr(self, 'cal_s', CAL_S)
+            self.cmds.put(('calibrate', (seconds, self.stop_gen)))
+            return True, 'kalibrasyon başladı: 3 x %d s, motora dokunmayın' % seconds
         return False, 'bilinmeyen komut'
 
     def shutdown(self):
@@ -239,7 +242,7 @@ class ReplayWorker(Worker):
         hybrid.feed(mon, samples, phases, True, on_decision=on_dec)
         return frames, base
 
-    def submit(self, action, duty=None, owner=None):
+    def submit(self, action, duty=None, owner=None, cal_seconds=None):
         if owner and action in ('start', 'speed'):
             self.control.take_control(owner)
         with self.lock:
@@ -604,7 +607,11 @@ class RealWorker(Worker):
         else:
             client.request('clear')
         try:
-            client.configure('sensor_mask', 15)          # broken encoder is not streamed
+            # A latched ESTOP rejects SET even if the mask is already correct.
+            # Read the existing mask without clearing the stop or arming the motor.
+            if not (virtual and hasattr(client, 'configuration') and
+                    client.configuration()['configuration']['sensor_mask'] == 15):
+                client.configure('sensor_mask', 15)
         except Exception:
             client.request('stopacq')
             pump(client, 0.5)
@@ -700,7 +707,7 @@ class RealWorker(Worker):
                 self.publish(True)
             if self.cal and now >= self.cal['until']:
                 if not self.cal.get('transition') and commissioning.wait_for_phase(
-                        self.cal['mon'], self.motor['duty'], now, self.cal['until'], self.cal_s):
+                        self.cal['mon'], self.motor['duty'], now, self.cal['until'], self.cal['seconds']):
                     self.message = 'KALİBRASYON %%%d: ölçüm pencereleri tamamlanıyor (en fazla %g s ek)' % (
                         self.motor['duty'], commissioning.EXTRA_SECONDS)
                 else:
@@ -828,7 +835,7 @@ class RealWorker(Worker):
                 if self.cal:
                     return                               # already calibrating: ignore the duplicate
                 mon = v31.make_monitor('v31', self.rules, self.vs, self.prior, use_encoder=False)
-                self.cal = dict(mon=mon, steps=list(core.MONITORED_DUTIES), until=0.0, generation=gen)
+                self.cal = dict(mon=mon, steps=list(core.MONITORED_DUTIES), until=0.0, generation=gen, seconds=arg if arg is not None else self.cal_s)
                 self.phase_on = False
                 self.dec = None
                 self._calibration_step(client)
@@ -863,7 +870,7 @@ class RealWorker(Worker):
             cal['steps'].pop(0)
             self._begin(cal['mon'], d, False)
             self._set_duty(client, d)
-            cal['until'] = time.monotonic() + self.cal_s
+            cal['until'] = time.monotonic() + cal['seconds']
             self.motor.update(state='calibrating', duty=d, monitored=False)
             self.message = 'KALİBRASYON %%%d (%d/3) - motora dokunmayın' % (d, 3 - len(cal['steps']))
             return
@@ -876,7 +883,7 @@ class RealWorker(Worker):
         state = cal['mon'].export_state()
         saved = time.strftime('%Y-%m-%d %H:%M')
         self.calibration_file.parent.mkdir(parents=True, exist_ok=True)
-        document = dict(saved=saved, state=state)
+        document = dict(saved=saved, state=state, seconds_per_duty=cal['seconds'])
         if getattr(self, 'mixed', None):
             document['source'] = 'virtual-adxl'
             document['windows'] = {str(d): sum(r['pwm_percent'] == d for r in cal['mon'].comm_recs)

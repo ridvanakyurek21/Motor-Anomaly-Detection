@@ -31,6 +31,14 @@ class Command(BaseModel):
     action: str
     duty: float | None = None
     scenario: str | None = None
+    cal_seconds: int | None = None
+
+    @field_validator("cal_seconds", mode="before")
+    @classmethod
+    def valid_duration(cls, value):
+        if value is not None and (type(value) is not int or value not in (30, 40, 60)):
+            raise ValueError("Kalibrasyon süresi 30, 40 veya 60 sn olmalı")
+        return value
 
     @field_validator('duty', mode='before')
     @classmethod
@@ -88,7 +96,10 @@ def create_app(live, control, worker, mode='device'):
         if not control.check(body.token, keepalive=False):   # only /api/live polls (and an accepted
             log_command(body.action, 'PIN yok', False, 'yetkisiz')  # command) keep the motor running
             raise HTTPException(401, 'kontrol için PIN gerekli')
-        if body.action == 'scenario':
+        if body.action == 'calibrate' and body.cal_seconds is not None:
+            ok, msg = worker.submit('calibrate', owner=body.token, cal_seconds=body.cal_seconds)
+            detail = '%d sn/hız' % body.cal_seconds
+        elif body.action == 'scenario':
             ok, msg = worker.set_scenario(body.scenario) if hasattr(worker, 'set_scenario') else \
                 (False, 'senaryo yalnız sanal motorda')
             detail = body.scenario

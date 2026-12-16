@@ -15,6 +15,7 @@ class ControlScreen extends StatefulWidget {
 
 class _ControlScreenState extends State<ControlScreen> {
   double target = 40;
+  int seconds = 30;
   bool sending = false;
 
   MotorScope get ms => widget.ms;
@@ -37,10 +38,10 @@ class _ControlScreenState extends State<ControlScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Kalibrasyon'),
-        content: const Text(
-          'Motor sırayla %40, %60 ve %80 hızda yaklaşık 30\'ar saniye dönecek ve AI bu sürede '
-          'motorun NORMAL davranışını öğrenecek.\n\nMotor sağlam ve yüksüz olmalı; kalibrasyon bitene kadar '
-          'motora DOKUNMAYIN. Bu sayfa açık kalmalı.',
+        scrollable: true,
+        content: Text(
+          '%40 → %60 → %80 · Her hızda $seconds saniye. Toplam yaklaşık ${3 * seconds + 2} sn. Veri eksikse her adım 10 sn uzayabilir.\n\n'
+          'Motor sabit ve yüksüz olmalı. Motora dokunmayın, uygulama açık kalsın. Başarılı olursa yeni ortam ve hız referansları kaydedilir.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
@@ -48,7 +49,7 @@ class _ControlScreenState extends State<ControlScreen> {
         ],
       ),
     );
-    if (ok == true) run(() => ms.command('calibrate'));
+    if (ok == true) run(() => ms.command('calibrate', calSeconds: seconds));
   }
 
   @override
@@ -228,10 +229,10 @@ class _ControlScreenState extends State<ControlScreen> {
                 children: [
                   Text(
                     cal
-                        ? 'Kalibrasyon sürüyor (%${m.duty}) — motora dokunmayın'
+                        ? 'Şu an %${m.duty} · Motora dokunmayın'
                         : m.calibrated
                         ? 'Mevcut kalibrasyon: ${m.calibration}'
-                        : 'Kalibrasyon yok. İzleme için önce kalibre edin (~1,5 dk).',
+                        : 'Kalibrasyon yok. İzleme için önce kalibre edin.',
                     style: TextStyle(color: cal ? Pal.warn : Pal.text),
                   ),
                   const SizedBox(height: 4),
@@ -240,7 +241,23 @@ class _ControlScreenState extends State<ControlScreen> {
                     style: TextStyle(color: Pal.dim, fontSize: 12.5),
                   ),
                   const SizedBox(height: 10),
+                  const Text('%40  →  %60  →  %80', style: TextStyle(fontWeight: FontWeight.bold)),
                   if (cal) const LinearProgressIndicator(),
+                  if (!cal) ...[
+                    Text('Her hızda süre · Toplam ≈ ${3 * seconds + 2} sn'),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final value in [30, 40, 60])
+                          ChoiceChip(
+                            label: Text('$value sn'),
+                            selected: seconds == value,
+                            showCheckmark: false,
+                            onSelected: (_) => setState(() => seconds = value),
+                          ),
+                      ],
+                    ),
+                  ],
                   if (!cal)
                     OutlinedButton.icon(
                       onPressed: canCmd ? calibrate : null,

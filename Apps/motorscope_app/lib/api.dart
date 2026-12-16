@@ -399,14 +399,20 @@ class MotorScope extends ChangeNotifier {
     _notify();
   }
 
-  Future<CommandResult> command(String action, {int? duty, String? scenario}) async {
+  Future<CommandResult> command(String action, {int? duty, String? scenario, int? calSeconds}) async {
     final sent = token;
     try {
       final r = await _http
           .post(
             _u('/api/control'),
             headers: {'content-type': 'application/json'},
-            body: jsonEncode({'token': sent ?? '', 'action': action, 'duty': ?duty, 'scenario': ?scenario}),
+            body: jsonEncode({
+              'token': sent ?? '',
+              'action': action,
+              'duty': ?duty,
+              'scenario': ?scenario,
+              'cal_seconds': ?calSeconds,
+            }),
           )
           .timeout(const Duration(seconds: 6));
       final j = jsonDecode(utf8.decode(r.bodyBytes));
