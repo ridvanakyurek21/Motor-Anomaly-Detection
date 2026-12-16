@@ -31,8 +31,10 @@ class StatusCard extends StatelessWidget {
     final c = Pal.status(status);
     final title = !connected
         ? 'BAĞLANTI YOK'
+        : p.motor.state == 'calibrating'
+        ? 'KALİBRASYON'
         : status == 'idle'
-        ? (p.motor.running ? 'İZLENMİYOR' : 'MOTOR DURUYOR')
+        ? (p.motor.running ? (p.motor.monitored ? 'VERİ BEKLENİYOR' : 'İZLENMİYOR') : 'MOTOR DURUYOR')
         : p.statusTr;
     final names = [for (final l in p.labels) l.name];
     final subtitle = !connected

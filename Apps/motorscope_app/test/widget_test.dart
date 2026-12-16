@@ -84,8 +84,15 @@ void main() {
   });
 
   Map<String, dynamic> alarm(int id) => {
-    'id': id, 'start': 1797065451322, 'end': null, 'names': ['AŞIRI YÜK'], 'reason': 'akım ×1,3',
-    'duty': 60, 'max_ai': 90.0, 'active': true, 'last': 1797065451322,
+    'id': id,
+    'start': 1797065451322,
+    'end': null,
+    'names': ['AŞIRI YÜK'],
+    'reason': 'akım ×1,3',
+    'duty': 60,
+    'max_ai': 90.0,
+    'active': true,
+    'last': 1797065451322,
   };
 
   test('a poll answer sent before login does not erase the new token', () async {
@@ -121,7 +128,14 @@ void main() {
 
   test('alarm notifications resume after a server restart', () async {
     var ids = [7];
-    final client = MockClient((req) async => res(jsonEncode({'alarms': [for (final i in ids) alarm(i)]}), 200));
+    final client = MockClient(
+      (req) async => res(
+        jsonEncode({
+          'alarms': [for (final i in ids) alarm(i)],
+        }),
+        200,
+      ),
+    );
     final ms = MotorScope(client: client)..server = 'http://x';
     final seen = <int>[];
     final sub = ms.newAlarms.listen((a) => seen.add(a.id));
@@ -179,6 +193,23 @@ void main() {
     expect(Pal.status('anomaly'), Pal.bad);
     await t.pumpWidget(host(StatusCard(p: p, connected: false)));
     expect(find.text('BAĞLANTI YOK'), findsOneWidget);
+  });
+
+  testWidgets('mixed calibration fits phone and labels the virtual sensor', (t) async {
+    t.view.physicalSize = const Size(360, 850);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final data = livePayload(1, 1, status: 'idle');
+    data['current']['message'] = 'ADXL SANAL · Kalibrasyon sürüyor, motora dokunmayın';
+    data['current']['motor']['state'] = 'calibrating';
+    data['current']['motor']['state_tr'] = 'KALİBRASYON';
+    final ms = MotorScope()..ingest(data);
+    ms.connected = true;
+    await t.pumpWidget(host(ControlScreen(ms: ms)));
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(host(OverviewScreen(ms: ms, goTo: (_) {})));
+    expect(t.takeException(), isNull);
+    expect(find.textContaining('Sanal ADXL'), findsWidgets);
   });
 
   testWidgets('control is locked without PIN; stop stays available', (t) async {

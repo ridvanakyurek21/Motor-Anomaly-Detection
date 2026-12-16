@@ -56,7 +56,9 @@ class OverviewScreen extends StatelessWidget {
             label: 'Titreşim',
             value: s.vibration == null ? '—' : '×${fmt(s.vibration, 2)}',
             unit: '',
-            sub: 'kalibrasyona göre (ADXL345)',
+            sub: (p.message ?? '').startsWith('ADXL SANAL')
+                ? 'Sanal ADXL · referansa göre'
+                : 'kalibrasyona göre (ADXL345)',
             color: Pal.vib,
           ),
           SensorTile(

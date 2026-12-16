@@ -13,10 +13,16 @@ nav{margin-top:22px;gap:6px}button{font:600 14px system-ui;color:#25415a;cursor:
 aside .row{margin:24px 0 8px;font-weight:550}output{color:#225ab0}input[type=range]{width:100%;accent-color:#2462cf}aside>button{width:100%;margin-top:22px}
 section{margin:20px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px}section div+div{border-left:1px solid #dfe6ef;padding-left:24px}section b{font-size:24px;display:block;margin-top:6px;letter-spacing:-.6px}footer{margin:0 0 30px}.bottom{padding-top:14px;border-top:1px solid #314a60}
 @media(max-width:900px){.grid{grid-template-columns:1fr}section{grid-template-columns:1fr 1fr}section div+div{border:none;padding:0}.intro,.bottom{align-items:flex-start;flex-direction:column}article,aside,section{padding:17px}canvas{height:245px}.legend{gap:10px}.num{font-size:14px}header small{display:none}strong{font-size:17px}#link{font-size:12px}}
+#summary{display:flex;align-items:center;gap:14px;background:white;border:1px solid #dce4ec;border-radius:14px;padding:14px 18px;margin-bottom:16px;flex-wrap:wrap}
+#summary div{flex:1;min-width:180px}#result{display:block}#summary[data-status=normal] #result{color:#087154}#summary[data-status=anomaly] #result{color:#ba263a}#summary[data-status=suspect] #result{color:#9d5300}
+#halt{flex:none;background:#ba263a;color:white;border:0}#halt:hover{background:#981528}
+#summary a{color:#215fc6;text-decoration:none;font-weight:650}
 </style>
 <header><div><strong><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#215fc6"/><path d="M5 19h6l4-11 6 20 4-13 2 4h4" stroke="white" stroke-width="2.3" fill="none" stroke-linejoin="round"/></svg>MotorScope</strong><small>STM32F407 &nbsp; / &nbsp; UART &nbsp; / &nbsp; 115200 baud</small><span id="link">● Bağlanıyor</span></div></header>
 <main>
 <div class="row intro"><div><h1>Sanal ADXL345</h1><p>Üç eksenli ivme sinyalini oluştur ve karttan dönen veriyi izle.</p></div><span class="tag">Bağlanıyor</span></div>
+<div id="summary"><div><b id="result">AI verisi bekleniyor</b><small id="detail">Kalibrasyon kontrol ediliyor</small></div>
+<span class="num" id="score"></span><a href="/" target="_blank">Motor kontrolü ↗</a><button id="halt">Acil durdur</button></div>
 <div class="grid">
 <article><div class="row"><h2>STM32 dönüş sinyali</h2><small id="rate">— Hz</small></div>
 <div class="legend" id="legend"></div>
@@ -48,7 +54,7 @@ async function apply(impulse=false){
  if(!r.ok)throw Error()
  $('feedback').textContent=impulse?'Darbe üreticiye iletildi.':'Sanal sinyal ayarları güncellendi.'
  }catch{$('feedback').textContent='İstek başarısız. Bağlantıyı kontrol et.'}
- finally{busy=false;$('kick').disabled=false;if(queued){queued=false;apply()}}
+ finally{busy=false;$('kick').disabled=calibrating;if(queued){queued=false;apply()}}
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{amp.value=b.dataset.a;freq.value=b.dataset.f;labels();apply()})
 amp.oninput=freq.oninput=()=>{init=true;labels();clearTimeout(timer);timer=setTimeout(apply,110)}
@@ -76,9 +82,37 @@ function show(data){
  const s=data?.real||{}
  function unit(id,v,u){$(id).textContent=Number.isFinite(v)?v.toFixed(2).replace('.',',')+' '+u:'—'}
  unit('cur',s[2]?.current_a*1000,'mA');unit('volt',s[2]?.voltage_v,'V');unit('ntc',s[3]?.temperature_c,'°C');unit('bme',s[4]?.temperature_c,'°C')
- if(data&&!init){init=true;amp.value=data.amplitude;freq.value=data.frequency;labels()}
+ if(data&&(!init||calibrating)){init=true;amp.value=data.amplitude;freq.value=data.frequency;labels()}
  draw(r)
 }
 async function poll(){try{show(await(await fetch('/api/adxl',{cache:'no-store',signal:AbortSignal.timeout(1400)})).json())}catch{show(null)}setTimeout(poll,140)}
-labels();poll()
+let lastSeq=-1, changedAt=0,calibrating=false
+async function monitor(){
+ try{
+  const response=await fetch('/api/live?since=9007199254740991',{cache:'no-store',signal:AbortSignal.timeout(1600)})
+  const c=(await response.json()).current,m=c.motor
+  if(c.seq!==lastSeq){lastSeq=c.seq;changedAt=performance.now()}
+  if(performance.now()-changedAt>2400)throw Error()
+  calibrating=m.state==='calibrating'
+  for(const el of document.querySelectorAll('nav button,aside input,#kick'))el.disabled=calibrating||(busy&&el.id==='kick')
+  $('summary').dataset.status=c.status
+  $('result').textContent=calibrating?'Kalibrasyon sürüyor':m.state==='error'||m.state==='connecting'?m.state_tr:
+   !m.duty?'Motor duruyor':m.monitored?(c.status==='idle'?'AI ilk veriyi bekliyor':c.status_tr):'AI izlemiyor'
+  $('score').textContent=c.ai?'AI %'+c.ai.pct:''
+  $('detail').textContent=c.labels.length?c.labels.map(a=>a.name).join(' · '):calibrating||!m.calibrated||!['ready','running'].includes(m.state)?c.message:
+   'Kalibrasyon '+m.calibration+(m.duty&&!m.monitored?' · AI %40 / %60 / %80':c.sensors.vibration!=null?' · Titreşim ×'+c.sensors.vibration:' · AI için %40 / %60 / %80')
+ }catch{
+  $('summary').dataset.status='unknown';$('result').textContent='Motor durumu doğrulanamadı'
+  $('detail').textContent='Bağlantıyı kontrol et';$('score').textContent=''
+ }
+ setTimeout(monitor,500)
+}
+$('halt').onclick=async()=>{
+ try{
+  const result=await fetch('/api/estop',{method:'POST',signal:AbortSignal.timeout(1500)})
+  if(!(await result.json()).ok)throw Error()
+  $('feedback').textContent='Acil durdurma gönderildi. Milin durduğunu kontrol et.'
+ }catch{$('feedback').textContent='Durdurma doğrulanamadı. Enerjiyi kes.'}
+}
+labels();poll();monitor()
 </script></html>

@@ -68,26 +68,25 @@ class _ControlScreenState extends State<ControlScreen> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Durum', style: TextStyle(color: Pal.dim, fontSize: 12)),
-                    Text(
-                      ms.connected ? m.stateTr : 'BAĞLANTI YOK',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: m.state == 'error' ? Pal.bad : (m.running ? Pal.ok : Pal.text),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Durum', style: TextStyle(color: Pal.dim, fontSize: 12)),
+                      Text(
+                        ms.connected ? m.stateTr : 'BAĞLANTI YOK',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: m.state == 'error' ? Pal.bad : (m.running ? Pal.ok : Pal.text),
+                        ),
                       ),
-                    ),
-                    if (ms.live.message != null)
-                      SizedBox(
-                        width: 420,
-                        child: Text(ms.live.message!, style: const TextStyle(color: Pal.dim, fontSize: 12.5)),
-                      ),
-                  ],
+                      if (ms.live.message != null)
+                        Text(ms.live.message!, style: const TextStyle(color: Pal.dim, fontSize: 12.5)),
+                    ],
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -158,10 +157,11 @@ class _ControlScreenState extends State<ControlScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 4,
                   children: [
                     Text('Hedef %${target.round()}', style: mono.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
-                    const Spacer(),
                     for (final d in const [40, 60, 80])
                       Padding(
                         padding: const EdgeInsets.only(left: 8),
@@ -204,7 +204,8 @@ class _ControlScreenState extends State<ControlScreen> {
                       ),
                     ),
                     OutlinedButton.icon(
-                      onPressed: () => run(() => ms.command('stop')), // never blocked: not by a pending command, not offline
+                      onPressed: () =>
+                          run(() => ms.command('stop')), // never blocked: not by a pending command, not offline
                       icon: const Icon(Icons.stop),
                       label: const Text('Durdur'),
                       style: OutlinedButton.styleFrom(
@@ -323,8 +324,7 @@ class _PinCardState extends State<_PinCard> {
           const SizedBox(height: 12),
           Row(
             children: [
-              SizedBox(
-                width: 180,
+              Expanded(
                 child: TextField(
                   controller: ctrl,
                   obscureText: true,
