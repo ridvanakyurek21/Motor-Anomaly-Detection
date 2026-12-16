@@ -76,6 +76,21 @@ class Source:
                 self.received += 1
                 self.gaps += bool(s['flags'] & 2)
 
+    def issue(self):
+        with self.lock:
+            now = time.monotonic()
+            if not self.fresh():
+                return 'Sanal ADXL akışı yok'
+            for k, age in ((2,.5),(3,1),(4,3)):
+                t, v = self.real.get(k, (0,None))
+                if not v or now-t > age:
+                    return f'Sensör {k} hatalı veya eski'
+                if k == 2 and (not 10.5 <= v['voltage_v'] <= 13.5 or abs(v['current_a']) > .35):
+                    return 'Besleme veya akım sınır dışında'
+                if k == 3 and v['temperature_c'] >= 60:
+                    return 'Motor sıcaklığı yüksek'
+        return None
+
     def fresh(self):
         return bool(self.last and time.monotonic() - self.last < .75)
 
@@ -89,7 +104,9 @@ class Source:
 
 def mount(app, worker):
     src = worker.virtual
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=['localhost', '127.0.0.1'])
+    mixed = getattr(worker, 'mixed', None)
+    hosts = ['localhost', '127.0.0.1']
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts + ([mixed] if mixed else []))
 
     @app.get('/adxl')
     def page():
@@ -97,10 +114,12 @@ def mount(app, worker):
 
     @app.get('/api/adxl')
     def state():
-        return dict(**src.snapshot(), message=worker.message, duty=worker.motor['duty'])
+        return dict(**src.snapshot(), mixed=bool(mixed), message=worker.message, duty=worker.motor['duty'])
 
     @app.post('/api/adxl')
     def change(request: Request, settings: Settings):
+        if request.url.hostname not in hosts or worker.motor.get('state') == 'calibrating':
+            raise HTTPException(403, 'Yalnız PC ve kalibrasyon dışında')
         if request.headers.get('origin') != str(request.base_url).rstrip('/'):
             raise HTTPException(403, 'Yalnız yerel panel')
         src.set(settings)

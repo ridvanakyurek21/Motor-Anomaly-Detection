@@ -33,7 +33,13 @@ def main():
                    help='--emulator motoru: twin = firmware ikizi; fwsim = GERÇEK firmware sanal STM32F407 üzerinde '
                         '(Tests/FirmwareSim, tools/fwsim.py)')
     p.add_argument('--virtual-adxl', action='store_true', help='yerel sanal ADXL paneli, motor kilitli')
+    p.add_argument('--mixed-lan', help='Sanal ADXL + gerçek motor, özel ağ IPv4 adresi')
     a = p.parse_args()
+    if a.mixed_lan:
+        import ipaddress
+        ip = ipaddress.IPv4Address(a.mixed_lan)
+        if not a.virtual_adxl or not any(ip in ipaddress.ip_network(n) for n in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')):
+            p.error('--virtual-adxl ve özel ağ adresi gerekli')
     if a.virtual_adxl:
         if a.emulator or a.replay:
             p.error('Sanal ADXL gerçek STM32 içindir')
@@ -75,6 +81,7 @@ def main():
     if a.virtual_adxl:
         from App.Server.virtual_adxl import Source
         worker.virtual = Source()
+        worker.mixed = a.mixed_lan
         print(f'Sanal ADXL · http://127.0.0.1:{a.port}/adxl', flush=True)
     worker.start()
     if board is not None:
@@ -119,7 +126,15 @@ def main():
     signal.signal(signal.SIGHUP, on_signal)
     app = create_app(live, control, worker, mode='replay' if a.replay else 'emulator' if a.emulator else 'device')
     try:
-        uvicorn.run(app, host=a.host, port=a.port, log_level='warning')
+        if a.mixed_lan:
+            import socket
+            from contextlib import ExitStack
+            with ExitStack() as stack:
+                sockets = [stack.enter_context(socket.create_server((host, a.port)))
+                           for host in (a.host, a.mixed_lan)]
+                uvicorn.Server(uvicorn.Config(app, log_level='warning', access_log=False)).run(sockets=sockets)
+        else:
+            uvicorn.run(app, host=a.host, port=a.port, log_level='warning')
     finally:
         worker.submit('stop')
         worker.shutdown()

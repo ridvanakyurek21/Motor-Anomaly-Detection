@@ -16,7 +16,7 @@ section{margin:20px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 </style>
 <header><div><strong><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#215fc6"/><path d="M5 19h6l4-11 6 20 4-13 2 4h4" stroke="white" stroke-width="2.3" fill="none" stroke-linejoin="round"/></svg>MotorScope</strong><small>STM32F407 &nbsp; / &nbsp; UART &nbsp; / &nbsp; 115200 baud</small><span id="link">● Bağlanıyor</span></div></header>
 <main>
-<div class="row intro"><div><h1>Sanal ADXL345</h1><p>Üç eksenli ivme sinyalini oluştur ve karttan dönen veriyi izle.</p></div><span class="tag">Simülasyon &nbsp;·&nbsp; Motor kilitli</span></div>
+<div class="row intro"><div><h1>Sanal ADXL345</h1><p>Üç eksenli ivme sinyalini oluştur ve karttan dönen veriyi izle.</p></div><span class="tag">Bağlanıyor</span></div>
 <div class="grid">
 <article><div class="row"><h2>STM32 dönüş sinyali</h2><small id="rate">— Hz</small></div>
 <div class="legend" id="legend"></div>
@@ -68,6 +68,7 @@ function draw(rows){
  for(const r of rows){const u=X(r[0]),v=Y(r[i+1]-(i===2?256:0));if(r[0]-last>20000)x.moveTo(u,v);else x.lineTo(u,v);last=r[0]}x.stroke()})
 }
 function show(data){
+ document.querySelector('.tag').textContent=data?.mixed?'Sanal ADXL · Gerçek motor %'+data.duty:(data?'Simülasyon · Motor kilitli':'Bağlantı yok')
  const ok=data?.online,r=ok?data.samples:[]
  $('link').className=ok?'ok':'';$('link').textContent=ok?'● Kart bağlı':'● Akış yok'
  $('counts').textContent=ok?'Gönderilen '+data.sent+'   /   Dönen '+data.received:(data?.message||'Sunucuya ulaşılamıyor')

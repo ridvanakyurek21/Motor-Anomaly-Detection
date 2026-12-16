@@ -90,7 +90,15 @@ class Worker(threading.Thread):
 
     def _submit(self, action, duty, owner):
         if getattr(self, 'virtual', None) and action not in ('stop', 'estop'):
-            return False, 'Sanal ADXL panelinde motor kilitli'
+            if not getattr(self, 'mixed', None):
+                return False, 'Sanal ADXL panelinde motor kilitli'
+            if action in ('start','speed') and duty == 0:
+                return self._submit('stop', None, None)
+            issue = self.virtual.issue()
+            if issue:
+                return False, issue
+            if action == 'calibrate' and self.motor['duty']:
+                return False, 'Önce motoru durdurun'
         st = self.motor['state']
         if action in ('stop', 'estop'):
             self.stop_gen += 1                   # every motion command queued before this stop is void
@@ -429,6 +437,7 @@ class RealWorker(Worker):
         self.motor.update(duty=0, monitored=False, state='ready' if self.motor['state'] != 'error' else 'error')
         self.phase_on = False
         self.cal = None
+        self.ramp = None
         if not ok:
             raise StopFailed(self.message)
 
@@ -615,7 +624,8 @@ class RealWorker(Worker):
         self.motor.update(state='ready', duty=0, monitored=False)
         self.message = self.calibration_error or ('hazır' + ('' if self.mon else ': önce kalibrasyon yapın (3 x %d s)' % self.cal_s))
         if virtual:
-            self.message = 'Sanal ADXL • motor kilitli'
+            self.ramp = None
+            self.message = ('Gerçek motor • hazır' if self.mon else 'Gerçek motor • önce kalibrasyon') if self.mixed else 'Sanal ADXL • motor kilitli'
         while not self.stop_event.is_set():
             if self.stop_failed:                         # heartbeat thread could not confirm a stop: no more polls
                 raise StopFailed(self.stop_failed)
@@ -629,6 +639,7 @@ class RealWorker(Worker):
             except sqlite3.OperationalError:             # gateway holds the write lock: next round
                 rows = []
             now = time.monotonic()
+            failure = None
             self.lock.release()                          # heartbeat thread may poll while we compute
             try:
                 for row in rows:
@@ -636,6 +647,8 @@ class RealWorker(Worker):
                     s = hybrid.sample_from_row(boot, row)
                     if virtual:
                         virtual.observe(s)
+                        if self.mixed and self.motor['duty']:
+                            failure = failure or virtual.issue()
                     self.latest_t = max(self.latest_t, s['timestamp_us'])
                     if s['values'] and not s['status']:
                         self.last[s['sensor']] = s['values']
@@ -648,6 +661,16 @@ class RealWorker(Worker):
             client.poll(0)
             if client.boot != boot:                      # board restarted (power dip, watchdog, reset button)
                 raise BoardRebooted()
+            if virtual and self.mixed:
+                failure = failure or virtual.issue()
+                if failure and (self.motor['duty'] or self.ramp):
+                    self._stop_motor(client)
+                    self.message = failure + ' • motor durduruldu'
+                if self.ramp and now >= self.ramp[0]:
+                    _, target, generation = self.ramp
+                    self.ramp = None
+                    if generation == self.stop_gen:
+                        self.deferred.append(('speed', (target, generation)))
             self._commands(client)                       # after the samples already received (phase boundary)
             if sum(now - seen[k] > 3.0 for k in I2C) >= 2:
                 raise I2CLock(', '.join(hybrid.SENSOR_NAMES[k] for k in I2C if now - seen[k] > 3.0))
@@ -741,6 +764,26 @@ class RealWorker(Worker):
             if self.control.keepalive_lost(self._keepalive_limit()):   # the commanding app is already gone
                 self.message = 'komut uygulanmadı: kontrol eden uygulama bağlantısı yok'
                 return
+            if getattr(self, 'mixed', None):
+                problem = self.virtual.issue()
+                if problem:
+                    self._stop_motor(client)
+                    self.message = problem
+                    return
+                self.ramp = None
+                if action == 'speed':
+                    current = self.motor['duty']
+                    step = current + 10 if current >= 40 else 40
+                    if arg > step:
+                        self.ramp = (time.monotonic()+.8, arg, gen)
+                        arg = step
+                elif action == 'calibrate':
+                    if self.motor['duty']:
+                        self._stop_motor(client)
+                        self.message = 'Durduruldu, kalibrasyonu tekrar seçin'
+                        return
+                    from App.Server.virtual_adxl import Settings
+                    self.virtual.set(Settings())
             if action == 'speed':
                 if self.cal:
                     return
