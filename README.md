@@ -9,16 +9,16 @@
 [![Flutter](https://img.shields.io/badge/UI-Flutter%20web%20%2B%20Android-02569b?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev/)
 [![SQLite](https://img.shields.io/badge/DB-SQLite-003b57?style=for-the-badge&logo=sqlite&logoColor=white)](https://sqlite.org/)
 
-[![Demo videosu](docs/assets/demo-video.jpg)](https://youtu.be/bIc6Sxm2a3w)
-
-▶ **[MotorScope demo videosunu YouTube'da izle](https://youtu.be/bIc6Sxm2a3w)**
-
 MotorScope; STM32F407 üzerinde çalışan FreeRTOS firmware'i, güvenilir UART veri hattı,
 Python/FastAPI tabanlı sunucu, Flutter web/Android arayüzü ve açıklanabilir bir anomali
 motorunu bir araya getiren uçtan uca bir motor izleme sistemidir.
 
 > **Durum:** Bitirme projesi prototipi. Donanım üzerinde gerçek sensör kayıtlarıyla
 > doğrulanmıştır; ancak saha/üretim sertifikası ve fiziksel acil durdurma sistemi yoktur.
+
+## Video
+
+https://github.com/user-attachments/assets/c69176d2-84b0-4b4a-ae65-a31e81934766
 
 ---
 
@@ -127,7 +127,7 @@ Ayrıntılar: [docs/ai.md](docs/ai.md).
 |---|---|---|
 | ![Canlı izleme](docs/assets/demo-overview.jpg) | ![Referans](docs/assets/demo-references.jpg) | ![Grafikler](docs/assets/demo-charts.jpg) |
 
-Görseller demo videosundan alınmıştır: [youtu.be/bIc6Sxm2a3w](https://youtu.be/bIc6Sxm2a3w).
+Görseller demo videosundan alınmıştır: [GitHub video](https://github.com/user-attachments/assets/c69176d2-84b0-4b4a-ae65-a31e81934766).
 
 ## Hızlı başlangıç
 
@@ -238,4 +238,4 @@ FreeRTOS, USB kütüphanesi ve diğer üçüncü taraf bileşenler kendi lisansl
 
 **Rıdvan Akyürek** · [YouTube](https://www.youtube.com/@R%C4%B1dvan2101)
 
-Demo: [MotorScope — STM32 Tabanlı Yapay Zekâ Destekli Motor İzleme ve Anomali Tespiti](https://youtu.be/bIc6Sxm2a3w)
+Demo: [MotorScope — STM32 Tabanlı Yapay Zekâ Destekli Motor İzleme ve Anomali Tespiti](https://github.com/user-attachments/assets/c69176d2-84b0-4b4a-ae65-a31e81934766)
