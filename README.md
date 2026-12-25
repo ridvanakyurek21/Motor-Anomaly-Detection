@@ -233,9 +233,3 @@ küçük bir referans olarak tutulur; farklı donanımda yeniden kalibrasyon ger
 MotorScope uygulama kodu ve dokümantasyonu **MIT** lisansıyla yayımlanır. STM32 HAL/CMSIS,
 FreeRTOS, USB kütüphanesi ve diğer üçüncü taraf bileşenler kendi lisanslarına tabidir:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Geliştirici
-
-**Rıdvan Akyürek** · [YouTube](https://www.youtube.com/@R%C4%B1dvan2101)
-
-Demo: Yukarıdaki Video bölümü.
