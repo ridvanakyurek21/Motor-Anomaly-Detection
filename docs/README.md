@@ -16,4 +16,4 @@ teknik açıklamaları içerir.
 Kaynak API sözleşmesi: [`App/API_V1.md`](../App/API_V1.md) · makine sözlüğü:
 [`App/API_V1.json`](../App/API_V1.json)
 
-Demo videosu: [youtu.be/bIc6Sxm2a3w](https://youtu.be/bIc6Sxm2a3w)
+Demo videosu: [README'deki Video bölümü](../README.md#video)
