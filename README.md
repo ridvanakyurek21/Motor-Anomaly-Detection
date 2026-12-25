@@ -127,7 +127,7 @@ Ayrıntılar: [docs/ai.md](docs/ai.md).
 |---|---|---|
 | ![Canlı izleme](docs/assets/demo-overview.jpg) | ![Referans](docs/assets/demo-references.jpg) | ![Grafikler](docs/assets/demo-charts.jpg) |
 
-Görseller demo videosundan alınmıştır: [GitHub video](https://github.com/user-attachments/assets/c69176d2-84b0-4b4a-ae65-a31e81934766).
+Görseller demo videosundan alınmıştır.
 
 ## Hızlı başlangıç
 
@@ -238,4 +238,4 @@ FreeRTOS, USB kütüphanesi ve diğer üçüncü taraf bileşenler kendi lisansl
 
 **Rıdvan Akyürek** · [YouTube](https://www.youtube.com/@R%C4%B1dvan2101)
 
-Demo: [MotorScope — STM32 Tabanlı Yapay Zekâ Destekli Motor İzleme ve Anomali Tespiti](https://github.com/user-attachments/assets/c69176d2-84b0-4b4a-ae65-a31e81934766)
+Demo: Yukarıdaki Video bölümü.
