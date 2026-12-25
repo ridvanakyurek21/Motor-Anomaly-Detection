@@ -8,7 +8,7 @@ sayısal sözlük [API_V1.json](../API_V1.json) içindedir. Yeni uygulamada
 
 ## Motora özel referans toplama
 
-[Motor referans testi ve kayıt rehberi](MOTOR_REFERENCE_TR.md).
+Motor referans testi ve kayıt rehberi bu sürüme dahil edilmemiştir.
 `python3 -m App.PC.motor_reference` yalnız planı gösterir;
 `--run` eklenince yaklaşık20 dakikalık fiziksel motor testi başlar.
 Başka UART bağlantısını kapatın. Veriler `App/Data/motor-reference/` altında

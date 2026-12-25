@@ -1,0 +1,127 @@
+{
+  "schema": "virtual-speed-v1",
+  "generated_utc": "2026-11-14T19:17:00+00:00",
+  "form": "rpm = a + b*V_eff + c*V_eff^2, V_eff = duty/100 * V_bus",
+  "coefficients": [
+    4.698462868109184,
+    6.215936168725701,
+    0.2336546966562379
+  ],
+  "training": {
+    "windows": 952,
+    "sessions": [
+      "healthy-01",
+      "healthy-02",
+      "healthy-03",
+      "healthy-04",
+      "healthy-05",
+      "healthy-06",
+      "healthy-07",
+      "healthy-08",
+      "healthy-09",
+      "imbalance-04-pre",
+      "imbalance-05-post",
+      "imbalance-06-pre"
+    ],
+    "source": "App/AI/work/faz-c-veri-v1/dataset.jsonl"
+  },
+  "loso": {
+    "mae_rpm": 0.88,
+    "by_session": {
+      "healthy-01": {
+        "windows": 135,
+        "mae_rpm": 1.522,
+        "bias_rpm": 1.522,
+        "mae_percent": 2.34
+      },
+      "healthy-02": {
+        "windows": 132,
+        "mae_rpm": 0.974,
+        "bias_rpm": 0.974,
+        "mae_percent": 1.47
+      },
+      "healthy-03": {
+        "windows": 135,
+        "mae_rpm": 0.689,
+        "bias_rpm": 0.659,
+        "mae_percent": 1.05
+      },
+      "healthy-04": {
+        "windows": 30,
+        "mae_rpm": 0.434,
+        "bias_rpm": -0.432,
+        "mae_percent": 0.65
+      },
+      "healthy-05": {
+        "windows": 25,
+        "mae_rpm": 0.929,
+        "bias_rpm": -0.27,
+        "mae_percent": 1.5
+      },
+      "healthy-06": {
+        "windows": 71,
+        "mae_rpm": 0.776,
+        "bias_rpm": -0.776,
+        "mae_percent": 1.18
+      },
+      "healthy-07": {
+        "windows": 67,
+        "mae_rpm": 0.525,
+        "bias_rpm": -0.525,
+        "mae_percent": 0.78
+      },
+      "healthy-08": {
+        "windows": 75,
+        "mae_rpm": 0.708,
+        "bias_rpm": -0.708,
+        "mae_percent": 1.05
+      },
+      "healthy-09": {
+        "windows": 75,
+        "mae_rpm": 0.788,
+        "bias_rpm": -0.788,
+        "mae_percent": 1.17
+      },
+      "imbalance-04-pre": {
+        "windows": 66,
+        "mae_rpm": 0.683,
+        "bias_rpm": -0.651,
+        "mae_percent": 1.04
+      },
+      "imbalance-05-post": {
+        "windows": 75,
+        "mae_rpm": 0.695,
+        "bias_rpm": -0.695,
+        "mae_percent": 1.03
+      },
+      "imbalance-06-pre": {
+        "windows": 66,
+        "mae_rpm": 1.136,
+        "bias_rpm": -1.136,
+        "mae_percent": 1.77
+      }
+    },
+    "by_pwm": {
+      "40": {
+        "windows": 325,
+        "mae_rpm": 1.007,
+        "max_abs_rpm": 1.856
+      },
+      "60": {
+        "windows": 320,
+        "mae_rpm": 0.834,
+        "max_abs_rpm": 5.419
+      },
+      "80": {
+        "windows": 307,
+        "mae_rpm": 0.794,
+        "max_abs_rpm": 2.815
+      }
+    }
+  },
+  "limitations": [
+    "Fitted on healthy, unloaded windows only (encoder era, setup S1-S3).",
+    "Current is not used: no load data with an encoder; the estimate does not see a load-induced slowdown.",
+    "Valid for the fitted duty range 40-80 % on a ~12.7 V bus."
+  ]
+}

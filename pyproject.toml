@@ -2,4 +2,8 @@
 line-length = 100
 target-version = ["py311"]
 include = '\.py$'
-extend-exclude = '/(Drivers|Middlewares|Debug|Firmware)/'
+extend-exclude = '/(Drivers|Middlewares|Debug|Firmware|Apps)/'
+
+[tool.pytest.ini_options]
+testpaths = ["Tests/Application", "Tests/UART_Link"]
+pythonpath = [".", "Tests/Application"]

@@ -2,7 +2,7 @@
 running the real firmware state machine (App/Src/app_core.c) with recorded sensor data.
 
 No real board or motor is used.  Takes ~4 min (calibration is 3 x 30 s like on the bench).
-  PYTHONPATH=.:Tests/Application Backend/.venv/bin/python -m unittest Tests/Application/test_motorscope_e2e.py
+  PYTHONPATH=.:Tests/Application python3 -m unittest Tests/Application/test_motorscope_e2e.py
   E2E_ENGINE=fwsim ...   # the same tests against the REAL firmware on the simulated STM32F407 (tools/fwsim.py)
 """
 import os
@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from fastapi.testclient import TestClient
@@ -83,6 +84,11 @@ def wait(cond, seconds, step=0.1):
     return False
 
 
+DATA = Path(__file__).resolve().parents[2] / "App/Data/bench-history.sqlite"
+SKIP_ARCHIVE = unittest.skipUnless(DATA.exists(), "kayıtlı bench-history arşivi depoda yok")
+
+
+@SKIP_ARCHIVE
 class EndToEnd(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -272,6 +278,7 @@ class EndToEnd(unittest.TestCase):
 
 
 
+@SKIP_ARCHIVE
 class NoisyLink(unittest.TestCase):
     """Firmware twin + 115200 baud wire with line noise / lost frames (19 Nov bench: UART retransmission storm)."""
 

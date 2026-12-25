@@ -1,61 +1,78 @@
-# Build products are reproducible from the source tree.
-/Debug/
-/Release/
-/Firmware/
+# Python
 __pycache__/
 *.py[cod]
+*.egg-info/
 .venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Local measurements and generated test runs are not application source.
-/App/Data/*/
-/App/Data/*.sqlite*
-/App/Validation/
-*.sqlite
-*.sqlite-wal
-*.sqlite-shm
-*.sqlite3
-
-# Editor scratch files; CubeIDE project configuration stays in the repository.
-*.bak
-*~
-.DS_Store
-
-# ==================================================================
-# 2026-11-12 — Depo boyutu düzeltmesi
-# Aşağıdakiler olmadan `git add -A` 40+ GB veri setini hash'lemeye
-# çalışıp saatlerce takılıyordu.
-# ==================================================================
-
-# Dış veri setleri (40+ GB). Katalog/docs/tools gibi küçük dosyalar kalır.
-/datasheet/datasets/
-
-# Backend yerel çalışma alanı: Flutter SDK, pub cache, SQLite DB'ler, yedekler.
-/Backend/.local/
-/Backend/development.sqlite
-
-# Ajan / araç durum klasörleri
-.codex/
-.agents/
-
-# Kimlik bilgileri — asla sürümleme
-.aws/
+# Secrets and local configuration
 .env
 .env.*
+*.pin
+*.key
+*.pem
 
-# Üretilen ölçüm çıktıları
-/App/Data/motor-live/
-/App/Validation/
+# Local databases and measurements
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.db
+App/Data/*
+!App/Data/server-virtual-adxl/
+!App/Data/server-virtual-adxl/calibration.json
 
-# Büyük deney çıktıları (tekrar üretilebilir; kod değil)
-*.jsonl.gz
-*.jsonl
-/App/AI/work/**/*.csv
-/App/AI/work/**/*.gz
+# Preserve only the active AI runtime configuration
+App/AI/work/*
+!App/AI/work/faz-d-v3/
+!App/AI/work/faz-d-v3/hybrid_prior.json
+!App/AI/work/faz-d-v3/hybrid_eval.json
+!App/AI/work/faz-d-v3/extra_features.jsonl
+!App/AI/work/virtual-speed/
+!App/AI/work/virtual-speed/model.json
+!App/AI/work/faz-c-veri-v1/
+!App/AI/work/faz-c-veri-v1/sessions.json
+!App/AI/work/faz-c-veri-v1/dataset.jsonl
 
-# Arşivler (sıkıştırılmış model paketleri, plan yedekleri)
-/App/AI/releases/*.zip
+# Firmware build outputs
+Debug/
+Release/
+Firmware/
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+*.su
+
+# Flutter / Android artifacts
+Apps/motorscope_app/build/
+Apps/motorscope_app/.dart_tool/
+Apps/motorscope_app/.flutter-plugins*
+Apps/motorscope_app/android/.gradle/
+Apps/motorscope_app/android/local.properties
+Apps/motorscope_app/android/app/build/
+*.iml
+.idea/
+.vscode/
+
+# Local archives and exploratory outputs
 *.7z
 *.rar
 *.tar
 *.tar.gz
 *.tgz
+*.zip
+Backend/
+Frontend/
+datasheet/
+MotorScope_release/
+App/Validation/
+App/AI/datasets/
+App/AI/results/
+App/AI/releases/
+App/AI/experiments/
+App/AI/work/derin_ogrenme_denemeleri/

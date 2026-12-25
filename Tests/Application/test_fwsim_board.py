@@ -3,7 +3,7 @@ MotorScope server worker (RealWorker -> DeviceClient -> gateway -> PTY -> simula
 
 These tests document what the unmodified firmware does; where it surprises (a finding), the test asserts the
 observed behaviour and says so in its docstring.  ~6 min.  No real board or motor is used.
-  PYTHONPATH=.:Tests/Application Backend/.venv/bin/python -m unittest Tests/Application/test_fwsim_board.py
+  PYTHONPATH=.:Tests/Application python3 -m unittest Tests/Application/test_fwsim_board.py
 """
 import json
 import os
@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 
 from App.Server import core, device
 from tools.board_emulator import RemoteBoard
@@ -29,6 +30,10 @@ def wait(cond, seconds, step=0.1):
     return False
 
 
+DATA = Path(__file__).resolve().parents[2] / "App/Data/bench-history.sqlite"
+
+
+@unittest.skipUnless(DATA.exists(), "kayıtlı bench-history arşivi depoda yok")
 class FwSimBoard(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

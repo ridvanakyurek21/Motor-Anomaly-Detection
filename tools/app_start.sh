@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PORT="${PORT:-8800}"
-PY=Backend/.venv/bin/python
+PY="${PYTHON:-python3}"
 CFD="${CLOUDFLARED:-$HOME/.local/bin/cloudflared}"
 
 if [ ! -f Apps/motorscope_app/build/web/index.html ]; then

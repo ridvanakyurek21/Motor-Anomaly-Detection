@@ -1,43 +1,46 @@
-# Yazılım doğrulaması
+# Testler
 
-Testler üretim kodunun parçası değildir; sürücü ve sabit API davranışını koruyan
-geliştirme kaynaklarıdır. Sahte HAL ve C bridge dosyaları bu nedenle tutulur.
+Bu depo aktif MotorScope hattının testlerini içerir. Testler sahte HAL, firmware ikizi
+veya geçici SQLite dosyaları kullanır; normal çalıştırmada motoru hareket ettirmez.
 
-## Tüm yazılım kontrolleri
+## Python testleri
 
-Proje kökünde, GCC, Python ve ARM araç zinciri kurulu iken:
+Proje kökünde, sanal ortam aktifken:
 
-```sh
-python3 App/PC/qualification.py software
-python3 -m unittest discover -s Tests/Application -p test_qualification.py
+```bash
+PYTHONPATH=.:Tests/Application python3 -m unittest discover -s Tests/Application -p 'test_*.py'
 ```
 
-İlk komut sensör/motor/encoder/UART sürücüleri, uygulama, gateway, API, SDK ve
-strict ARM kontrollerini çalıştırır. Sonuçları `App/Validation/` altında üretir.
-Donanıma bağlanmaz ve firmware yüklemez.
+Kapsanan başlıca alanlar:
 
-## Bağımsız gruplar
+- sunucu API'si, PIN/veli/ölü adam akışı ve oturum yönetimi,
+- `DeviceClient` / transport / gateway ve SQLite commit + ACK davranışı,
+- v3.1 hibrit AI ve sanal hız,
+- sanal ADXL paneli,
+- firmware ikizi ile uçtan uca akış,
+- firmware emülatörü ve test sahte kartları.
 
-| Komut | Kapsam |
-|---|---|
-| `sh Tests/ADXL345/run.sh` | İvme sürücüsü, hata durumları |
-| `sh Tests/BME280/run.sh` | BME280 ölçüm/dönüşüm |
-| `sh Tests/BME280/run_equivalence.sh` | Korunan referansa sayısal eşdeğerlik |
-| `sh Tests/INA226/run.sh` | Akım/gerilim/güç ve taşma |
-| `sh Tests/NTC/run.sh` | ADC/direnç/sıcaklık ve sınırlar |
-| `sh Tests/Motor_Encoder/run.sh` | Sayaç sarımı, yön ve RPM |
-| `sh Tests/BTS7960/run.sh` | PWM/yön/enable/durdurma |
-| `sh Tests/UART_Link/run.sh` | COBS, CRC, ACK, pencere ve Python uyumu |
-| `sh Tests/UART_Link/check_arm.sh` | Gerçek HAL ile aktif DMA adaptörü |
-| `sh Tests/Application/run.sh` | Durum makinesi, gateway, entegrasyon, API/SDK |
-| `sh Tests/Application/check_arm.sh` | Gerçek HAL/CMSIS/FreeRTOS ile strict C derleme |
+Bazı testler birkaç dakika sürebilir. Ağır donanım testleri ayrıdır; gerçek kart
+gerektiren komutlar [App/RUN_TR.md](../App/RUN_TR.md) içindedir.
 
-BME280 `reference_v1_1_0/*.txt` dosyaları yedek değil, eşdeğerlik testinin
-aktif girdileridir. Üretim derlemesine dahil edilmezler.
+## C testleri
 
-## Gerçek kart
+```bash
+sh Tests/ADXL345/run.sh
+sh Tests/BME280/run.sh
+sh Tests/INA226/run.sh
+sh Tests/NTC/run.sh
+sh Tests/Motor_Encoder/run.sh
+sh Tests/BTS7960/run.sh
+sh Tests/UART_Link/run.sh
+sh Tests/Application/run.sh
+```
 
-[Çalıştırma rehberi](../App/RUN_TR.md) ve [fiziksel doğrulama planı](../App/QUALIFICATION_TR.md).
-`api_acceptance.py --final-3min` motoru hareket ettirir; otomatik test bu README'yi
-okumakla başlatılmaz. Yazılım simülasyonu elektriksel çıkışı veya kalibrasyonu
-kanıtlamaz. PASS / FAIL / UNVERIFIED ayrımı raporda korunmalıdır.
+Bazı C testleri `arm-none-eabi-gcc` ve gerçek HAL/CMSIS kaynaklarını kullanır.
+`check_arm.sh` betikleri gerçek HAL ile strict derleme yapar.
+
+## Kapsam notu
+
+Bu depo üretim hattına odaklanır; tarihsel araştırma ve deneysel model testleri bu
+sürüme dahil edilmemiştir. Veri gerektiren testler `App/Data` altındaki yerel arşivle
+çalışır; arşiv depoda bulunmaz.

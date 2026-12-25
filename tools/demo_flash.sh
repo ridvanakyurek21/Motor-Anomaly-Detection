@@ -31,5 +31,5 @@ fi
 sleep 3
 
 echo -e "${B}[3/3] Sensör ön kontrolü (motor dönmez)...${N}"
-Backend/.venv/bin/python -m App.AI.tools.fazd_v3_live --precheck-only
+"${PYTHON:-python3}" -m App.AI.tools.fazd_v3_live --precheck-only
 echo -e "${G}${B}Hazır. Şimdi: tools/demo_run.sh${N}"

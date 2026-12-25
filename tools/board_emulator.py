@@ -13,7 +13,7 @@ What is real:
     duty selects the recorded segment of that speed (40/60/80 %; other speeds: nearest), stop = idle motor.
 What is NOT real: the physics (no new measurement), the motor driver (always accepts), timing jitter of the MCU.
 
-  Backend/.venv/bin/python -m tools.board_emulator --scenario healthy-10      # prints the /dev/pts/N to use
+  python3 -m tools.board_emulator --scenario healthy-10      # prints the /dev/pts/N to use
   ... App.Server --port-uart /dev/pts/N
 Control while running (file given with --control, one command per line, re-read every 0.5 s):
   scenario overload-01 | i2c off | i2c on | reboot

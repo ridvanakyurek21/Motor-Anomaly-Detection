@@ -1,8 +1,8 @@
 """MotorScope server: one process owns the board's UART and serves the web/Android app.
 
-  Backend/.venv/bin/python -m App.Server                       # real board on /dev/ttyUSB0
-  Backend/.venv/bin/python -m App.Server --replay imbalance-05 # no board: recorded session (demo / development)
-  Backend/.venv/bin/python -m App.Server --emulator healthy-10 # no board: firmware core emulator on a PTY
+  python3 -m App.Server                       # real board on /dev/ttyUSB0
+  python3 -m App.Server --replay imbalance-05 # no board: recorded session (demo / development)
+  python3 -m App.Server --emulator healthy-10 # no board: firmware core emulator on a PTY
                                                                # (real DeviceClient/gateway/protocol; own data dir)
   MOTORSCOPE_PIN=4321 ... -m App.Server                        # set the control PIN (else stored / generated)
 """

@@ -1,0 +1,610 @@
+{
+  "schema": "faz-c-session-registry-v1",
+  "device": "004100173235510c36363436",
+  "motor": "JGB37-520 12V 110RPM",
+  "sessions": [
+    {
+      "session_id": "healthy-01",
+      "class": "healthy",
+      "boot": 4106850139,
+      "start_us": 84403000,
+      "end_us": 386561000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "load": "none"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-13T13:41:03+00:00",
+      "notes": "ilk sağlıklı referans; motor sabitlenmedi, tezgâhta serbest; encoder konnektörü oturtuldu"
+    },
+    {
+      "session_id": "imbalance-01",
+      "class": "imbalance",
+      "boot": 239497267,
+      "start_us": 631248000,
+      "end_us": 813421000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "mass_g": "unknown",
+        "mass_note": "torx bit, radyal, bantla",
+        "radius_mm": 15,
+        "angle_deg": 0,
+        "mount_note": "serbest montaj; 1x ~1.05 Hz sallanma modu tarafindan maskeleniyor"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-13T14:15:20+00:00",
+      "notes": "radyal baglama; 1.05 Hz tepe baskin, amp_1x_rpm dusuk"
+    },
+    {
+      "session_id": "imbalance-02",
+      "class": "imbalance",
+      "boot": 239497267,
+      "start_us": 1172220000,
+      "end_us": 1354397000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "mass_g": "unknown",
+        "mass_note": "torx bit, radyal, bantla",
+        "radius_mm": 15,
+        "angle_deg": 0,
+        "mount_note": "serbest montaj; 1x ~1.05 Hz sallanma modu tarafindan maskeleniyor"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-13T14:26:03+00:00",
+      "notes": "tekrar; bit ayni konumda"
+    },
+    {
+      "session_id": "imbalance-03",
+      "class": "imbalance",
+      "boot": 239497267,
+      "start_us": 1371245000,
+      "end_us": 1553427000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "mass_g": "unknown",
+        "mass_note": "torx bit, radyal, bantla",
+        "radius_mm": 15,
+        "angle_deg": 0,
+        "mount_note": "serbest montaj; 1x ~1.05 Hz sallanma modu tarafindan maskeleniyor"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-13T14:26:03+00:00",
+      "notes": "tekrar; bit ayni konumda"
+    },
+    {
+      "session_id": "healthy-02",
+      "class": "healthy",
+      "boot": 2296382852,
+      "start_us": 23707000,
+      "end_us": 325822000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "load": "none"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-13T14:56:34+00:00",
+      "notes": "encoder konnektoru yeniden oturtuldu; akim normale dondu"
+    },
+    {
+      "session_id": "healthy-03",
+      "class": "healthy",
+      "boot": 2296382852,
+      "start_us": 357157000,
+      "end_us": 659340000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "load": "none"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-13T15:02:07+00:00",
+      "notes": "ucuncu saglikli referans; motor isindi, akim hafif yuksek"
+    },
+    {
+      "session_id": "encoder-01",
+      "class": "encoder",
+      "boot": 4249469475,
+      "start_us": 388578000,
+      "end_us": 450741000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "encoder_vcc": "disconnected",
+        "encoder_note": "mavi (VCC) sokuldu; motor kirmizi/beyaz bagli"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-13T15:10:52+00:00",
+      "notes": "motor 31/42/55 mA ile donuyor; encoder 0 RPM (status 0)"
+    },
+    {
+      "session_id": "healthy-04",
+      "class": "healthy",
+      "boot": 3483203780,
+      "start_us": 771770000,
+      "end_us": 863629000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "load": "none"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T07:55:07+00:00",
+      "notes": "healthy-04: 40/60/80 30s, serbest montaj"
+    },
+    {
+      "session_id": "healthy-05",
+      "class": "healthy",
+      "boot": 3190856989,
+      "start_us": 410474000,
+      "end_us": 503190000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "load": "none"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T09:21:39+00:00",
+      "notes": "healthy-05: kutle yok, 60-65 mA rejimi, encoder replug"
+    },
+    {
+      "session_id": "healthy-06",
+      "class": "healthy",
+      "boot": 3881139564,
+      "start_us": 801864000,
+      "end_us": 982187000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "load": "none"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T11:20:31+00:00",
+      "notes": "14 Kasim; 12V baglantisi kontrol edildi (kullanici); PC fix ffc6f37 sonrasi"
+    },
+    {
+      "session_id": "healthy-07",
+      "class": "healthy",
+      "boot": 3881139564,
+      "start_us": 1050205000,
+      "end_us": 1230478000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "load": "none"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T11:24:39+00:00",
+      "notes": "14 Kasim; serbest montaj; healthy-06 hemen ardindan"
+    },
+    {
+      "session_id": "healthy-08",
+      "class": "healthy",
+      "boot": 1575109845,
+      "start_us": 323984000,
+      "end_us": 504252000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "load": "none"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T11:49:28+00:00",
+      "notes": "14 Kasim; serbest montaj; firmware: enkoder PC6/PB5 pull-up + TIM3 IC filtre 0xF"
+    },
+    {
+      "session_id": "healthy-09",
+      "class": "healthy",
+      "boot": 1575109845,
+      "start_us": 539312000,
+      "end_us": 719639000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "load": "none"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T11:53:04+00:00",
+      "notes": "14 Kasim; serbest montaj; firmware 269d422 (enkoder pull-up+filtre)"
+    },
+    {
+      "session_id": "imbalance-04-pre",
+      "class": "healthy",
+      "boot": 1575109845,
+      "start_us": 1921888000,
+      "end_us": 2102234000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "adxl": "on_board_not_motor",
+        "setup_id": "S1",
+        "load": "none",
+        "role": "pre-baseline of imbalance-04",
+        "quality": "encoder dropout 4% at 80% (before dropout check existed)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T12:16:06+00:00",
+      "notes": "imbalance-04 oncesi ayni dizenek baseline (ucsuz); serbest montaj; mil masa kenarindan tasiyor; firmware 269d422"
+    },
+    {
+      "session_id": "imbalance-04",
+      "class": "imbalance",
+      "boot": 1575109845,
+      "start_us": 2281402000,
+      "end_us": 2461671000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "adxl": "on_board_not_motor",
+        "setup_id": "S1",
+        "mass_g": "unknown",
+        "mass_note": "~25 mm yildiz tornavida ucu, bantli, mile dik tek yana",
+        "radius_mm": "~12-15 (tahmini)",
+        "baseline": "imbalance-04-pre",
+        "result": "no measurable vibration change vs pre (ADXL not on motor)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T12:22:06+00:00",
+      "notes": "imbalance-04-pre hemen ardindan ayni boot; ~25 mm yildiz tornavida ucu mile dik, tek yana, bantli; kutle tartilmadi (~5-6 g tahmini)"
+    },
+    {
+      "session_id": "imbalance-05",
+      "class": "imbalance",
+      "boot": 1457943747,
+      "start_us": 438280000,
+      "end_us": 618583000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "adxl": "taped_to_motor",
+        "setup_id": "S2",
+        "mass_g": "unknown",
+        "mass_note": "~25 mm yildiz tornavida ucu, bantli, mile dik tek yana",
+        "radius_mm": "~12-15 (tahmini)",
+        "baseline": "imbalance-05-post (ucsuz, ayni boot, sonra)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T12:49:34+00:00",
+      "notes": "S2 duzenek: sensor karti motora bantli; uc imbalance-04'ten beri takili"
+    },
+    {
+      "session_id": "imbalance-05-post",
+      "class": "healthy",
+      "boot": 1457943747,
+      "start_us": 678886000,
+      "end_us": 859152000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "free_standing",
+        "adxl": "taped_to_motor",
+        "setup_id": "S2",
+        "load": "none",
+        "role": "post-baseline of imbalance-05 (uc cikarildi, ayni boot)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T12:53:35+00:00",
+      "notes": "S2; imbalance-05 hemen ardindan uc cikarildi, duzenege dokunulmadi"
+    },
+    {
+      "session_id": "imbalance-06-pre",
+      "class": "healthy",
+      "boot": 1457943747,
+      "start_us": 2135052000,
+      "end_us": 2315360000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S3",
+        "load": "none",
+        "role": "pre-baseline of imbalance-06"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T13:17:51+00:00",
+      "notes": "S3: motor masaya bantli, sensor karti motora bantli; mil bos"
+    },
+    {
+      "session_id": "imbalance-06",
+      "class": "imbalance",
+      "boot": 1457943747,
+      "start_us": 2634910000,
+      "end_us": 2815228000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S3",
+        "mass_g": "unknown",
+        "mass_note": "3 yildiz tornavida ucu birlikte bantli (~15-18 g tahmini), mile dik tek yana",
+        "radius_mm": "~15-20 (tahmini)",
+        "baseline": "imbalance-06-pre"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T13:26:11+00:00",
+      "notes": "S3; imbalance-06-pre hemen ardindan ayni boot; 3 uc"
+    },
+    {
+      "session_id": "imbalance-06-post",
+      "class": "healthy",
+      "boot": 2716513404,
+      "start_us": 88343000,
+      "end_us": 268661000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S3",
+        "load": "none",
+        "role": "post-baseline of imbalance-06 (A-B-A)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T13:34:47+00:00",
+      "notes": "S3; imbalance-06 ardindan 3 uc cikarildi, ayni boot"
+    },
+    {
+      "session_id": "healthy-10",
+      "class": "healthy",
+      "boot": 4213425260,
+      "start_us": 3331582000,
+      "end_us": 3511850000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S4",
+        "load": "none",
+        "encoder": "absent (encoder PCB pads damaged; motor wires soldered to motor terminals)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T16:30:09+00:00",
+      "notes": "S4: motor uclari dogrudan lehimli, enkoder yok (sensor_mask=15)"
+    },
+    {
+      "session_id": "healthy-11",
+      "class": "healthy",
+      "boot": 4213425260,
+      "start_us": 3745310000,
+      "end_us": 3925504000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S4",
+        "load": "none",
+        "encoder": "absent (encoder PCB pads damaged; motor wires soldered to motor terminals)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T16:37:02+00:00",
+      "notes": "S4; healthy-10 ardindan (ilk deneme TASK fault ile reddedildi)"
+    },
+    {
+      "session_id": "overload-01",
+      "class": "overload",
+      "boot": 4213425260,
+      "start_us": 4068624000,
+      "end_us": 4188898000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S4",
+        "load": "friction: folded cloth pressed by finger on output shaft, light constant pressure",
+        "encoder": "absent",
+        "baseline": "healthy-11 (before), overload-01-post (after)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T16:41:26+00:00",
+      "notes": "S4; mile bezle elle surekli hafif baski (aşırı yük/surtunme)"
+    },
+    {
+      "session_id": "overload-01-post",
+      "class": "healthy",
+      "boot": 4213425260,
+      "start_us": 4277963000,
+      "end_us": 4398195000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S4",
+        "load": "none",
+        "encoder": "absent",
+        "role": "post-baseline of overload-01 (A-B-A)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T16:44:55+00:00",
+      "notes": "S4; overload-01 hemen ardindan baski yok"
+    },
+    {
+      "session_id": "healthy-12",
+      "class": "healthy",
+      "boot": 4213425260,
+      "start_us": 12851062000,
+      "end_us": 13031334000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S4",
+        "load": "none",
+        "encoder": "absent"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T19:08:48+00:00",
+      "notes": "S4; ek saglikli baseline, dokunulmadi"
+    },
+    {
+      "session_id": "overload-02",
+      "class": "overload",
+      "boot": 2645205830,
+      "start_us": 328191000,
+      "end_us": 418422000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S4",
+        "load": "friction: object pressed by hand on output shaft, light constant pressure",
+        "encoder": "absent",
+        "baseline": "overload-02-post (after, same boot); healthy-12 (before, previous boot)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T20:02:55+00:00",
+      "notes": "S4; mile elle bir cisimle hafif surekli baski"
+    },
+    {
+      "session_id": "overload-02-post",
+      "class": "healthy",
+      "boot": 2645205830,
+      "start_us": 475172000,
+      "end_us": 565396000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S4",
+        "load": "none",
+        "encoder": "absent",
+        "role": "post-baseline of overload-02 (A-B-A)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T20:05:22+00:00",
+      "notes": "S4; overload-02 hemen ardindan baski yok"
+    },
+    {
+      "session_id": "overload-04",
+      "class": "overload",
+      "boot": 2645205830,
+      "start_us": 1184831000,
+      "end_us": 1275133000,
+      "pwm_steps": [
+        40,
+        60,
+        80
+      ],
+      "setup": {
+        "mount": "taped_to_table",
+        "adxl": "taped_to_motor",
+        "setup_id": "S4",
+        "load": "friction: object pressed by hand on output shaft, strong pressure (live demo x1.3-1.46 at 40 %)",
+        "encoder": "absent",
+        "baseline": "overload-02-post (before, same boot); overload-04-post (after, next boot: I2C1 lock forced a reset)"
+      },
+      "operator": "RA",
+      "created_utc": "2026-11-14T20:17:12+00:00",
+      "notes": "S4; mile elle bir cisimle kuvvetli surekli baski | Olcum: %40 x1.16, %60 x1.27, %80 x1.15; %80 fazinda baski ~16. sn sonra kalkti (son ~14 s yuksuz, etiket gurultusu)."
+    }
+  ]
+}

@@ -5,7 +5,7 @@ the virtual board plays b at each recorded 40/60/80 % segment, the server drives
 and the live decisions are collected.  Reports per scenario: first red decision with an expected label, wrong red
 labels, data-stream warnings.  Simulated replay of real recordings - not a new accuracy figure.
 
-  PYTHONPATH=. Backend/.venv/bin/python -W ignore tools/fwsim_scenarios.py [--seconds 150] [pair-name ...]
+  PYTHONPATH=. python3 -W ignore tools/fwsim_scenarios.py [--seconds 150] [pair-name ...]
 """
 import argparse
 import json

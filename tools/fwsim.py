@@ -12,8 +12,8 @@ Sensor values: recorded bench sessions (like tools/board_emulator.py) played at 
 TIM1 (or --plant model: a small physical motor model).  This process owns the PTY across board resets
 (IWDG / NVIC_SystemReset / NRST) and restarts the firmware with the matching RCC reset flags.
 
-  Backend/.venv/bin/python -m tools.fwsim --scenario healthy-10 [--link /tmp/motorscope-board]
-  Backend/.venv/bin/python -m App.Server --emulator healthy-10 --engine fwsim     # server on the virtual board
+  python3 -m tools.fwsim --scenario healthy-10 [--link /tmp/motorscope-board]
+  python3 -m App.Server --emulator healthy-10 --engine fwsim     # server on the virtual board
 Control (--control file, one command per line; same commands from App.Server's control.txt):
   scenario X | i2c off | i2c silent | i2c on | noise <ber> [drop] | fault 4 | reboot
   sim <raw simulator command>, e.g.  sim fault adxl flaky 0.05 | sim fault ina stretch | sim sda 1 | sim ntc open |

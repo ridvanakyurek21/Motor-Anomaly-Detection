@@ -1,104 +1,241 @@
-# STM32 Motor Monitoring
+# MotorScope
 
-STM32F407VG tabanlı motor izleme ve kontrol firmware'i; UART üzerinden PC istemcisi,
-beş ölçüm kaynağı ve BTS7960 motor sürücüsü içerir. Firmware sürümü **1.0.0-rc1**,
-uygulama entegrasyon sözleşmesi **UART API v1.1**'dir.
+**STM32 Tabanlı Yapay Zekâ Destekli Motor İzleme ve Anomali Tespiti**
 
-## Başlangıç
+[![STM32F407](https://img.shields.io/badge/MCU-STM32F407-1f6feb?style=for-the-badge)](https://www.st.com/en/microcontrollers-microprocessors/stm32f407vg.html)
+[![FreeRTOS](https://img.shields.io/badge/RTOS-FreeRTOS-2ea043?style=for-the-badge)](https://www.freertos.org/)
+[![Python](https://img.shields.io/badge/Python-3.14-3776ab?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Flutter](https://img.shields.io/badge/UI-Flutter%20web%20%2B%20Android-02569b?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev/)
+[![SQLite](https://img.shields.io/badge/DB-SQLite-003b57?style=for-the-badge&logo=sqlite&logoColor=white)](https://sqlite.org/)
 
-- [AI geliştirme için başlangıç ve devir belgesi](App/AI/README.md)
-- [Kartı çalıştırma, bağlantılar ve debug](App/RUN_TR.md)
-- [PC uygulaması için API ve SDK rehberi](App/PC/README.md)
-- [Bayt düzeyinde sabit UART sözleşmesi](App/API_V1.md), [makine sözlüğü](App/API_V1.json)
-- [Firmware mimarisi](App/README.md)
-- [Yazılım testleri](Tests/README.md), [fiziksel doğrulama](App/QUALIFICATION_TR.md)
-- [Korunan kart kabul sonuçları ve açık konular](App/Evidence/README.md)
+[![Demo videosu](docs/assets/demo-video.jpg)](https://youtu.be/bIc6Sxm2a3w)
+
+▶ **[MotorScope demo videosunu YouTube'da izle](https://youtu.be/bIc6Sxm2a3w)**
+
+MotorScope; STM32F407 üzerinde çalışan FreeRTOS firmware'i, güvenilir UART veri hattı,
+Python/FastAPI tabanlı sunucu, Flutter web/Android arayüzü ve açıklanabilir bir anomali
+motorunu bir araya getiren uçtan uca bir motor izleme sistemidir.
+
+> **Durum:** Bitirme projesi prototipi. Donanım üzerinde gerçek sensör kayıtlarıyla
+> doğrulanmıştır; ancak saha/üretim sertifikası ve fiziksel acil durdurma sistemi yoktur.
+
+---
+
+## Öne çıkanlar
+
+- **5 ölçüm kaynağı:** ADXL345, INA226, NTC, BME280 ve Hall enkoder arayüzü.
+- **Güvenilir UART:** COBS + CRC32, ACK, pencere 8, 250 ms tekrar, 32 kayıtlık spool.
+- **Tek UART sahibi:** PC sunucusu kartın tek erişim noktasıdır; ikinci istemci açılmaz.
+- **Veri kaybına karşı:** Her örnek ayrı SQLite transaction'ıyla yazılır; karta `STORED_ACK` döner.
+- **Açıklanabilir AI:** Tek sınıflı normal davranış modeli + fizik kuralları; sinir ağı ağırlığı yüklenmez.
+- **Web + Android:** Aynı Flutter/Dart kodu; web derlemesi FastAPI tarafından sunulur.
+- **Güvenli kontrol:** PIN'li motor kontrolü, ölü adam (dead-man) ve yazılım E-stop.
+- **Şeffaf sonuçlar:** Sentetik enjeksiyon, gerçek arıza ve bilinen sınırlar ayrı ayrı raporlanır.
+
+## Mimari
+
+```mermaid
+flowchart LR
+    subgraph Bench["STM32F407 / motor tezgâhı"]
+        M["DC motor<br/>JGB37-520"]
+        D["BTS7960<br/>sürücü"]
+        S["ADXL345 · INA226<br/>NTC · BME280<br/>enkoder arayüzü"]
+        F["FreeRTOS firmware"]
+        M --- D
+        D --- F
+        S --- F
+    end
+
+    U["UART v1.1<br/>115200 8N1 · COBS + CRC32"]
+    P["PC veri hattı<br/>DeviceClient → transport → gateway"]
+    DB[("SQLite 3<br/>samples · messages<br/>streams · installations")]
+    AI["Anomali motoru<br/>medyan/MAD + robust z<br/>+ fizik kuralları"]
+    API["FastAPI sunucusu<br/>PIN'li kontrol · ölü adam"]
+    UI["Flutter<br/>web + Android"]
+
+    F --> U --> P --> DB
+    P --> API
+    DB --> AI
+    AI --> API
+    API --> UI
+```
+
+**Veri akışı:** sensör → UART → `DeviceClient` → `gateway` → SQLite → AI değerlendirmesi →
+`/api/live` → Flutter. Motor komutları PIN ister; durdurma ve acil durdurma PIN istemez.
 
 ## Donanım
 
-| İşlev | Bağlantı | Açıklama |
+| İşlev | Bağlantı | Not |
 |---|---|---|
-| PC UART | USART2 PA2 TX / PA3 RX | 115200, 8N1, ortak GND, harici USB–UART |
-| Debug | ITM / SWV port 0 | printf → ITM_SendChar; CPU 168 MHz |
-| Sensör hattı | I2C1 PB6 SCL / PB9 SDA | 100 kHz; paylaşılan mutex |
-| ADXL345 | I2C 0x53 | İvme, ham sayımlar |
-| INA226 | I2C 0x40 | Akım, gerilim, güç; R100 = 0.1 Ω |
-| BME280 | I2C 0x76 | Sıcaklık, basınç, bağıl nem |
-| NTC | ADC1_IN0 PA0 | 10 kΩ, Beta3950 varsayımı |
-| Motor PWM | TIM1 PE9 / PE11 | RPWM / LPWM, 20 kHz |
-| Sürücü enable | PB0 / PB1 | R_EN / L_EN |
-| Encoder | TIM3 PC6 / PB5 | A/B; 3960 count/tur varsayımı |
+| MCU | STM32F407VG, 168 MHz | STM32F4 Discovery |
+| İşletim sistemi | FreeRTOS | 5 statik görev |
+| Motor | JGB37-520, 12 V, 110 rpm | BTS7960 sürücü |
+| PC UART | USART2 PA2/PA3, 115200 8N1 | Harici USB–UART |
+| ADXL345 | I2C1 PB6/PB9, 0x53 | Fiziksel sensör söküldü; güncel demoda sanal ADXL kullanılır |
+| INA226 | I2C1, 0x40 | 12 V hattı; akım/gerilim/güç |
+| NTC | ADC1_IN0, PA0 | 10 kΩ, Beta3950 varsayımı |
+| BME280 | I2C1, 0x76 | Ortam sıcaklığı, basınç, nem |
+| Enkoder | TIM3 PC6/PB5 | Devrede kırık; hız titreşimden sanal takometreyle tahmin edilir |
+| Motor PWM | TIM1 PE9/PE11 | RPWM/LPWM, 20 kHz |
+| Sürücü enable | PB0/PB1 | R_EN/L_EN |
 
-Motor açılışta durur. Hareket için ayrı ARM ve DUTY gerekir. Heartbeat kesilince
-500 ms sonunda motor durdurulur ve fault kilitlenir. DUTY hız geri besleme ayarı
-değil, işaretli PWM oranıdır. NTC ve encoder ölçeği henüz referansla kalibre edilmemiştir.
+**Güvenlik sınırları:** Motor açılışta durur; hareket için ayrı ARM/DUTY gerekir.
+Heartbeat kesilirse firmware 500 ms içinde motoru durdurur. Fiziksel E-stop yoktur.
+INA226 ölçümü ~800 mA üzerinde doyabilir.
 
-## Proje düzeni
+## Yazılım bileşenleri
 
-| Dizin | İçerik |
-|---|---|
-| `App/Inc`, `App/Src` | Uygulama, FreeRTOS entegrasyonu ve kart adaptörleri |
-| `App/PC` | SDK, protokol, konsol ve kabul testleri |
-| `Components` | Bağımsız sensör, motor, encoder ve UART sürücüleri |
-| `Core`, `USB_HOST` | CubeMX kaynakları |
-| `Drivers`, `Middlewares` | STM32 HAL/CMSIS, FreeRTOS ve üretici lisansları |
-| `Tests` | Host testleri, sahte HAL ve gerekli referans fixture'ları |
-| `App/Evidence` | Küçük, gerçek kart kabul raporları |
-| `App/Data` | Yeniden bağlantı için yerel ölçüm geçmişi; üretilen veri |
-| `Debug`, `Firmware` | Derleme çıktıları; kaynak kod değildir |
+| Katman | Yer | Görev |
+|---|---|---|
+| Firmware | `App/Inc`, `App/Src`, `Components/`, `Core/` | Sensör sürücüleri, FreeRTOS görevleri, UART protokolü, motor güvenliği |
+| PC/SDK | `App/PC/` | `DeviceClient`, transport, gateway, protokol ve kabul araçları |
+| Sunucu | `App/Server/` | FastAPI, UART sahibi, SQLite, PIN'li kontrol, sanal ADXL |
+| AI | `App/AI/fazd_v3/`, `App/AI/` | Aktif v3.1 hibrit anomali motoru |
+| Arayüz | `Apps/motorscope_app/` | Flutter web + Android |
+| Testler | `Tests/` | Firmware sürücüleri, server, E2E, AI ve sanal ADXL testleri |
 
-## Derleme ve geliştirme
+## AI yaklaşımı
 
-STM32CubeIDE 2.2.0 ile projeyi açıp Debug yapılandırmasını derleyin. Aktif launch
-`Debug/STM32_Motor_Monitoring.elf` dosyasını kullanır. Alternatif bağımsız derleme:
+MotorScope'un aktif karar yolu **açıklanabilir bir istatistiksel model + fizik kurallarıdır**;
+üretimde derin öğrenme veya sinir ağı ağırlığı kullanılmaz.
 
-```sh
+- Hız başına medyan/MAD, sağlıklı sürüklenmeden öğrenilmiş σ/τ prior'ı, robust z-skoru.
+- 3 tick (1,5 s) kalıcılık; sıcaklık ve sıvı gibi tek yönlü toleranslar.
+- Fizik kuralları: aşırı yük, dengesizlik, ani ısınma, besleme düşmesi, sensör/I2C arızası, gevşek montaj.
+- 17 tanımlı / 16 aktif özellik; aktif model parametreleri JSON istatistikleridir.
+- Model yalnızca sağlıklı referanslardan öğrenilir; arıza etiketi eğitimde kullanılmaz.
+
+Ayrıntılar: [docs/ai.md](docs/ai.md).
+
+## Sonuçlar
+
+| Değerlendirme | Sonuç | Not |
+|---|---:|---|
+| Sentetik arıza enjeksiyonu | 112/112 | Sentetik enjeksiyon; doğruluk oranı değil |
+| Gerçek arıza kayıtları | 6/6 | Overload ve imbalance oturumları |
+| Mekanik hedefler | 20/36 | 41 kayıttaki hedef değerlendirmesi |
+| Sağlıklı izleme | 6 çiftin 4'ü sıfır alarm | Healthy-09 bilinen enkoder kopması; healthy-03 açıklanamayan akım artışı |
+| Veri arşivi | 4.590.081 örnek, 70 boot | Yaklaşık 894 MB; depoya dahil edilmedi |
+
+> Bu sayılar laboratuvar verisi içindir; farklı motor, montaj veya ortamda tekrar kalibrasyon
+> gerekir. Sentetik sonuçlar gerçek saha doğruluğu olarak sunulmaz.
+
+## Ekran görüntüleri
+
+| Canlı izleme | Normal davranış referansı | Akım/sıcaklık grafikleri |
+|---|---|---|
+| ![Canlı izleme](docs/assets/demo-overview.jpg) | ![Referans](docs/assets/demo-references.jpg) | ![Grafikler](docs/assets/demo-charts.jpg) |
+
+Görseller demo videosundan alınmıştır: [youtu.be/bIc6Sxm2a3w](https://youtu.be/bIc6Sxm2a3w).
+
+## Hızlı başlangıç
+
+### 1. Python ortamı
+
+Python **3.14** ile test edildi.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. Sunucu
+
+```bash
+# Gerçek kart (/dev/ttyUSB0)
+python3 -m App.Server --port 8815
+
+# Kayıtlı oturumla, kart olmadan (App/Data/bench-history.sqlite gerekir)
+python3 -m App.Server --replay healthy-10 --port 8815
+
+# Sanal ADXL; motor kilitli
+python3 -m App.Server --virtual-adxl --port 8815
+```
+
+Web arayüzü: `http://localhost:8815/` · ADXL paneli: `http://localhost:8815/adxl`.
+
+### 3. Flutter web / Android
+
+```bash
+cd Apps/motorscope_app
+flutter pub get
+flutter build web        # FastAPI bu çıktıyı Apps/motorscope_app/build/web altından sunar
+flutter build apk --release
+```
+
+Tarayıcıda geliştirme: `flutter run -d chrome`.
+
+### 4. Firmware
+
+```bash
 python3 App/build_firmware.py
 ```
 
-Bu komut `Firmware/STM32_Motor_Monitoring.elf` üretir; otomatik yükleme yapmaz.
-Araç zinciri otomatik bulunur; farklı kurulumda `ARM_CC` ortam değişkenini kullanın.
-CubeMX yeniden kod üretirse `python3 App/restore_cubemx.py` ardından temiz derleme
-ve [testler](Tests/README.md) çalıştırılmalıdır. `.cproject` içindeki `fileVersion`
-bilgisi ve FreeRTOS include/source yolları korunmalıdır.
+Çıktı `Firmware/STM32_Motor_Monitoring.elf` olarak üretilir. Yükleme STM32CubeIDE veya
+ST-Link ile yapılır; depodaki betikler otomatik flash yapmaz.
 
-PC bağımlılıkları: Python 3.11+ ve pyserial. Proje kökünde:
+### 5. Testler
 
-```sh
-python3 -m pip install -r requirements.txt
-python3 App/PC/console.py /dev/ttyUSB0
+```bash
+PYTHONPATH=.:Tests/Application python3 -m unittest discover -s Tests/Application -p 'test_*.py'
 ```
 
-Kendi C/C++ kaynaklarımız `.clang-format`, Python kaynakları `pyproject.toml`
-ile biçimlendirilir. Üretici ve CubeMX kaynakları topluca biçimlendirilmez.
-Geliştirme araçları `requirements-dev.txt` içindedir:
+Firmware tarafı C testleri için `Tests/README.md` ve `sh Tests/*/run.sh` komutlarına bakın.
 
-```sh
-python3 -m black --workers 1 App Tests
+## Depo yapısı
+
+```text
+MotorScope/
+├── App/
+│   ├── Inc/, Src/          STM32 uygulama firmware'i
+│   ├── Server/             FastAPI + UART sahibi sunucu
+│   ├── PC/                 DeviceClient, gateway, SDK
+│   ├── AI/                 Aktif v3.1 hibrit AI kodu ve çalışma ayarları
+│   ├── API_V1.*            UART API sözleşmesi
+│   └── Evidence/           Gerçek kart kabul raporları
+├── Apps/motorscope_app/    Flutter web + Android
+├── Components/, Core/      Sürücüler, CubeMX/board dosyaları
+├── Drivers/, Middlewares/  STM32 HAL/CMSIS, FreeRTOS, USB
+├── Tests/                  Host, firmware, server ve AI testleri
+├── tools/                  Başlatma, emülatör, derleme yardımcıları
+├── docs/                   Mimari, donanım, AI, veri, kurulum ve sınırlar
+├── requirements.txt
+├── LICENSE
+└── THIRD_PARTY_NOTICES.md
 ```
 
-C için clang-format'ı `App/Inc`, `App/Src`, `Components`, `Tests` altındaki `.c/.h`
-dosyalarına uygulayın. API değişikliklerinde tel sözleşmesi ve geriye uyumluluk
-testleri birlikte değerlendirilmelidir; mevcut v1.1 alanlarının anlamı değiştirilmez.
+## Dokümantasyon
 
-## İki backend planı
+- [docs/architecture.md](docs/architecture.md) — sistem mimarisi ve güvenlik
+- [docs/hardware.md](docs/hardware.md) — bağlantılar, sensörler, sınırlar
+- [docs/ai.md](docs/ai.md) — aktif AI modeli, özellikler ve sonuçlar
+- [docs/data-and-database.md](docs/data-and-database.md) — SQLite şeması, bayraklar, satırlar
+- [docs/protocol.md](docs/protocol.md) — UART v1.1, ACK, spool, API
+- [docs/setup.md](docs/setup.md) — kurulum, çalıştırma, test
+- [docs/limitations.md](docs/limitations.md) — bilinen açıklar ve üretim öncesi işler
+- [docs/README.md](docs/README.md) — doküman dizini
 
-[Merkezi servis ve Linux edge backend mimarisi, veritabanı şemaları ve uygulama sırası](docs/backend-plan/README.md).
-Durum:26 Ekim 2026 — [backend uygulaması ve çalıştırma bilgileri](Backend/README.md).
-[Tamamlananlar ve kalan işler](Backend/IMPLEMENTATION_STATUS.md); mobil/web arayüz içermez.
+## Depoya dahil olmayanlar
 
+- Ölçüm veritabanları (`App/Data/bench-history.sqlite`, canlı DB'ler) — büyük boyut ve cihaz verisi.
+- Ham sensör arşivi (4,59 milyon satır) depoda yoktur; etiketli 10 s özellik veri seti (`App/AI/work/faz-c-veri-v1/dataset.jsonl`, 1.936 pencere) testleri tekrarlanabilir kılmak için depodadır.
+- PIN dosyaları (`*.pin`) — kontrol erişimi.
+- Derleme çıktıları (`Debug/`, `Firmware/`, Flutter `build/`, `.dart_tool/`, APK).
+- Deneysel araştırma çıktıları ve eğitilmiş deney modelleri.
 
-## Flutter web, yönetici ve teknisyen portalı
+Örnek sanal ADXL kalibrasyonu `App/Data/server-virtual-adxl/calibration.json` içinde
+küçük bir referans olarak tutulur; farklı donanımda yeniden kalibrasyon gerekir.
 
-Yerel hesaplı sistemi başlatmak için proje kökünde `./start_app.sh` çalıştırın.
-İlk yönetici parolasını terminalde siz belirlersiniz. Web: http://localhost:8082.
-Müşteri kaydı, servis yetkileri, teknisyen ataması ve kurulum onayları için
-[portal kullanım kılavuzuna](Frontend/motor_console/QUICK_START_TR.md), doğrulanmış
-kapsam için [test raporuna](Frontend/motor_console/VALIDATION.md) bakın.
-Bu komut motoru çalıştırmaz; localhost geliştirme ortamını başlatır.
+## Lisans
 
-## Hocaya sunum ve yazılım kabulü
+MotorScope uygulama kodu ve dokümantasyonu **MIT** lisansıyla yayımlanır. STM32 HAL/CMSIS,
+FreeRTOS, USB kütüphanesi ve diğer üçüncü taraf bileşenler kendi lisanslarına tabidir:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-[Sunum rehberi](docs/presentation/README_TR.md), [teknik savunma](docs/presentation/DEFENSE_QA_TR.md), [kanıt tablosu](docs/presentation/ACCEPTANCE_TR.md).
+## Geliştirici
 
-`python3 tools/verify_presentation.py --identity --stack` yazılım kabulünü; `python3 tools/presentation_ai.py` UART açmadan kayıtlı veri ve sentetik sapma gösterimini çalıştırır. Stack testi öncesinde aynı portlardaki yerel uygulamayı kapatın. Model skoru gerçek arıza olasılığı değildir; fiziksel/genel model kabul sınırları sunum dosyasında belirtilmiştir.
+**Rıdvan Akyürek** · [YouTube](https://www.youtube.com/@R%C4%B1dvan2101)
+
+Demo: [MotorScope — STM32 Tabanlı Yapay Zekâ Destekli Motor İzleme ve Anomali Tespiti](https://youtu.be/bIc6Sxm2a3w)

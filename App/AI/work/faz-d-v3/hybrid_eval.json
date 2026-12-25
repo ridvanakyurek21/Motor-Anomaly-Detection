@@ -1,0 +1,4836 @@
+{
+ "schema": "fazd-v3-hybrid-eval-v2",
+ "generated_utc": "2026-11-19T20:01:09+00:00",
+ "prior": {
+  "tau": {
+   "adxl_rms_x": 4.0,
+   "adxl_rms_y": 5.0027062532658615,
+   "adxl_rms_z": 7.117452209350905,
+   "adxl_mean_x": 4.0,
+   "adxl_mean_y": 4.0,
+   "adxl_mean_z": 4.9384240069084555,
+   "cur_med": 10.827006627419317,
+   "cur_std": 4.0,
+   "volt": 4.0,
+   "ntc": 4.0,
+   "ntc_slope": 4.0,
+   "bme_t": 4.0,
+   "bme_h": 4.0,
+   "bme_p": 4.0,
+   "enc_rpm": 22.457365011017014,
+   "vib_centroid": 12.000014810213758,
+   "vib_kurt": 4.0
+  },
+  "features": {
+   "adxl_rms_x": 0.10638859765774936,
+   "adxl_rms_y": 0.08623385504083451,
+   "adxl_rms_z": 0.11085821922274762,
+   "adxl_mean_x": 0.7817910398047639,
+   "adxl_mean_y": 0.8764045035642727,
+   "adxl_mean_z": 0.3162470362350877,
+   "cur_med": 0.029591883130228158,
+   "cur_std": 0.26570731376478496,
+   "volt": 0.0,
+   "ntc": 1.056343935060217,
+   "ntc_slope": 0.24145138667962257,
+   "bme_t": 0.16257846807043774,
+   "bme_h": 0.3897125974756202,
+   "bme_p": 3.9843677792073593,
+   "enc_rpm": 0.006084836177114692,
+   "vib_centroid": 1.0169679937314062,
+   "vib_kurt": 0.06577312254099997
+  },
+  "run_max": [
+   {
+    "adxl_rms_x": 2.1692271762104425,
+    "adxl_rms_y": 2.5646527143744384,
+    "adxl_rms_z": 1.4570042986558152,
+    "adxl_mean_x": 0.7941429801894917,
+    "adxl_mean_y": 0.6675279931093888,
+    "adxl_mean_z": 0.6279069767441854,
+    "cur_med": 8.775141750381877,
+    "cur_std": 1.85181385534796,
+    "volt": 0.09999999999994458,
+    "ntc": 0.7791998920433955,
+    "bme_t": 0.34499999999999886,
+    "bme_h": 1.035604166666669,
+    "bme_p": 0.3343750000003638,
+    "enc_rpm": 0.5462810262422717,
+    "ntc_slope": 0.5446258849075422,
+    "vib_centroid": 9.600011848171006,
+    "vib_kurt": 1.1252991619027863
+   },
+   {
+    "adxl_rms_x": 3.5158224877573288,
+    "adxl_rms_y": 5.23428141850606,
+    "adxl_rms_z": 6.160141903604092,
+    "adxl_mean_x": 0.4763135228251514,
+    "adxl_mean_y": 0.5366063738156761,
+    "adxl_mean_z": 0.1929371231696848,
+    "cur_med": 0.6265509272545284,
+    "cur_std": 1.4292260408536877,
+    "volt": 0.0,
+    "ntc": 0.21118064973518044,
+    "bme_t": 0.8886666666666656,
+    "bme_h": 1.600833333333334,
+    "bme_p": 0.21666666666642415,
+    "enc_rpm": 9.484838513899934,
+    "ntc_slope": 0.8690414915116218,
+    "vib_centroid": 1.1408907336940965,
+    "vib_kurt": 0.7241202247790682
+   },
+   {
+    "adxl_rms_x": 1.355709805532182,
+    "adxl_rms_y": 0.7362935389253261,
+    "adxl_rms_z": 0.9755314454469668,
+    "adxl_mean_x": 0.0999138673557276,
+    "adxl_mean_y": 0.20585701981050755,
+    "adxl_mean_z": 0.09603789836347687,
+    "cur_med": 0.5379608646769896,
+    "cur_std": 1.1446495833665475,
+    "volt": 0.09999999999994458,
+    "ntc": 0.6980235884256724,
+    "bme_t": 0.32116666666667015,
+    "bme_h": 0.4088333333333338,
+    "bme_p": 0.225,
+    "enc_rpm": 0.39014259304117616,
+    "ntc_slope": 0.7105521821398132,
+    "vib_centroid": 0.7529499409504604,
+    "vib_kurt": 0.8498974075846781
+   },
+   {
+    "adxl_rms_x": 0.0,
+    "adxl_rms_y": 0.0,
+    "adxl_rms_z": 0.0,
+    "adxl_mean_x": 2.0680447889750226,
+    "adxl_mean_y": 1.4659776055124898,
+    "adxl_mean_z": 0.3897502153316073,
+    "cur_med": 1.385828704216611,
+    "cur_std": 1.301300513001391,
+    "volt": 0.1000000000000334,
+    "ntc": 0.0,
+    "bme_t": 0.5913333333333313,
+    "bme_h": 1.3546666666666702,
+    "bme_p": 0.225,
+    "enc_rpm": 22.6117464284351,
+    "ntc_slope": 0.6813924470198417,
+    "vib_centroid": 9.425019640914206,
+    "vib_kurt": 0.8896283475879734
+   },
+   {
+    "adxl_rms_x": 2.968918679776495,
+    "adxl_rms_y": 1.7928440481441044,
+    "adxl_rms_z": 1.9347971451801231,
+    "adxl_mean_x": 1.308290155440422,
+    "adxl_mean_y": 1.2828151986183076,
+    "adxl_mean_z": 1.3100172711571691,
+    "cur_med": 0.8033819291419022,
+    "cur_std": 1.4891003068369826,
+    "volt": 0.1000000000000334,
+    "ntc": 3.089250164314782,
+    "bme_t": 0.37400000000000233,
+    "bme_h": 0.5919999999999987,
+    "bme_p": 0.16666666666678792,
+    "ntc_slope": 1.268955484257651,
+    "vib_centroid": 1.4602449249494474,
+    "vib_kurt": 1.1563833171147353
+   },
+   {
+    "adxl_rms_x": 1.3980181905761389,
+    "adxl_rms_y": 0.0,
+    "adxl_rms_z": 1.967239419601613,
+    "adxl_mean_x": 1.8993955094991388,
+    "adxl_mean_y": 2.0147965172064466,
+    "adxl_mean_z": 3.978842832469771,
+    "cur_med": 1.5121590001430394,
+    "cur_std": 2.027765290914008,
+    "volt": 0.15000000000000568,
+    "ntc": 0.0,
+    "bme_t": 1.704666666666668,
+    "bme_h": 1.2208333333333314,
+    "bme_p": 0.23333333333321207,
+    "ntc_slope": 0.5198234667077379,
+    "vib_centroid": 1.6605828503607125,
+    "vib_kurt": 0.96119311498851
+   }
+  ],
+  "loso_tau": {
+   "healthy-02>healthy-03": {
+    "adxl_rms_x": 4.0,
+    "adxl_rms_y": 4.799773649278663,
+    "adxl_rms_z": 5.0015275406287785,
+    "adxl_mean_x": 4.0,
+    "adxl_mean_y": 4.0,
+    "adxl_mean_z": 4.946006758958011,
+    "cur_med": 4.0,
+    "cur_std": 4.0,
+    "volt": 4.0,
+    "ntc": 4.0,
+    "ntc_slope": 4.0,
+    "bme_t": 4.0,
+    "bme_h": 4.0,
+    "bme_p": 4.0,
+    "enc_rpm": 26.662151286154796,
+    "vib_centroid": 11.781274551142758,
+    "vib_kurt": 4.0
+   },
+   "healthy-06>healthy-07": {
+    "adxl_rms_x": 4.220877837249732,
+    "adxl_rms_y": 4.0,
+    "adxl_rms_z": 4.0,
+    "adxl_mean_x": 4.0,
+    "adxl_mean_y": 4.0,
+    "adxl_mean_z": 4.942167597166989,
+    "cur_med": 8.663217834575095,
+    "cur_std": 4.0,
+    "volt": 4.0,
+    "ntc": 4.0,
+    "ntc_slope": 4.0,
+    "bme_t": 4.0,
+    "bme_h": 4.0,
+    "bme_p": 4.0,
+    "enc_rpm": 24.94843807100407,
+    "vib_centroid": 12.000014810213758,
+    "vib_kurt": 4.0
+   },
+   "healthy-08>healthy-09": {
+    "adxl_rms_x": 4.0,
+    "adxl_rms_y": 4.723523702290154,
+    "adxl_rms_z": 6.4975635012030475,
+    "adxl_mean_x": 4.0,
+    "adxl_mean_y": 4.0,
+    "adxl_mean_z": 4.942167597166989,
+    "cur_med": 8.664218243032659,
+    "cur_std": 4.0,
+    "volt": 4.0,
+    "ntc": 4.0,
+    "ntc_slope": 4.0,
+    "bme_t": 4.0,
+    "bme_h": 4.0,
+    "bme_p": 4.0,
+    "enc_rpm": 24.94843807100407,
+    "vib_centroid": 12.000014810213758,
+    "vib_kurt": 4.0
+   },
+   "healthy-09>imbalance-04-pre": {
+    "adxl_rms_x": 4.499168021293236,
+    "adxl_rms_y": 6.016480027064496,
+    "adxl_rms_z": 8.441412083443158,
+    "adxl_mean_x": 4.0,
+    "adxl_mean_y": 4.0,
+    "adxl_mean_z": 4.942167597166989,
+    "cur_med": 10.445312525797297,
+    "cur_std": 4.0,
+    "volt": 4.0,
+    "ntc": 4.359495271034993,
+    "ntc_slope": 4.0,
+    "bme_t": 4.0,
+    "bme_h": 4.0,
+    "bme_p": 4.0,
+    "enc_rpm": 10.571618428366904,
+    "vib_centroid": 12.000014810213758,
+    "vib_kurt": 4.0
+   },
+   "healthy-10>healthy-11": {
+    "adxl_rms_x": 4.0,
+    "adxl_rms_y": 5.165301977633819,
+    "adxl_rms_z": 7.031307694620406,
+    "adxl_mean_x": 4.0,
+    "adxl_mean_y": 4.0,
+    "adxl_mean_z": 4.942167597166989,
+    "cur_med": 8.839671830374822,
+    "cur_std": 4.0,
+    "volt": 4.0,
+    "ntc": 4.0,
+    "ntc_slope": 4.0,
+    "bme_t": 4.0,
+    "bme_h": 4.0,
+    "bme_p": 4.0,
+    "enc_rpm": 22.457365011017014,
+    "vib_centroid": 12.000014810213758,
+    "vib_kurt": 4.0
+   },
+   "overload-01-post>healthy-12": {
+    "adxl_rms_x": 4.0,
+    "adxl_rms_y": 5.683782625334101,
+    "adxl_rms_z": 8.294113369868963,
+    "adxl_mean_x": 4.0,
+    "adxl_mean_y": 4.0,
+    "adxl_mean_z": 4.0,
+    "cur_med": 11.04416000203151,
+    "cur_std": 4.0,
+    "volt": 4.0,
+    "ntc": 4.359495271034993,
+    "ntc_slope": 4.0,
+    "bme_t": 4.0,
+    "bme_h": 4.0,
+    "bme_p": 4.0,
+    "enc_rpm": 22.457365011017014,
+    "vib_centroid": 12.000014810213758,
+    "vib_kurt": 4.0
+   }
+  }
+ },
+ "pairs": [
+  [
+   "healthy-02",
+   "healthy-03"
+  ],
+  [
+   "healthy-06",
+   "healthy-07"
+  ],
+  [
+   "healthy-08",
+   "healthy-09"
+  ],
+  [
+   "healthy-09",
+   "imbalance-04-pre"
+  ],
+  [
+   "healthy-10",
+   "healthy-11"
+  ],
+  [
+   "overload-01-post",
+   "healthy-12"
+  ]
+ ],
+ "changed": [
+  {
+   "pair": "healthy-11>overload-01-post",
+   "anomaly_ticks": 205,
+   "ticks": 244,
+   "labels": [
+    [
+     "ai:orientation",
+     205
+    ]
+   ],
+   "ai_top": [
+    [
+     "ADXL y\u00f6n\u00fc / yer\u00e7ekimi (z)",
+     205
+    ]
+   ]
+  }
+ ],
+ "matrix": {
+  "ADXL: elle sallama 15 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.0,
+    "labels": [
+     [
+      "ai:vibration",
+      6
+     ],
+     [
+      "vibration",
+      6
+     ],
+     [
+      "ai:vibration_shape",
+      2
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.0,
+    "labels": [
+     [
+      "vibration",
+      6
+     ],
+     [
+      "overload",
+      1
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.5,
+    "labels": [
+     [
+      "ai:vibration",
+      6
+     ],
+     [
+      "ai:vibration_shape",
+      2
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   }
+  },
+  "ADXL: masaya vurma 15 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 0.9,
+    "labels": [
+     [
+      "ai:vibration",
+      4
+     ],
+     [
+      "ai:vibration_shape",
+      3
+     ],
+     [
+      "vibration",
+      3
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 4,
+    "correct": 4,
+    "latency_median_s": 0.9,
+    "labels": [
+     [
+      "vibration",
+      4
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.4,
+    "labels": [
+     [
+      "ai:vibration",
+      4
+     ],
+     [
+      "ai:vibration_shape",
+      3
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   }
+  },
+  "ADXL: sens\u00f6r e\u011fildi / yer de\u011fi\u015ftirdi 20 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.4,
+    "labels": [
+     [
+      "ai:orientation",
+      6
+     ],
+     [
+      "vibration",
+      3
+     ],
+     [
+      "ai:vibration",
+      2
+     ],
+     [
+      "ai:vibration_shape",
+      2
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 4,
+    "correct": 0,
+    "latency_median_s": null,
+    "labels": [
+     [
+      "vibration",
+      4
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.4,
+    "labels": [
+     [
+      "ai:orientation",
+      6
+     ],
+     [
+      "ai:vibration",
+      4
+     ],
+     [
+      "ai:vibration_shape",
+      2
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   }
+  },
+  "ADXL: sinyal dondu (sabit de\u011fer) 20 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 2.9,
+    "labels": [
+     [
+      "ai:vib_lost",
+      6
+     ],
+     [
+      "ai:vibration_shape",
+      3
+     ],
+     [
+      "ai:orientation",
+      2
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 0,
+    "correct": 0,
+    "latency_median_s": null,
+    "labels": []
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 2.9,
+    "labels": [
+     [
+      "ai:vib_lost",
+      6
+     ],
+     [
+      "ai:vibration_shape",
+      3
+     ],
+     [
+      "ai:orientation",
+      2
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   }
+  },
+  "ADXL: I2C hatas\u0131 4 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.5,
+    "labels": [
+     [
+      "sensor",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.5,
+    "labels": [
+     [
+      "sensor",
+      6
+     ],
+     [
+      "overload",
+      1
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 1,
+    "correct": 0,
+    "latency_median_s": null,
+    "labels": [
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   }
+  },
+  "INA226: p\u00fcr\u00fczl\u00fc a\u015f\u0131r\u0131 y\u00fck (ak\u0131m x1,25, dalgalanma \u2191) 25 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 9.15,
+    "labels": [
+     [
+      "overload",
+      6
+     ],
+     [
+      "ai:current_ripple",
+      4
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 9.9,
+    "labels": [
+     [
+      "overload",
+      6
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 4,
+    "correct": 4,
+    "latency_median_s": 11.65,
+    "labels": [
+     [
+      "ai:current_ripple",
+      4
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   }
+  },
+  "INA226: p\u00fcr\u00fczs\u00fcz a\u015f\u0131r\u0131 y\u00fck (ak\u0131m x1,4) 25 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 3.3,
+    "labels": [
+     [
+      "overload",
+      6
+     ],
+     [
+      "ai:overload",
+      5
+     ],
+     [
+      "ai:current_ripple",
+      2
+     ],
+     [
+      "ai:orientation",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 7.800000000000001,
+    "labels": [
+     [
+      "overload",
+      6
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 5,
+    "correct": 5,
+    "latency_median_s": 1.8,
+    "labels": [
+     [
+      "ai:overload",
+      5
+     ],
+     [
+      "ai:current_ripple",
+      2
+     ],
+     [
+      "ai:orientation",
+      1
+     ]
+    ]
+   }
+  },
+  "INA226: zay\u0131f adapt\u00f6r (12 V -0,6 V, 11 V \u00fcst\u00fc) 25 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.5,
+    "labels": [
+     [
+      "ai:voltage",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "overload",
+      1
+     ],
+     [
+      "ai:current_ripple",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 1,
+    "correct": 0,
+    "latency_median_s": null,
+    "labels": [
+     [
+      "overload",
+      1
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.5,
+    "labels": [
+     [
+      "ai:voltage",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "ai:current_ripple",
+      1
+     ]
+    ]
+   }
+  },
+  "INA226: adapt\u00f6r \u00e7ekildi (12 V -> 0,2 V) 10 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.4,
+    "labels": [
+     [
+      "supply",
+      6
+     ],
+     [
+      "ai:current_frozen",
+      5
+     ],
+     [
+      "ai:voltage",
+      5
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.4,
+    "labels": [
+     [
+      "supply",
+      6
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.9,
+    "labels": [
+     [
+      "ai:current_low",
+      6
+     ],
+     [
+      "ai:voltage",
+      6
+     ],
+     [
+      "ai:current_frozen",
+      5
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   }
+  },
+  "INA226: sinyal dondu 20 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 2.3,
+    "labels": [
+     [
+      "ai:current_frozen",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "ai:orientation",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 0,
+    "correct": 0,
+    "latency_median_s": null,
+    "labels": []
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 2.3,
+    "labels": [
+     [
+      "ai:current_frozen",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "ai:orientation",
+      1
+     ]
+    ]
+   }
+  },
+  "NTC: \u00e7akmak (+36 \u00b0C, 3 \u00b0C/s)": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 2.4,
+    "labels": [
+     [
+      "ai:thermal_rate",
+      6
+     ],
+     [
+      "thermal",
+      6
+     ],
+     [
+      "ai:thermal",
+      5
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 3.95,
+    "labels": [
+     [
+      "thermal",
+      6
+     ],
+     [
+      "thermal_rate",
+      6
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 2.4,
+    "labels": [
+     [
+      "ai:thermal_rate",
+      6
+     ],
+     [
+      "ai:thermal",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "ai:speed",
+      1
+     ]
+    ]
+   }
+  },
+  "NTC: yava\u015f a\u015f\u0131r\u0131 \u0131s\u0131nma (5 \u00b0C/dk, +12 \u00b0C)": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 88.75,
+    "labels": [
+     [
+      "ai:thermal",
+      6
+     ],
+     [
+      "thermal",
+      4
+     ],
+     [
+      "ai:thermal_rate",
+      2
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 4,
+    "correct": 4,
+    "latency_median_s": 117.75,
+    "labels": [
+     [
+      "thermal",
+      4
+     ],
+     [
+      "thermal_rate",
+      2
+     ],
+     [
+      "overload",
+      1
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 88.75,
+    "labels": [
+     [
+      "ai:thermal",
+      6
+     ],
+     [
+      "ai:thermal_rate",
+      2
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "ai:current_ripple",
+      1
+     ]
+    ]
+   }
+  },
+  "NTC: kablo koptu (ADC 4095) 15 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.8,
+    "labels": [
+     [
+      "ntc_fault",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.8,
+    "labels": [
+     [
+      "ntc_fault",
+      6
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 1,
+    "correct": 0,
+    "latency_median_s": null,
+    "labels": [
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   }
+  },
+  "BME280: \u00e7akmak (+40 \u00b0C)": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 3.0,
+    "labels": [
+     [
+      "ai:ambient",
+      6
+     ],
+     [
+      "ambient",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "ai:speed",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 4.5,
+    "labels": [
+     [
+      "ambient",
+      6
+     ],
+     [
+      "overload",
+      1
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 3.0,
+    "labels": [
+     [
+      "ai:ambient",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "ai:current_ripple",
+      1
+     ],
+     [
+      "ai:speed",
+      1
+     ]
+    ]
+   }
+  },
+  "BME280: \u00fcfleme / nefes (nem +25 %RH)": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 2.9,
+    "labels": [
+     [
+      "ai:humidity",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 0,
+    "correct": 0,
+    "latency_median_s": null,
+    "labels": []
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 2.9,
+    "labels": [
+     [
+      "ai:humidity",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   }
+  },
+  "BME280: bas\u0131n\u00e7 okumas\u0131 s\u0131\u00e7rad\u0131 (+500 Pa) 15 s": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.75,
+    "labels": [
+     [
+      "ai:pressure",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "ai:orientation",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 0,
+    "correct": 0,
+    "latency_median_s": null,
+    "labels": []
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.75,
+    "labels": [
+     [
+      "ai:pressure",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "ai:orientation",
+      1
+     ]
+    ]
+   }
+  },
+  "Enkoder: say\u0131m durdu 20 s": {
+   "hybrid": {
+    "n": 4,
+    "detected": 4,
+    "correct": 4,
+    "latency_median_s": 1.9,
+    "labels": [
+     [
+      "ai:speed",
+      4
+     ],
+     [
+      "encoder",
+      4
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   },
+   "rules": {
+    "n": 4,
+    "detected": 4,
+    "correct": 4,
+    "latency_median_s": 8.9,
+    "labels": [
+     [
+      "encoder",
+      4
+     ]
+    ]
+   },
+   "ai": {
+    "n": 4,
+    "detected": 4,
+    "correct": 4,
+    "latency_median_s": 1.9,
+    "labels": [
+     [
+      "ai:speed",
+      4
+     ],
+     [
+      "ai:overload",
+      1
+     ]
+    ]
+   }
+  },
+  "I2C kilitlendi (ADXL, INA226, BME280)": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.9,
+    "labels": [
+     [
+      "sensor",
+      6
+     ],
+     [
+      "ai:thermal_rate",
+      6
+     ],
+     [
+      "ai:thermal",
+      6
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 1.9,
+    "labels": [
+     [
+      "sensor",
+      6
+     ],
+     [
+      "thermal",
+      6
+     ],
+     [
+      "thermal_rate",
+      6
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 0,
+    "latency_median_s": null,
+    "labels": [
+     [
+      "ai:thermal_rate",
+      6
+     ],
+     [
+      "ai:thermal",
+      6
+     ],
+     [
+      "ai:overload",
+      1
+     ],
+     [
+      "ai:speed",
+      1
+     ]
+    ]
+   }
+  },
+  "I2C kilitliyken NTC \u00e7akmak": {
+   "hybrid": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 3.9,
+    "labels": [
+     [
+      "sensor",
+      6
+     ],
+     [
+      "ai:thermal_rate",
+      6
+     ],
+     [
+      "ai:thermal",
+      6
+     ]
+    ]
+   },
+   "rules": {
+    "n": 6,
+    "detected": 6,
+    "correct": 6,
+    "latency_median_s": 3.9,
+    "labels": [
+     [
+      "sensor",
+      6
+     ],
+     [
+      "thermal",
+      6
+     ],
+     [
+      "thermal_rate",
+      6
+     ]
+    ]
+   },
+   "ai": {
+    "n": 6,
+    "detected": 6,
+    "correct": 0,
+    "latency_median_s": null,
+    "labels": [
+     [
+      "ai:thermal_rate",
+      6
+     ],
+     [
+      "ai:thermal",
+      6
+     ],
+     [
+      "ai:speed",
+      1
+     ]
+    ]
+   }
+  }
+ },
+ "examples": {
+  "ADXL: elle sallama 15 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:overload",
+    "ai:vibration"
+   ],
+   "ai_pct": 180.1,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 37.4 mA (+7\u03c3, e\u015fi\u011fin %180)",
+   "reason": []
+  },
+  "ADXL: masaya vurma 15 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:overload",
+    "ai:vibration"
+   ],
+   "ai_pct": 183.7,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 40.6 \u2192 50.6 mA (+7\u03c3, e\u015fi\u011fin %184)",
+   "reason": []
+  },
+  "ADXL: sens\u00f6r e\u011fildi / yer de\u011fi\u015ftirdi 20 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "vibration",
+    "ai:vibration",
+    "ai:overload",
+    "ai:orientation"
+   ],
+   "ai_pct": 238.4,
+   "ai_top": "ADXL titre\u015fimi (x): 1.98 \u2192 17.85 say\u0131m (+10\u03c3, e\u015fi\u011fin %238)",
+   "reason": [
+    "titre\u015fim (ADXL, son 2 s) kalibrasyonun \u00d77.7 kat\u0131 (e\u015fik \u00d72.0): d\u0131\u015f sars\u0131nt\u0131/darbe veya mekanik sorun"
+   ]
+  },
+  "ADXL: sinyal dondu (sabit de\u011fer) 20 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:vib_lost",
+    "ai:overload"
+   ],
+   "ai_pct": 196.9,
+   "ai_top": "ADXL titre\u015fimi (x): 3.03 \u2192 0.20 say\u0131m (-16\u03c3, e\u015fi\u011fin %197)",
+   "reason": []
+  },
+  "ADXL: I2C hatas\u0131 4 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "sensor",
+    "overload",
+    "ai:overload"
+   ],
+   "ai_pct": 184.7,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 37.6 mA (+7\u03c3, e\u015fi\u011fin %185)",
+   "reason": [
+    "ADXL345 hata veriyor / veri yok"
+   ]
+  },
+  "INA226: p\u00fcr\u00fczl\u00fc a\u015f\u0131r\u0131 y\u00fck (ak\u0131m x1,25, dalgalanma \u2191) 25 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:overload"
+   ],
+   "ai_pct": 188.2,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 40.6 \u2192 50.9 mA (+8\u03c3, e\u015fi\u011fin %188)",
+   "reason": []
+  },
+  "INA226: p\u00fcr\u00fczs\u00fcz a\u015f\u0131r\u0131 y\u00fck (ak\u0131m x1,4) 25 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:overload"
+   ],
+   "ai_pct": 200.1,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 53.2 \u2192 67.6 mA (+8\u03c3, e\u015fi\u011fin %200)",
+   "reason": []
+  },
+  "INA226: zay\u0131f adapt\u00f6r (12 V -0,6 V, 11 V \u00fcst\u00fc) 25 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:voltage",
+    "ai:overload"
+   ],
+   "ai_pct": 375.0,
+   "ai_top": "12 V besleme (INA226): 12.7 \u2192 12.4 V (-15\u03c3, e\u015fi\u011fin %375)",
+   "reason": []
+  },
+  "INA226: adapt\u00f6r \u00e7ekildi (12 V -> 0,2 V) 10 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:voltage",
+    "ai:current_low",
+    "ai:current_ripple"
+   ],
+   "ai_pct": 15600.0,
+   "ai_top": "12 V besleme (INA226): 12.7 \u2192 0.2 V (-624\u03c3, e\u015fi\u011fin %15600)",
+   "reason": []
+  },
+  "INA226: sinyal dondu 20 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:overload",
+    "ai:current_frozen"
+   ],
+   "ai_pct": 186.4,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 53.2 \u2192 66.5 mA (+7\u03c3, e\u015fi\u011fin %186)",
+   "reason": []
+  },
+  "NTC: \u00e7akmak (+36 \u00b0C, 3 \u00b0C/s)": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:overload",
+    "ai:thermal_rate"
+   ],
+   "ai_pct": 183.4,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 40.6 \u2192 50.6 mA (+7\u03c3, e\u015fi\u011fin %183)",
+   "reason": []
+  },
+  "NTC: yava\u015f a\u015f\u0131r\u0131 \u0131s\u0131nma (5 \u00b0C/dk, +12 \u00b0C)": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:overload",
+    "ai:thermal"
+   ],
+   "ai_pct": 179.3,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 40.6 \u2192 50.3 mA (+7\u03c3, e\u015fi\u011fin %179)",
+   "reason": []
+  },
+  "NTC: kablo koptu (ADC 4095) 15 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ntc_fault",
+    "ai:overload"
+   ],
+   "ai_pct": 194.0,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 53.2 \u2192 67.1 mA (+8\u03c3, e\u015fi\u011fin %194)",
+   "reason": [
+    "NTC okumas\u0131 imk\u00e2ns\u0131z (-40.0 \u00b0C, ADC kodu 4095): kablo kopuk veya k\u0131sa devre"
+   ]
+  },
+  "BME280: \u00e7akmak (+40 \u00b0C)": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "overload",
+    "ai:ambient",
+    "ai:overload"
+   ],
+   "ai_pct": 209.5,
+   "ai_top": "ortam s\u0131cakl\u0131\u011f\u0131 (BME280): 27.1 \u2192 31.3 \u00b0C (+8\u03c3, e\u015fi\u011fin %210)",
+   "reason": [
+    "p\u00fcr\u00fczl\u00fc y\u00fck (ak\u0131m \u2191 ve dalgalanma \u2191): ak\u0131m \u00d71.24, dalgalanma \u00d715.5"
+   ]
+  },
+  "BME280: \u00fcfleme / nefes (nem +25 %RH)": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:overload",
+    "ai:humidity"
+   ],
+   "ai_pct": 182.5,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 40.6 \u2192 50.5 mA (+7\u03c3, e\u015fi\u011fin %183)",
+   "reason": []
+  },
+  "BME280: bas\u0131n\u00e7 okumas\u0131 s\u0131\u00e7rad\u0131 (+500 Pa) 15 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:overload",
+    "ai:pressure"
+   ],
+   "ai_pct": 196.5,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 53.2 \u2192 67.3 mA (+8\u03c3, e\u015fi\u011fin %196)",
+   "reason": []
+  },
+  "Enkoder: say\u0131m durdu 20 s": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "ai:overload",
+    "ai:speed"
+   ],
+   "ai_pct": 183.4,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 40.6 \u2192 50.6 mA (+7\u03c3, e\u015fi\u011fin %183)",
+   "reason": []
+  },
+  "I2C kilitlendi (ADXL, INA226, BME280)": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "sensor",
+    "ai:overload"
+   ],
+   "ai_pct": 183.1,
+   "ai_top": "motor ak\u0131m\u0131 (INA226): 40.6 \u2192 50.6 mA (+7\u03c3, e\u015fi\u011fin %183)",
+   "reason": [
+    "BME280 hata veriyor / veri yok"
+   ]
+  },
+  "I2C kilitliyken NTC \u00e7akmak": {
+   "pair": "healthy-02>healthy-03",
+   "labels": [
+    "sensor",
+    "thermal_rate",
+    "ai:thermal_rate"
+   ],
+   "ai_pct": 589.0,
+   "ai_top": "motor \u0131s\u0131nma h\u0131z\u0131 (NTC): 0.22 \u2192 35.56 \u00b0C/dk (+24\u03c3, e\u015fi\u011fin %589)",
+   "reason": [
+    "ADXL345, INA226, BME280 hata veriyor / veri yok -> I2C hatt\u0131 kilitlenmi\u015f olabilir"
+   ]
+  }
+ },
+ "false_alarms_all": {
+  "hybrid": {
+   "events": 97,
+   "hours": 4.665416666666666,
+   "per_hour": 20.791283379476646,
+   "labels": {
+    "ai:overload": 8311,
+    "overload": 437,
+    "ai:speed": 52,
+    "ai:current_ripple": 35
+   }
+  },
+  "rules": {
+   "events": 25,
+   "hours": 4.665416666666666,
+   "per_hour": 5.358578190586765,
+   "labels": {
+    "overload": 437
+   }
+  },
+  "ai": {
+   "events": 97,
+   "hours": 4.665416666666666,
+   "per_hour": 20.791283379476646,
+   "labels": {
+    "ai:overload": 8311,
+    "ai:speed": 52,
+    "ai:current_ripple": 35
+   }
+  }
+ },
+ "false_alarms_clean": {
+  "hybrid": {
+   "events": 5,
+   "hours": 0.3376388888888889,
+   "per_hour": 14.808720691073633,
+   "labels": {
+    "ai:overload": 554,
+    "overload": 12,
+    "ai:speed": 4,
+    "ai:current_ripple": 2
+   }
+  },
+  "rules": {
+   "events": 1,
+   "hours": 0.3376388888888889,
+   "per_hour": 2.9617441382147267,
+   "labels": {
+    "overload": 12
+   }
+  },
+  "ai": {
+   "events": 5,
+   "hours": 0.3376388888888889,
+   "per_hour": 14.808720691073633,
+   "labels": {
+    "ai:overload": 554,
+    "ai:speed": 4,
+    "ai:current_ripple": 2
+   }
+  }
+ },
+ "documented_glitches": {
+  "imbalance-04-pre": [
+   "ai:speed",
+   "encoder"
+  ]
+ },
+ "false_alarms_clean_excl_documented": {
+  "hybrid": {
+   "events": 3,
+   "hours": 0.3376388888888889,
+   "per_hour": 8.885232414644179
+  },
+  "rules": {
+   "events": 1,
+   "hours": 0.3376388888888889,
+   "per_hour": 2.9617441382147267
+  },
+  "ai": {
+   "events": 3,
+   "hours": 0.3376388888888889,
+   "per_hour": 8.885232414644179
+  }
+ },
+ "fa_runs": [
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": null,
+   "events": 3,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "adxl_shake",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "adxl_knock",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "adxl_tilt",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "adxl_frozen",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "adxl_dropout",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "ina_overload",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "ina_smooth",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "ina_sag",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "ina_supply_loss",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "ina_frozen",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "ina_spikes",
+   "events": 3,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "ntc_lighter",
+   "events": 3,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "ntc_slow",
+   "events": 1,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "ntc_open",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "bme_lighter",
+   "events": 3,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "bme_breath",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "bme_pressure",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "enc_dead",
+   "events": 4,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-02>healthy-03",
+   "injection": "i2c_lock_ntc",
+   "events": 2,
+   "first": [
+    [
+     15.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.5 mA (+9\u03c3, e\u015fi\u011fin %224)"
+    ],
+    [
+     15.5,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ],
+    [
+     16.0,
+     [
+      "ai:overload"
+     ],
+     "motor ak\u0131m\u0131 (INA226): 30.2 \u2192 39.3 mA (+9\u03c3, e\u015fi\u011fin %221)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": null,
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "adxl_shake",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "adxl_knock",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "adxl_tilt",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "adxl_frozen",
+   "events": 1,
+   "first": [
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ],
+    [
+     133.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 64.0 rpm (-12\u03c3, e\u015fi\u011fin %117)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "adxl_dropout",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "ina_smooth",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "ina_sag",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "ina_supply_loss",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "ina_frozen",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "ina_spikes",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "ntc_open",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "bme_pressure",
+   "events": 2,
+   "first": [
+    [
+     129.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 44.0 rpm (-25\u03c3, e\u015fi\u011fin %234)"
+    ],
+    [
+     129.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 47.0 rpm (-23\u03c3, e\u015fi\u011fin %214)"
+    ],
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ]
+   ]
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "injection": "enc_dead",
+   "events": 1,
+   "first": [
+    [
+     133.0,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 58.8 rpm (-15\u03c3, e\u015fi\u011fin %143)"
+    ],
+    [
+     133.5,
+     [
+      "ai:speed"
+     ],
+     "enkoder h\u0131z\u0131: 92.6 \u2192 64.0 rpm (-12\u03c3, e\u015fi\u011fin %117)"
+    ]
+   ]
+  }
+ ],
+ "clean_runs": [
+  {
+   "pair": "healthy-02>healthy-03",
+   "hybrid": 3,
+   "rules": 1,
+   "ai": 3
+  },
+  {
+   "pair": "healthy-06>healthy-07",
+   "hybrid": 0,
+   "rules": 0,
+   "ai": 0
+  },
+  {
+   "pair": "healthy-08>healthy-09",
+   "hybrid": 0,
+   "rules": 0,
+   "ai": 0
+  },
+  {
+   "pair": "healthy-09>imbalance-04-pre",
+   "hybrid": 2,
+   "rules": 0,
+   "ai": 2
+  },
+  {
+   "pair": "healthy-10>healthy-11",
+   "hybrid": 0,
+   "rules": 0,
+   "ai": 0
+  },
+  {
+   "pair": "overload-01-post>healthy-12",
+   "hybrid": 0,
+   "rules": 0,
+   "ai": 0
+  }
+ ],
+ "faults": [
+  {
+   "session": "imbalance-04",
+   "baseline": "imbalance-04-pre",
+   "cls": "imbalance",
+   "causal": true,
+   "hybrid": {
+    "detected": true,
+    "first_s": 116.5,
+    "labels": [
+     [
+      "imbalance",
+      12
+     ],
+     [
+      "vibration",
+      3
+     ],
+     [
+      "ai:vibration",
+      2
+     ]
+    ]
+   },
+   "rules": {
+    "detected": true,
+    "first_s": 116.5,
+    "labels": [
+     [
+      "imbalance",
+      12
+     ],
+     [
+      "vibration",
+      3
+     ]
+    ]
+   },
+   "ai": {
+    "detected": false,
+    "first_s": null,
+    "labels": [
+     [
+      "ai:vibration",
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "session": "imbalance-06",
+   "baseline": "imbalance-06-pre",
+   "cls": "imbalance",
+   "causal": true,
+   "hybrid": {
+    "detected": true,
+    "first_s": 151.0,
+    "labels": [
+     [
+      "ai:orientation",
+      325
+     ],
+     [
+      "ai:speed",
+      178
+     ],
+     [
+      "encoder",
+      159
+     ]
+    ]
+   },
+   "rules": {
+    "detected": true,
+    "first_s": 151.0,
+    "labels": [
+     [
+      "encoder",
+      159
+     ],
+     [
+      "imbalance",
+      62
+     ]
+    ]
+   },
+   "ai": {
+    "detected": false,
+    "first_s": null,
+    "labels": [
+     [
+      "ai:orientation",
+      325
+     ],
+     [
+      "ai:speed",
+      178
+     ]
+    ]
+   }
+  },
+  {
+   "session": "imbalance-05",
+   "baseline": "imbalance-05-post",
+   "cls": "imbalance",
+   "causal": false,
+   "hybrid": {
+    "detected": true,
+    "first_s": 88.5,
+    "labels": [
+     [
+      "ai:orientation",
+      228
+     ],
+     [
+      "imbalance",
+      81
+     ]
+    ]
+   },
+   "rules": {
+    "detected": true,
+    "first_s": 88.5,
+    "labels": [
+     [
+      "imbalance",
+      81
+     ]
+    ]
+   },
+   "ai": {
+    "detected": false,
+    "first_s": null,
+    "labels": [
+     [
+      "ai:orientation",
+      228
+     ]
+    ]
+   }
+  },
+  {
+   "session": "overload-01",
+   "baseline": "healthy-11",
+   "cls": "overload",
+   "causal": true,
+   "hybrid": {
+    "detected": true,
+    "first_s": 7.5,
+    "labels": [
+     [
+      "ai:orientation",
+      205
+     ],
+     [
+      "overload",
+      153
+     ],
+     [
+      "ai:current_ripple",
+      13
+     ]
+    ]
+   },
+   "rules": {
+    "detected": true,
+    "first_s": 18.5,
+    "labels": [
+     [
+      "overload",
+      153
+     ]
+    ]
+   },
+   "ai": {
+    "detected": true,
+    "first_s": 7.5,
+    "labels": [
+     [
+      "ai:orientation",
+      205
+     ],
+     [
+      "ai:current_ripple",
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "session": "overload-04",
+   "baseline": "overload-02-post",
+   "cls": "overload",
+   "causal": true,
+   "hybrid": {
+    "detected": true,
+    "first_s": 14.5,
+    "labels": [
+     [
+      "ai:thermal",
+      179
+     ],
+     [
+      "ai:orientation",
+      143
+     ],
+     [
+      "overload",
+      63
+     ]
+    ]
+   },
+   "rules": {
+    "detected": true,
+    "first_s": 24.5,
+    "labels": [
+     [
+      "overload",
+      63
+     ]
+    ]
+   },
+   "ai": {
+    "detected": true,
+    "first_s": 14.5,
+    "labels": [
+     [
+      "ai:thermal",
+      179
+     ],
+     [
+      "ai:orientation",
+      143
+     ],
+     [
+      "ai:current_ripple",
+      25
+     ]
+    ]
+   }
+  },
+  {
+   "session": "overload-02",
+   "baseline": "healthy-12",
+   "cls": "overload",
+   "causal": true,
+   "hybrid": {
+    "detected": true,
+    "first_s": 38.5,
+    "labels": [
+     [
+      "ai:orientation",
+      145
+     ],
+     [
+      "overload",
+      49
+     ],
+     [
+      "ai:vibration_shape",
+      19
+     ]
+    ]
+   },
+   "rules": {
+    "detected": true,
+    "first_s": 48.5,
+    "labels": [
+     [
+      "overload",
+      49
+     ]
+    ]
+   },
+   "ai": {
+    "detected": true,
+    "first_s": 38.5,
+    "labels": [
+     [
+      "ai:orientation",
+      145
+     ],
+     [
+      "ai:vibration_shape",
+      19
+     ],
+     [
+      "ai:current_ripple",
+      5
+     ]
+    ]
+   }
+  }
+ ],
+ "synthetic": {
+  "by_class": {
+   "healthy": {
+    "hybrid": {
+     "ok": 17,
+     "n": 17
+    },
+    "rules": {
+     "ok": 17,
+     "n": 17
+    },
+    "ai": {
+     "ok": 17,
+     "n": 17
+    }
+   },
+   "overload": {
+    "hybrid": {
+     "ok": 6,
+     "n": 7
+    },
+    "rules": {
+     "ok": 6,
+     "n": 7
+    },
+    "ai": {
+     "ok": 4,
+     "n": 7
+    }
+   },
+   "imbalance": {
+    "hybrid": {
+     "ok": 7,
+     "n": 9
+    },
+    "rules": {
+     "ok": 7,
+     "n": 9
+    },
+    "ai": {
+     "ok": 0,
+     "n": 9
+    }
+   },
+   "loose_mount": {
+    "hybrid": {
+     "ok": 3,
+     "n": 3
+    },
+    "rules": {
+     "ok": 2,
+     "n": 3
+    },
+    "ai": {
+     "ok": 3,
+     "n": 3
+    }
+   },
+   "supply": {
+    "hybrid": {
+     "ok": 3,
+     "n": 3
+    },
+    "rules": {
+     "ok": 2,
+     "n": 3
+    },
+    "ai": {
+     "ok": 3,
+     "n": 3
+    }
+   },
+   "thermal": {
+    "hybrid": {
+     "ok": 2,
+     "n": 2
+    },
+    "rules": {
+     "ok": 1,
+     "n": 2
+    },
+    "ai": {
+     "ok": 2,
+     "n": 2
+    }
+   },
+   "encoder": {
+    "hybrid": {
+     "ok": 3,
+     "n": 3
+    },
+    "rules": {
+     "ok": 3,
+     "n": 3
+    },
+    "ai": {
+     "ok": 3,
+     "n": 3
+    }
+   },
+   "condition": {
+    "hybrid": {
+     "ok": 1,
+     "n": 3
+    },
+    "rules": {
+     "ok": 3,
+     "n": 3
+    },
+    "ai": {
+     "ok": 1,
+     "n": 3
+    }
+   }
+  },
+  "fa_per_hour": {
+   "hybrid": 0.0,
+   "rules": 0.0,
+   "ai": 0.0
+  },
+  "fa_hours": 0.855972222222222,
+  "sessions": [
+   {
+    "session": "syn-d01-healthy-b",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d01-overload-hand-light",
+    "cls": "overload",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       256
+      ],
+      [
+       "ai:current_ripple",
+       207
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       256
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:current_ripple",
+       207
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d01-healthy-post1",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d01-overload-hand-strong",
+    "cls": "overload",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:current_ripple",
+       304
+      ],
+      [
+       "overload",
+       288
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       288
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:current_ripple",
+       304
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d01-healthy-post2",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d02-healthy-b",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d02-overload-brake-light",
+    "cls": "overload",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": false,
+     "labels": []
+    },
+    "rules": {
+     "ok": false,
+     "labels": []
+    },
+    "ai": {
+     "ok": false,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d02-healthy-post1",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d02-overload-brake-heavy",
+    "cls": "overload",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       189
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       189
+      ]
+     ]
+    },
+    "ai": {
+     "ok": false,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d02-healthy-post2",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d03-imbalance-75gmm",
+    "cls": "imbalance",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       191
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       191
+      ]
+     ]
+    },
+    "ai": {
+     "ok": false,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d03-imbalance-290gmm",
+    "cls": "imbalance",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       280
+      ],
+      [
+       "ai:current_ripple",
+       179
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       280
+      ]
+     ]
+    },
+    "ai": {
+     "ok": false,
+     "labels": [
+      [
+       "ai:current_ripple",
+       179
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d03-healthy-post1",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d03-imbalance-290gmm-vertical",
+    "cls": "imbalance",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": false,
+     "labels": []
+    },
+    "rules": {
+     "ok": false,
+     "labels": []
+    },
+    "ai": {
+     "ok": false,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d03-imbalance-1000gmm",
+    "cls": "imbalance",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:current_ripple",
+       324
+      ],
+      [
+       "imbalance",
+       288
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       288
+      ]
+     ]
+    },
+    "ai": {
+     "ok": false,
+     "labels": [
+      [
+       "ai:current_ripple",
+       324
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d03-healthy-post2",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d04-loose-mild",
+    "cls": "loose_mount",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:vibration",
+       2
+      ]
+     ]
+    },
+    "rules": {
+     "ok": false,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:vibration",
+       2
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d04-loose-severe",
+    "cls": "loose_mount",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:vibration",
+       324
+      ],
+      [
+       "vibration",
+       92
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "vibration",
+       92
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:vibration",
+       324
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d04-healthy-post",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d05-supply-11v4",
+    "cls": "supply",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:voltage",
+       324
+      ]
+     ]
+    },
+    "rules": {
+     "ok": false,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:voltage",
+       324
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d05-supply-10v6",
+    "cls": "supply",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "supply",
+       362
+      ],
+      [
+       "ai:voltage",
+       324
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "supply",
+       362
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:voltage",
+       324
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d05-supply-dropouts",
+    "cls": "supply",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "supply",
+       71
+      ],
+      [
+       "ai:voltage",
+       10
+      ],
+      [
+       "ai:current_low",
+       10
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "supply",
+       71
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:current_low",
+       10
+      ],
+      [
+       "ai:voltage",
+       10
+      ],
+      [
+       "ai:vib_lost",
+       7
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d05-healthy-post",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d06-thermal-wrapped",
+    "cls": "thermal",
+    "condition": false,
+    "notes": "wrapped in cloth, 80 % for 40 min",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:thermal",
+       1896
+      ]
+     ]
+    },
+    "rules": {
+     "ok": false,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:thermal",
+       1896
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d07-thermal-wrapped-brake",
+    "cls": "thermal",
+    "condition": false,
+    "notes": "wrapped + heavy smooth brake, 80 % for 45 min",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:overload",
+       5388
+      ],
+      [
+       "overload",
+       5103
+      ],
+      [
+       "ai:thermal",
+       3495
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       5103
+      ],
+      [
+       "thermal",
+       391
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:overload",
+       5388
+      ],
+      [
+       "ai:thermal",
+       3495
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d08-healthy-b",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d08-encoder-dead",
+    "cls": "encoder",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:speed",
+       324
+      ],
+      [
+       "encoder",
+       287
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "encoder",
+       287
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:speed",
+       324
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d08-encoder-intermittent",
+    "cls": "encoder",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:speed",
+       134
+      ],
+      [
+       "encoder",
+       122
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "encoder",
+       122
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:speed",
+       134
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d08-encoder-partial",
+    "cls": "encoder",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:speed",
+       324
+      ],
+      [
+       "encoder",
+       288
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "encoder",
+       288
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:speed",
+       324
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d08-healthy-post",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d09-overload-hand-light",
+    "cls": "overload",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       247
+      ],
+      [
+       "ai:current_ripple",
+       173
+      ],
+      [
+       "ai:orientation",
+       11
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       247
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:current_ripple",
+       173
+      ],
+      [
+       "ai:orientation",
+       11
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d09-healthy-post1",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d09-overload-brake-heavy",
+    "cls": "overload",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       203
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       203
+      ]
+     ]
+    },
+    "ai": {
+     "ok": false,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d09-healthy-post2",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d11-healthy-b",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d11-imbalance-15gmm",
+    "cls": "imbalance",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       94
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       94
+      ]
+     ]
+    },
+    "ai": {
+     "ok": false,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d11-imbalance-30gmm",
+    "cls": "imbalance",
+    "condition": false,
+    "notes": "amplitude like real imbalance-05/06",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       130
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       130
+      ]
+     ]
+    },
+    "ai": {
+     "ok": false,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d11-imbalance-75gmm",
+    "cls": "imbalance",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       210
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       210
+      ]
+     ]
+    },
+    "ai": {
+     "ok": false,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d11-healthy-post1",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d11-imbalance-290gmm-vertical",
+    "cls": "imbalance",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": false,
+     "labels": []
+    },
+    "rules": {
+     "ok": false,
+     "labels": []
+    },
+    "ai": {
+     "ok": false,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d11-imbalance-290gmm",
+    "cls": "imbalance",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       275
+      ],
+      [
+       "ai:current_ripple",
+       115
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "imbalance",
+       275
+      ]
+     ]
+    },
+    "ai": {
+     "ok": false,
+     "labels": [
+      [
+       "ai:current_ripple",
+       115
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d11-overload-hand-light",
+    "cls": "overload",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       253
+      ],
+      [
+       "ai:current_ripple",
+       175
+      ],
+      [
+       "ai:orientation",
+       18
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "overload",
+       253
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:current_ripple",
+       175
+      ],
+      [
+       "ai:orientation",
+       18
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d11-loose-severe",
+    "cls": "loose_mount",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:vibration",
+       324
+      ],
+      [
+       "vibration",
+       132
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": [
+      [
+       "vibration",
+       132
+      ]
+     ]
+    },
+    "ai": {
+     "ok": true,
+     "labels": [
+      [
+       "ai:vibration",
+       324
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d11-healthy-post2",
+    "cls": "healthy",
+    "condition": false,
+    "notes": "",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   },
+   {
+    "session": "syn-d10-healthy-sun",
+    "cls": "healthy",
+    "condition": true,
+    "notes": "sun on the bench: ambient +4 C",
+    "hybrid": {
+     "ok": false,
+     "labels": [
+      [
+       "ai:ambient",
+       180
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": false,
+     "labels": [
+      [
+       "ai:ambient",
+       180
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d10-healthy-other-adapter",
+    "cls": "healthy",
+    "condition": true,
+    "notes": "second 12 V adapter",
+    "hybrid": {
+     "ok": false,
+     "labels": [
+      [
+       "ai:voltage",
+       324
+      ]
+     ]
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": false,
+     "labels": [
+      [
+       "ai:voltage",
+       324
+      ]
+     ]
+    }
+   },
+   {
+    "session": "syn-d10-healthy-hand-touch",
+    "cls": "healthy",
+    "condition": true,
+    "notes": "hand resting on the housing, no load",
+    "hybrid": {
+     "ok": true,
+     "labels": []
+    },
+    "rules": {
+     "ok": true,
+     "labels": []
+    },
+    "ai": {
+     "ok": true,
+     "labels": []
+    }
+   }
+  ],
+  "problems": {}
+ },
+ "live": [
+  {
+   "name": "Canl\u0131 test 2 (21:05)",
+   "problems": [],
+   "events": [
+    {
+     "name": "sallama 1",
+     "window": "21:09:50-21:10:24",
+     "detected": true,
+     "correct": true,
+     "first": "21:09:54",
+     "labels": [
+      "ai:orientation",
+      "ai:vibration_shape",
+      "ai:vibration"
+     ]
+    },
+    {
+     "name": "BME280 \u00e7akmak 1",
+     "window": "21:10:23-21:11:15",
+     "detected": true,
+     "correct": true,
+     "first": "21:10:23",
+     "labels": [
+      "ai:ambient",
+      "ambient",
+      "ai:humidity"
+     ]
+    },
+    {
+     "name": "NTC \u00e7akmak",
+     "window": "21:11:13-21:11:50",
+     "detected": true,
+     "correct": true,
+     "first": "21:11:14",
+     "labels": [
+      "ai:ambient",
+      "ai:humidity",
+      "ambient"
+     ]
+    },
+    {
+     "name": "mile bast\u0131rma + sallama",
+     "window": "21:11:57-21:12:35",
+     "detected": true,
+     "correct": true,
+     "first": "21:11:57",
+     "labels": [
+      "ai:ambient",
+      "ai:thermal",
+      "ai:orientation"
+     ]
+    },
+    {
+     "name": "BME280 \u00e7akmak 2",
+     "window": "21:12:44-21:14:40",
+     "detected": true,
+     "correct": true,
+     "first": "21:12:44",
+     "labels": [
+      "ai:ambient",
+      "ambient",
+      "ai:humidity"
+     ]
+    },
+    {
+     "name": "sallama 3",
+     "window": "21:14:22-21:14:40",
+     "detected": true,
+     "correct": true,
+     "first": "21:14:24",
+     "labels": [
+      "ai:ambient",
+      "ai:humidity",
+      "ambient"
+     ]
+    }
+   ],
+   "fa": [
+    [
+     "21:11:51",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient",
+      "thermal"
+     ]
+    ],
+    [
+     "21:11:51",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient",
+      "thermal"
+     ]
+    ],
+    [
+     "21:11:52",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient",
+      "thermal"
+     ]
+    ],
+    [
+     "21:11:52",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient"
+     ]
+    ],
+    [
+     "21:11:53",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient"
+     ]
+    ],
+    [
+     "21:11:53",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient"
+     ]
+    ],
+    [
+     "21:11:54",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient"
+     ]
+    ],
+    [
+     "21:11:54",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient"
+     ]
+    ],
+    [
+     "21:11:55",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient"
+     ]
+    ],
+    [
+     "21:11:55",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient"
+     ]
+    ],
+    [
+     "21:11:56",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient"
+     ]
+    ],
+    [
+     "21:11:56",
+     [
+      "ai:ambient",
+      "ai:humidity",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:thermal_rate",
+      "ambient"
+     ]
+    ],
+    [
+     "21:12:36",
+     [
+      "ai:ambient",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:vibration",
+      "vibration"
+     ]
+    ],
+    [
+     "21:12:36",
+     [
+      "ai:ambient",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:vibration",
+      "vibration"
+     ]
+    ],
+    [
+     "21:12:37",
+     [
+      "ai:ambient",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:vibration",
+      "ai:vibration_shape",
+      "vibration"
+     ]
+    ],
+    [
+     "21:12:37",
+     [
+      "ai:ambient",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:vibration",
+      "ai:vibration_shape",
+      "vibration"
+     ]
+    ],
+    [
+     "21:12:38",
+     [
+      "ai:ambient",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:vibration",
+      "ai:vibration_shape",
+      "vibration"
+     ]
+    ],
+    [
+     "21:12:38",
+     [
+      "ai:ambient",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:vibration",
+      "ai:vibration_shape",
+      "vibration"
+     ]
+    ],
+    [
+     "21:12:39",
+     [
+      "ai:ambient",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:vibration",
+      "ai:vibration_shape",
+      "vibration"
+     ]
+    ],
+    [
+     "21:12:39",
+     [
+      "ai:ambient",
+      "ai:orientation",
+      "ai:thermal",
+      "ai:vibration_shape"
+     ]
+    ]
+   ],
+   "fa_ticks": 43
+  },
+  {
+   "name": "Canl\u0131 test 1 (20:52)",
+   "problems": [],
+   "events": [
+    {
+     "name": "I2C kilitlendi",
+     "window": "20:54:35-20:59:00",
+     "detected": true,
+     "correct": true,
+     "first": "20:54:37",
+     "labels": [
+      "sensor",
+      "ai:thermal",
+      "ai:thermal_rate"
+     ]
+    },
+    {
+     "name": "NTC \u00e7akmak (I2C kilitliyken)",
+     "window": "20:55:25-20:56:15",
+     "detected": true,
+     "correct": true,
+     "first": "20:55:38",
+     "labels": [
+      "sensor",
+      "ai:thermal_rate",
+      "ai:thermal"
+     ]
+    }
+   ],
+   "fa": [
+    [
+     "20:54:27",
+     [
+      "ai:vibration",
+      "vibration"
+     ]
+    ],
+    [
+     "20:54:28",
+     [
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:54:28",
+     [
+      "ai:orientation",
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:54:29",
+     [
+      "ai:orientation",
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:54:29",
+     [
+      "ai:orientation",
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:54:30",
+     [
+      "ai:orientation",
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:54:30",
+     [
+      "ai:orientation"
+     ]
+    ],
+    [
+     "20:54:31",
+     [
+      "ai:orientation"
+     ]
+    ],
+    [
+     "20:54:31",
+     [
+      "ai:orientation"
+     ]
+    ],
+    [
+     "20:54:32",
+     [
+      "ai:orientation",
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:54:32",
+     [
+      "ai:orientation",
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:54:33",
+     [
+      "ai:orientation",
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:54:33",
+     [
+      "ai:orientation",
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:54:34",
+     [
+      "ai:orientation",
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:54:34",
+     [
+      "ai:orientation",
+      "ai:vibration"
+     ]
+    ],
+    [
+     "20:59:01",
+     [
+      "sensor"
+     ]
+    ],
+    [
+     "20:59:01",
+     [
+      "sensor"
+     ]
+    ],
+    [
+     "20:59:02",
+     [
+      "sensor"
+     ]
+    ],
+    [
+     "20:59:02",
+     [
+      "sensor"
+     ]
+    ],
+    [
+     "20:59:03",
+     [
+      "sensor"
+     ]
+    ]
+   ],
+   "fa_ticks": 45
+  }
+ ]
+}

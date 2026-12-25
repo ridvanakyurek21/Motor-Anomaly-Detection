@@ -19,7 +19,7 @@ cat <<EOF
 EOF
 CAL=App/Data/demo_calibration.json
 if [ -f "$CAL" ]; then
-  Backend/.venv/bin/python -m App.AI.tools.fazd_v3_live --minutes "$MIN" --use-calibration "$CAL"
+  "${PYTHON:-python3}" -m App.AI.tools.fazd_v3_live --minutes "$MIN" --use-calibration "$CAL"
 else
-  Backend/.venv/bin/python -m App.AI.tools.fazd_v3_live --minutes "$MIN"
+  "${PYTHON:-python3}" -m App.AI.tools.fazd_v3_live --minutes "$MIN"
 fi
